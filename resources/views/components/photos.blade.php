@@ -1,0 +1,29 @@
+{{-- Photo upload field (FSD CMP-06), styled as the prototype: «الكاميرا» and «المعرض», thumbnails with
+     an upload progress bar, a tap opens the photo large, «×» deletes it after C-003.
+     For a Livewire component that uses App\Livewire\Concerns\WithPhotos:
+     <x-photos field="photos" label="الصور" :items="$this->photoItems('photos')" />
+     max: up to 10 photos per field. HEIC cannot be shown in most browsers, so its thumbnail shows «HEIC». --}}
+@props(['field', 'label', 'items' => [], 'max' => \App\Support\Photos::MAX_PER_FIELD, 'required' => false])
+<div {{ $attributes->class(['f']) }} data-photos="{{ $field }}" data-max="{{ $max }}">
+    <div @class(['lbl', 'req' => $required]) id="{{ $field }}-label">{{ $label }}</div>
+    <div class="ph6" role="group" aria-labelledby="{{ $field }}-label">
+        @foreach ($items as $i => $item)
+            <div class="t" data-photo wire:key="{{ $field }}-{{ $i }}-{{ md5((string) $item['url'].$item['label']) }}">
+                @if ($item['url'])
+                    <img src="{{ $item['url'] }}" alt="صورة {{ $i + 1 }}" data-zoom loading="lazy">
+                @else
+                    <div class="noprev">{{ $item['label'] }}</div>
+                @endif
+                <button type="button" class="x" data-del="{{ $i }}" aria-label="حذف">×</button>
+            </div>
+        @endforeach
+        <div class="ph-pending" wire:ignore></div>
+        @if (count($items) < $max)
+            <label class="add" for="{{ $field }}-camera"><x-icon name="camera" />الكاميرا</label>
+            <label class="add" for="{{ $field }}-gallery"><x-icon name="image" />المعرض</label>
+        @endif
+    </div>
+    <input id="{{ $field }}-camera" type="file" accept="image/*" capture="environment" hidden data-photo-input>
+    <input id="{{ $field }}-gallery" type="file" accept="image/jpeg,image/png,image/heic,image/heif,image/webp,.heic,.heif" multiple hidden data-photo-input>
+    <div class="ferr" id="{{ $field }}-error" role="alert">{{ $errors->first($field) }}</div>
+</div>
