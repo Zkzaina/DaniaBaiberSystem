@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\View;
 use Livewire\Livewire;
 use Tests\Browser\Fixtures\DemoFields;
 use Tests\Browser\Fixtures\DemoForm;
+use Tests\Browser\Fixtures\DemoList;
 use Tests\Browser\Fixtures\DemoPhotos;
 
 /**
@@ -20,11 +21,13 @@ function registerDemoPages(): void
     Livewire::component('demo-form', DemoForm::class);
     Livewire::component('demo-fields', DemoFields::class);
     Livewire::component('demo-photos', DemoPhotos::class);
+    Livewire::component('demo-list', DemoList::class);
 
     Route::middleware('web')->group(function () {
         Route::get('/_demo/components', fn () => view('fixtures::components'));
         Route::get('/_demo/fields', fn () => view('fixtures::fields'));
         Route::get('/_demo/photos', fn () => view('fixtures::photos'));
+        Route::get('/_demo/list', fn () => view('fixtures::list'));
         Route::get('/_demo/other', fn () => view('fixtures::components'));
     });
 }

@@ -22,6 +22,9 @@ final class Audit
 
     public const LOCKED_OUT = 'locked_out';
 
+    /** «تصدير» of a list (CMP-11): the list's name, the search and the filters. */
+    public const EXPORT = 'export';
+
     /**
      * @param  User|null|false  $actor  the user who did it; null = nobody signed in (guest); false = the signed-in user
      */
