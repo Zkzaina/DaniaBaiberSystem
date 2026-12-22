@@ -34,5 +34,6 @@ function registerDemoPages(): void
         Route::get('/_demo/print', fn () => view('fixtures::print'));
         Route::get('/_demo/history/{user}', fn (User $user) => view('fixtures::history', ['record' => $user]))->middleware('auth');
         Route::get('/_demo/other', fn () => view('fixtures::components'));
+        Route::get('/_demo/shell-form', fn () => view('fixtures::shell-form'))->middleware('auth');
     });
 }

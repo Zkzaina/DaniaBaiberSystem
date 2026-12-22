@@ -14,6 +14,7 @@ return [
         'restore' => 'استعادة',
         'export' => 'تصدير',
         'login' => 'دخول',
+        'logout' => 'خروج',
         'print' => 'طباعة',
         'download' => 'تنزيل',
     ],

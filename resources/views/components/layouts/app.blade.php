@@ -1,4 +1,5 @@
-@props(['title' => null, 'bare' => false])
+@props(['title' => null, 'bare' => false, 'screen' => null])
+@php($shell = ! $bare && auth()->check())
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -13,13 +14,18 @@
     @livewireStyles
 </head>
 <body>
-    {{-- CMP-04: no connection (W-901) --}}
-    <div class="netbar" id="netbar" role="alert" hidden>{{ msg('W-901') }}</div>
+    @if ($shell)
+        {{-- CMP-01: header, side menu and bottom bar by role (US-088) --}}
+        <x-shell :title="$title" :screen="$screen">{{ $slot }}</x-shell>
+    @else
+        {{-- CMP-04: no connection (W-901) --}}
+        <div class="netbar" id="netbar" role="alert" hidden>{{ msg('W-901') }}</div>
 
-    {{-- bare: full-width screens without the inner frame, such as AUTH-01 --}}
-    <main @class(['view' => ! $bare]) id="view">
-        {{ $slot }}
-    </main>
+        {{-- bare: full-width screens without the inner frame, such as AUTH-01 --}}
+        <main @class(['view' => ! $bare]) id="view">
+            {{ $slot }}
+        </main>
+    @endif
 
     {{-- CMP-14: messages at the top of the screen --}}
     <div class="toasts" role="status" aria-live="polite"></div>

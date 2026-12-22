@@ -165,6 +165,14 @@
         if (e.target.matches('[data-dirty-guard]') && !e.defaultPrevented) delete e.target.dataset.dirty;
     });
 
+    /* CMP-01 «→»: the previous screen of the system, or the role's home page when there is none (§4.2) */
+    const goBack = (t) => {
+        let prev = null;
+        try { prev = document.referrer ? new URL(document.referrer) : null; } catch (e) {}
+        if (prev && prev.origin === location.origin && prev.pathname !== '/login' && history.length > 1) history.back();
+        else location.href = t.dataset.home || '/';
+    };
+
     document.addEventListener('click', (e) => {
         if (!isDirty() || e.defaultPrevented) return;
         const t = e.target.closest('a[href], [data-back]');
@@ -178,11 +186,26 @@
             code: 'C-001', title: 'تغييرات غير محفوظة',
             then: () => {
                 markClean();
-                if (t.hasAttribute('data-back')) history.length > 1 ? history.back() : (location.href = '/');
+                if (t.hasAttribute('data-back')) goBack(t);
                 else location.href = t.href;
             },
         });
     }, true);
+
+    document.addEventListener('click', (e) => {
+        const t = e.target.closest('[data-back]');
+        if (!t || e.defaultPrevented) return;
+        e.preventDefault();
+        goBack(t);
+    });
+
+    /* CMP-01: Ctrl+K opens the search (GEN-01), for the roles that have it */
+    document.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+            const s = document.querySelector('[data-search]');
+            if (s) { e.preventDefault(); s.click(); }
+        }
+    });
 
     window.addEventListener('beforeunload', (e) => {
         if (isDirty()) { e.preventDefault(); e.returnValue = ''; }
