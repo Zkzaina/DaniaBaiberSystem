@@ -1,0 +1,98 @@
+# تجهيز جهاز جديد للعمل على DaniaBaiberSystem
+
+## الطريقة الأسهل: خلّي Claude يجهّز الجهاز
+
+1. نزّلي المشروع، والتفاصيل تحت بـ "الخطوة 1".
+2. افتحي مجلد المشروع بتطبيق Claude (تبويب Code).
+3. اكتبيله: **"جهّز جهازي حسب docs/SETUP.md"**
+
+Claude رح ينفّذ الخطوات وحدة وحدة، وبيحكيلك إمتى لازم تعملي إشي بإيدك: الموافقة على شباك ويندوز، أو تسجيل الدخول على GitHub. كلها تقريبًا 20 إلى 30 دقيقة، وأغلبها تنزيل.
+
+> **إذا عندك Avast أو برنامج حماية ثاني:** ممكن يوقّف بعض الخطوات أو يحذف ملفات. إذا صار هيك، Claude بيحكيلك، وما بيحاول يلتفّ على برنامج الحماية.
+
+## الخطوة 1: نزّلي المشروع
+
+إذا Git مش منزّل، افتحي PowerShell واكتبي الأمر التالي، وبعدها سكّري PowerShell وافتحيه من جديد:
+
+```powershell
+winget install --id Git.Git -e --source winget
+```
+
+بعدين:
+
+```powershell
+cd $HOME\Documents
+```
+
+```powershell
+git clone https://github.com/Zkzaina/DaniaBaiberSystem.git
+```
+
+## الخطوة 2: سجّلي دخول على GitHub
+
+هاي لازم تعمليها إنتِ بإيدك. Claude ما بيدخل على حسابك.
+
+```powershell
+winget install --id GitHub.cli -e --source winget
+```
+
+```powershell
+gh auth login --hostname github.com --git-protocol https --web
+```
+
+1. إذا سألك سؤال، اضغطي **Enter** على الخيار الأول.
+2. رح يطلعلك كود من 8 خانات، وبينعمله نسخ تلقائي. اضغطي **Enter** كمان مرة.
+3. المتصفح بيفتح على صفحة GitHub. حطّي الكود، واضغطي **Continue** وبعدها **Authorize**. إذا الزر رمادي، استني كم ثانية وحرّكي الماوس.
+4. لما تشوفي `Logged in as` بالطرفية، بتكوني خلّصتي.
+
+## الخطوة 3: الوثائق والبروتوتايب
+
+الوثائق مش على GitHub لأنه المستودع عام. خديهم من زميلتك، وحطّيهم بمجلد `references` جوّا مجلد المشروع.
+
+## الخطوة 4: شغّلي الموقع
+
+بـ PowerShell **جديد** بمجلد المشروع:
+
+```powershell
+php artisan serve --host=127.0.0.1 --port=8123
+```
+
+وافتحي بالمتصفح الرابط `http://127.0.0.1:8123`.
+
+---
+
+## الخطوات التقنية (لـ Claude)
+
+نفّذ كل خطوة لحال وتأكد من نتيجتها قبل اللي بعدها. شغّل الأوامر اللي بتعدّل ملفات تحت `%LOCALAPPDATA%`، أو بتحتاج صلاحيات مدير، بطرفية المستخدمة نفسها، مش بطرفية معزولة. السبب إنه تطبيق Claude على ويندوز ممكن يحوّل الكتابة بـ AppData لنسخة خاصة فيه. ما تنشئ سكربت واحد كبير بيجمع كل الخطوات، لأنه Avast حذف سكربت زي هيك على جهاز ثاني. إذا برنامج حماية منع خطوة، وقّف وخبّر المستخدمة، وما تحاول تلتفّ عليه.
+
+1. **البرامج** (مصدر winget بس، لأنه مصدر msstore ممكن يفشل بخطأ شهادة):
+   - `winget install --id PHP.PHP.NTS.8.5 -e --source winget`
+   - `winget install --id Oracle.MySQL -e --version 8.4.9 --source winget`
+   - `winget install --id GitHub.cli -e --source winget`
+   - PHP بيتنزّل بـ `%LOCALAPPDATA%\Microsoft\WinGet\Packages\PHP.PHP.NTS.8.5_*\`، وMySQL بـ `C:\Program Files\MySQL\MySQL Server 8.4\bin`.
+2. **الشهادات:** PHP على ويندوز ما معه شهادات جذر، وبرامج الحماية متل Avast بتفحص HTTPS بشهادتها الخاصة. لهيك:
+   - صدّر شهادات `Cert:\LocalMachine\Root` و`Cert:\CurrentUser\Root` و`Cert:\LocalMachine\CA`، بدون تكرار، كـ PEM لـ `%USERPROFILE%\tools\cacert.pem`.
+   - شغّل `git config --global http.sslBackend schannel`.
+3. **php.ini:** انسخ `php.ini-development` لـ `php.ini`، وبعدين:
+   - فعّل `extension_dir = "ext"`.
+   - فعّل الإضافات: curl وfileinfo وintl وmbstring وopenssl وpdo_mysql وpdo_sqlite وsqlite3 وsodium وzip وgd وexif.
+   - اضبط `date.timezone = Asia/Amman` و`memory_limit = 512M`.
+   - اضبط `curl.cainfo` و`openssl.cafile` على ملف cacert.pem.
+   - تحقق إنه `pdo_mysql` محمّل، وإنه `PASSWORD_ARGON2ID` معرّف.
+4. **Composer:** مش موجود على winget.
+   - نزّل `https://getcomposer.org/installer`، وطابق SHA384 تبعه مع `https://composer.github.io/installer.sig`.
+   - ثبّته بـ `%USERPROFILE%\tools\composer\composer.phar`، واعمل `composer.bat` بيستدعيه بـ php.exe.
+   - ضيف المجلد لـ PATH المستخدم.
+   - انتبه: `composer.bat` بيمرّ عبر cmd، فالرمز `^` بقيود الإصدارات بيضيع. حط القيد بين علامتي تنصيص مزدوجة.
+5. **MySQL:**
+   - إذا في MySQL ثاني على المنفذ 3306، وقّف واسأل.
+   - اعمل `%USERPROFILE%\mysql\my.ini` فيه `bind-address=127.0.0.1` و`port=3306` وutf8mb4 و`default-time-zone='+03:00'`.
+   - شغّل `mysqld --initialize-insecure`.
+   - سجّل الخدمة بأمر بصلاحيات مدير: `mysqld --install MySQL84 --defaults-file=...` ثم `Start-Service MySQL84`. المستخدمة رح توافق على UAC.
+   - اعمل قاعدتين `dania_dev` و`dania_test` (utf8mb4_unicode_ci)، ومستخدم `dania`@`localhost` و`dania`@`127.0.0.1` بكلمة سر عشوائية من 24 خانة، إله صلاحيات على القاعدتين بس.
+   - احفظ `DB_USERNAME` و`DB_PASSWORD` بـ `%USERPROFILE%\tools\mysql-dania.env`. لا تطبع كلمة السر بالمحادثة.
+6. **المشروع:**
+   - ضيف `/references/` و`/.claude/` لـ `.git/info/exclude`، واعمل مجلد `references`.
+   - شغّل `composer install`.
+   - انسخ `.env.example` لـ `.env`، وحط بيانات قاعدة البيانات من الملف، وشغّل `php artisan key:generate`.
+   - شغّل `php artisan migrate` وبعده `php artisan test`. لازم كل الاختبارات تنجح.
