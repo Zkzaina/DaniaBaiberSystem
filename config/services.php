@@ -40,4 +40,9 @@ return [
         'path' => env('CHROME_PATH'),
     ],
 
+    // WhatsApp (team decision 11): «log» records the message and sends nothing until US-090 names the provider.
+    'whatsapp' => [
+        'driver' => env('WHATSAPP_DRIVER', 'log'),
+    ],
+
 ];

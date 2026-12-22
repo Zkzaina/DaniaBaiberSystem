@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\EnsureRole;
+use App\Http\Middleware\RequireNewPassword;
 use App\Support\SignIn;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -16,6 +17,9 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->alias(['role' => EnsureRole::class]);
+
+        // AUTH-03 first, while the password is temporary (US-004)
+        $middleware->appendToGroup('web', RequireNewPassword::class);
 
         // No session: AUTH-01. Someone whose session ended (FSD §7.1) sees E-902 there, and after
         // signing in goes back to the screen they asked for (Laravel keeps it as the «intended» URL).

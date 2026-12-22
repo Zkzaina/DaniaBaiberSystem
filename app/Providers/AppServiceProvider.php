@@ -2,6 +2,10 @@
 
 namespace App\Providers;
 
+use App\Contracts\WhatsApp;
+use App\Enums\Role;
+use App\Messaging\LogWhatsApp;
+use App\Models\User;
 use App\Support\AuditHistory;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
@@ -13,7 +17,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->bind(WhatsApp::class, fn () => match (config('services.whatsapp.driver')) {
+            default => new LogWhatsApp,
+        });
     }
 
     /**
@@ -23,5 +29,8 @@ class AppServiceProvider extends ServiceProvider
     {
         // The «السجل» tab and the audit log are for SA and AD only (CMP-15, BRD 5 note 3).
         Gate::define(AuditHistory::GATE, fn ($user) => AuditHistory::allows($user));
+
+        // SET-01 and SET-02: staff accounts are managed by SA and AD (BR-001, BR-002).
+        Gate::define('manage-users', fn (User $user) => $user->hasRole(Role::SA, Role::AD));
     }
 }

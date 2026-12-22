@@ -255,3 +255,23 @@ h1,h2,h3,p{margin:0}
   .hdr{padding:0 18px}
   .hdr .logo{display:none}
 }
+
+/* ===== US-004 · SET-01 users list and SET-02 window (prototype) ===== */
+.clk{cursor:pointer}
+.dim td,.dim>.row{opacity:.6}
+.tg-mustchange{color:var(--warn);background:var(--warnbg)}
+.tg-mustchange::before{display:none}
+.kebab{width:38px;height:38px}
+.acts{width:48px;padding:2px 4px}
+.rmenu-w{position:relative}
+.rmenu{position:fixed;z-index:75;min-width:220px;padding:6px} /* placed under its «⋮» by Alpine, above the table's scroll box */
+.rmenu button{display:flex;align-items:center;gap:10px;width:100%;padding:9px 12px;border-radius:8px;border:0;background:none;cursor:pointer;text-align:start;font:inherit;font-size:14px;color:inherit}
+.rmenu button:hover{background:var(--tint)}
+.card-acts{position:absolute;top:6px;inset-inline-end:6px}
+.phone-hint{margin:-8px 0 12px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* AUTH-03: strength meter and «تسجيل الخروج» (prototype) */
+.meter{height:6px;border-radius:4px;background:#eadfcf;overflow:hidden;margin-top:-6px}
+.meter i{display:block;height:100%;width:0;transition:width .2s}
+.pw-str{margin:4px 0 12px}
+.auth-box .auth-out{width:100%;margin-top:8px}
