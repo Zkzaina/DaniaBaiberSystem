@@ -97,3 +97,20 @@ h1,h2,h3,p{margin:0}
 /* ===== page area (the role-based shell comes with US-088) ===== */
 .view{flex:1;width:100%;max-width:1240px;margin:0 auto;padding:16px 14px 96px}
 @media(min-width:1024px){.view{padding:22px 28px 48px}}
+
+/* ===== EN-01b: amount, phone, date and time fields (CMP-07, CMP-08, CMP-09) ===== */
+.row{display:flex;align-items:center;gap:10px}
+.i{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.btn.sm .i{width:18px;height:18px}
+.in[dir=ltr]{text-align:left}
+.phl{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap}
+.dp{position:relative}
+.dpop{position:absolute;z-index:30;top:100%;inset-inline-start:0;margin-top:4px;width:300px;max-width:calc(100vw - 28px);padding:10px}
+.dpop-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.dpop-h .next .i{transform:scaleX(-1)}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal .wd{text-align:center;font-size:12px;color:var(--sub);padding:4px 0}
+.cal button{min-height:36px;padding:2px;border:1px solid var(--line);background:var(--card);border-radius:10px;cursor:pointer;font:inherit}
+.cal button:hover{border-color:#cfae80;background:#fffaf1}
+.cal button.today{border:2px solid var(--wine);background:#fff}
+.cal button.sel{background:var(--wine);color:#fff}

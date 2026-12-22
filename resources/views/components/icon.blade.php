@@ -1,0 +1,9 @@
+{{-- A line icon from the prototype's set. Add an icon here when a story needs it. --}}
+@props(['name'])
+@php($paths = [
+    'phone' => 'M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2',
+    'wa' => 'M3.5 20.5l1.3-4.4A8.5 8.5 0 1112 20.5a8.4 8.4 0 01-4.1-1zM9 8.5c0 3.5 3 6.5 6.5 6.5l1-1.6-2-1-1 .9c-1-.4-2.1-1.5-2.5-2.5l.9-1-1-2z',
+    'cal' => 'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5',
+    'back' => 'M9 6l6 6-6 6',
+])
+<svg {{ $attributes->merge(['class' => 'i']) }} viewBox="0 0 24 24" aria-hidden="true"><path d="{{ $paths[$name] }}"/></svg>
