@@ -1,4 +1,4 @@
-@props(['title' => null])
+@props(['title' => null, 'bare' => false])
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -16,7 +16,8 @@
     {{-- CMP-04: no connection (W-901) --}}
     <div class="netbar" id="netbar" role="alert" hidden>{{ msg('W-901') }}</div>
 
-    <main class="view" id="view">
+    {{-- bare: full-width screens without the inner frame, such as AUTH-01 --}}
+    <main @class(['view' => ! $bare]) id="view">
         {{ $slot }}
     </main>
 
@@ -26,6 +27,13 @@
     <script>
         window.DaniaMsg = @json(\App\Support\Msg::forBrowser());
         window.DaniaFlash = @json(array_values(array_filter([session('toast')])));
+        @if (session()->has('last_phone'))
+            // AUTH-01: the last number is kept on this device only when «تذكرني» was ticked
+            try {
+                const p = @json(session('last_phone'));
+                p ? localStorage.setItem('dania.lastPhone', p) : localStorage.removeItem('dania.lastPhone');
+            } catch (e) {}
+        @endif
     </script>
     @livewireScripts
     <script src="{{ asset('js/dania.js') }}?v={{ filemtime(public_path('js/dania.js')) }}"></script>

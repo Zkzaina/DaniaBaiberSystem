@@ -134,8 +134,7 @@ it('EN-01c a photo opens only with a valid session (§7.2)', function () {
     $media = Photos::store(UploadedFile::fake()->image('a.jpg'), $this->owner, 'demo', 0, $this->owner->id);
 
     $this->get($media->url())
-        ->assertStatus(401)
-        ->assertSee('انتهت الجلسة')
+        ->assertRedirect(route('login'))
         ->assertHeaderMissing('Content-Disposition');
 
     $this->actingAs($this->owner)->get($media->url())
