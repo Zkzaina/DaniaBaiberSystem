@@ -1,0 +1,24 @@
+<?php
+
+/*
+ * How audit lines read in the «السجل» tab (CMP-15) and later in SET-10.
+ * Actions are stored as a short key (App\Support\Audit) and shown with these names, as in the prototype.
+ * A later story that logs a new action adds its name here.
+ */
+
+return [
+    'actions' => [
+        'create' => 'إنشاء',
+        'update' => 'تعديل',
+        'delete' => 'حذف',
+        'restore' => 'استعادة',
+        'export' => 'تصدير',
+        'login' => 'دخول',
+    ],
+
+    // Who did it, when it was not a staff member's own action (FSD §4.1, SET-10).
+    'actors' => [
+        'sa' => 'دعم بياناتي',
+        'system' => 'النظام',
+    ],
+];

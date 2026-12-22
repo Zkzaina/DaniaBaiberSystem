@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\Role;
+use App\Models\Concerns\Audited;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -16,7 +17,7 @@ use Illuminate\Notifications\Notifiable;
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable;
+    use Audited, HasFactory, Notifiable;
 
     protected $fillable = [
         'name', 'phone', 'password', 'role', 'branch_id', 'base_salary_fils',
@@ -37,6 +38,24 @@ class User extends Authenticatable
             'locked_until' => 'datetime',
             'last_login_at' => 'datetime',
         ];
+    }
+
+    /** Followed by the audit log, with the labels of the prototype's staff form (SET-02). */
+    protected function auditFields(): array
+    {
+        return [
+            'name' => 'الاسم',
+            'phone' => 'رقم الهاتف',
+            'role' => 'الدور',
+            'branch_id' => 'الفرع التعريفي',
+            'base_salary_fils' => 'الراتب الأساسي',
+        ];
+    }
+
+    /** «سارة · الموظفة», as the prototype's «إنشاء» line. */
+    public function auditTitle(): string
+    {
+        return $this->name.' · '.$this->role->label();
     }
 
     public function branch(): BelongsTo

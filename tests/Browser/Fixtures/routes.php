@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\User;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\View;
 use Livewire\Livewire;
@@ -28,6 +29,7 @@ function registerDemoPages(): void
         Route::get('/_demo/fields', fn () => view('fixtures::fields'));
         Route::get('/_demo/photos', fn () => view('fixtures::photos'));
         Route::get('/_demo/list', fn () => view('fixtures::list'));
+        Route::get('/_demo/history/{user}', fn (User $user) => view('fixtures::history', ['record' => $user]))->middleware('auth');
         Route::get('/_demo/other', fn () => view('fixtures::components'));
     });
 }
