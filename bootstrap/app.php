@@ -1,11 +1,12 @@
 <?php
 
-use Illuminate\Auth\AuthenticationException;
+use App\Http\Middleware\EnsureRole;
+use App\Support\SignIn;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Cookie;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -14,16 +15,22 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
-        // Guests go to the sign-in screen once US-001 adds it (see withExceptions below).
-        $middleware->redirectGuestsTo(fn () => Route::has('login') ? route('login') : null);
+        $middleware->alias(['role' => EnsureRole::class]);
+
+        // No session: AUTH-01. Someone whose session ended (FSD §7.1) sees E-902 there, and after
+        // signing in goes back to the screen they asked for (Laravel keeps it as the «intended» URL).
+        $middleware->redirectGuestsTo(function (Request $request) {
+            if ($request->cookie(SignIn::WAS_SIGNED_IN_COOKIE)) {
+                session()->flash('toast', ['text' => msg('E-902'), 'kind' => 'e']);
+                Cookie::queue(Cookie::forget(SignIn::WAS_SIGNED_IN_COOKIE));
+            }
+
+            return route('login');
+        });
+
+        // Signed in already: the role's home page (FSD §4.2)
+        $middleware->redirectUsersTo(fn (Request $request) => route($request->user()->homeRoute()));
     })
     ->withExceptions(function (Exceptions $exceptions) {
-        // No sign-in screen yet (it comes with US-001): a request without a session gets the
-        // «session ended» state (E-902) instead of a server error. Once the 'login' route exists,
-        // Laravel's own redirect to it takes over and this does nothing.
-        $exceptions->render(function (AuthenticationException $e, Request $request) {
-            if (! Route::has('login') && ! $request->expectsJson()) {
-                return response()->view('errors.419', [], 401);
-            }
-        });
+        //
     })->create();
