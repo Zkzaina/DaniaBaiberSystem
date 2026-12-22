@@ -47,7 +47,7 @@ gh auth login --hostname github.com --git-protocol https --web
 
 ## الخطوة 3: الوثائق والبروتوتايب
 
-الوثائق مش على GitHub لأنه المستودع عام. خديهم من زميلتك، وحطّيهم بمجلد `references` جوّا مجلد المشروع.
+الوثائق والبروتوتايب موجودين بالمستودع بمجلد `docs/sources`، فبينزلوا مع المشروع لحالهم. ما في داعي تاخديهم من حدا.
 
 ## الخطوة 4: شغّلي الموقع
 
@@ -92,7 +92,7 @@ php artisan serve --host=127.0.0.1 --port=8123
    - اعمل قاعدتين `dania_dev` و`dania_test` (utf8mb4_unicode_ci)، ومستخدم `dania`@`localhost` و`dania`@`127.0.0.1` بكلمة سر عشوائية من 24 خانة، إله صلاحيات على القاعدتين بس.
    - احفظ `DB_USERNAME` و`DB_PASSWORD` بـ `%USERPROFILE%\tools\mysql-dania.env`. لا تطبع كلمة السر بالمحادثة.
 6. **المشروع:**
-   - ضيف `/references/` و`/.claude/` لـ `.git/info/exclude`، واعمل مجلد `references`.
+   - ضيف `/references/` و`/.claude/` لـ `.git/info/exclude`.
    - شغّل `composer install`.
    - انسخ `.env.example` لـ `.env`، وحط بيانات قاعدة البيانات من الملف، وشغّل `php artisan key:generate`.
    - شغّل `php artisan migrate` وبعده `php artisan test`. لازم كل الاختبارات تنجح.

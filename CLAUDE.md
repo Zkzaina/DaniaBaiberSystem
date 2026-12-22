@@ -13,7 +13,8 @@
 
 ## مصادر المتطلبات
 
-- **المرجع الأساسي هو البروتوتايب** (`references/prototype.html`): الشاشات وترتيبها والتنقل والشكل والألوان والخطوط والشعار وما تفعله كل شاشة.
+- الوثائق كلها في `docs/sources/`: BRD 4.4 وFSD 1.5 وWorkflow 1.3 وBrand Kit 1.0 والبروتوتايب وسجلّاته.
+- **المرجع الأساسي هو البروتوتايب** (`docs/sources/04e Prototype - Dania Baibars System.html`): الشاشات وترتيبها والتنقل والشكل والألوان والخطوط والشعار وما تفعله كل شاشة.
 - FSD وBRD وWorkflow وERD مراجع ثانوية، فقط لما لا يظهر في البروتوتايب: قواعد العمل، الصلاحيات، نصوص الرسائل، نموذج البيانات.
 - عند التعارض اتبع البروتوتايب، لكن اعرض النصين المتعارضين واسأل قبل حسم أي تعارض جوهري.
 - لا تضف شاشات أو حقول أو رسائل غير موجودة في البروتوتايب دون سؤال.
@@ -21,8 +22,8 @@
 
 ## ممنوع رفعه إلى GitHub
 
-المستودع **عام**. لذلك:
-- مجلد `references/` (الوثائق والبروتوتايب) لا يُرفع أبدًا. كل واحدة تضعه محليًا وتستثنيه بسطر `/references/` في `.git/info/exclude`. الوثائق تُتبادل بطريقة خاصة (Drive أو ما شابه).
+المستودع **خاص** منذ 22-12-2026، والوثائق مرفوعة في `docs/sources/`. ومع ذلك:
+- مجلد `references/` لم يعد مستخدمًا، ويبقى مستثنى بسطر `/references/` في `.git/info/exclude` حتى لا يُرفع منه شيء بالخطأ.
 - `.env` وأي كلمة سر أو مفتاح أو بيانات عملاء حقيقية لا تُرفع. كلمة سر مستخدم MySQL المحلي محفوظة في `%USERPROFILE%\tools\mysql-dania.env` على كل جهاز.
 - لا تطبع كلمات السر أو رموز التحقق في المحادثة.
 
@@ -57,7 +58,7 @@ php artisan test                                  # الاختبارات (على
 ## Build decisions (approved by Zeina, 22-12-2026)
 
 Plan and sources
-- The build plan is User Stories v1.2 (98 stories + EN-01) in its execution order. Developer prompts: docs/prompts/Developer-Prompts-EP01..EP13.md (the repository is private since 22-12-2026, so the prompts live in the repo; the source documents stay in references/).
+- The build plan is User Stories v1.2 (98 stories + EN-01) in its execution order. Developer prompts: docs/prompts/Developer-Prompts-EP01..EP13.md (the repository is private since 22-12-2026, so the prompts live in the repo; since 22-12-2026 the source documents live in docs/sources/).
 - Source priority: prototype (primary), then FSD v1.5, BRD 4.4, Workflow 1.3, ERD v0.1.
 - Exception: where an acceptance criterion already picks the FSD over the prototype (e.g. US-006: hide notices older than 90 days, refresh the counter every 60 s), follow the criterion.
 - Never copy Arabic text from the PDF versions: it extracts garbled. Use the .md sources.
