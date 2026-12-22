@@ -210,3 +210,48 @@ h1,h2,h3,p{margin:0}
 .pp .bar{position:sticky;top:0;background:#2a1b1bcc;padding:8px;border-radius:10px;z-index:2;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 .pp-sheet{width:100%;direction:ltr;overflow:hidden;box-shadow:0 10px 30px #0006;background:#fff}
 .pp-sheet iframe{display:block;border:0;transform-origin:top left;background:#fff}
+
+/* ===== US-088 · CMP-01 shell: header, side menu (computer), bottom bar (phone), «المزيد» (prototype) ===== */
+.app{min-height:100%;display:grid;grid-template-columns:minmax(0,1fr)}
+.side{display:none}
+.main{display:flex;flex-direction:column;min-height:100vh;min-width:0}
+.hdr{position:sticky;top:0;z-index:40;height:60px;display:flex;align-items:center;gap:4px;padding:0 8px 0 6px;background:var(--head);border-bottom:1px solid var(--line);box-shadow:0 3px 14px #49132108}
+.hdr .logo{width:38px;height:38px;border-radius:50%;outline:1px solid #bb9355;outline-offset:2px;margin:0 6px;cursor:pointer;flex:none;display:block}
+.hdr h1{flex:1;font-size:17px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0}
+.hdr .back-ic{transform:none}
+.cnt{position:absolute;top:4px;inset-inline-end:2px;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:var(--wine);color:#fff;font-size:11px;line-height:19px;text-align:center;font-weight:600}
+.av{width:36px;height:36px;border-radius:50%;background:var(--wine);color:#fff;display:grid;place-items:center;font-weight:600;overflow:hidden}
+.menu{position:absolute;top:56px;inset-inline-end:8px;min-width:200px;padding:6px;z-index:50}
+.menu .who{padding:8px 12px 6px}
+.menu a,.menu button{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border-radius:8px;border:0;background:none;cursor:pointer;text-align:start;font:inherit;color:inherit}
+.menu a:hover,.menu button:hover{background:var(--tint)}
+.sep{height:1px;background:var(--line);margin:6px 0}
+.bbar{position:fixed;bottom:0;inset-inline:0;z-index:45;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--head);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom,0px));box-shadow:0 -4px 14px #49132110}
+.bbar a,.bbar button{display:grid;justify-items:center;gap:0;padding:4px 2px;font:inherit;font-size:11px;color:var(--sub);border:0;background:none;cursor:pointer;border-radius:10px;min-height:52px;align-content:center;text-align:center;line-height:1.5}
+.bbar a.on{color:var(--wine);font-weight:600}
+.bbar a.on svg{stroke-width:2}
+.bbar a.plus svg{background:var(--wine);color:#fff;border-radius:50%;width:42px;height:42px;padding:9px;stroke-width:2}
+.sbrand{display:flex;align-items:center;gap:10px;padding:16px 16px 12px;border-bottom:1px solid var(--line)}
+.sbrand img{width:46px;height:46px;border-radius:50%;outline:1px solid #bb9355;outline-offset:3px;cursor:pointer;display:block}
+.sbrand b{font:24px/1.3 "Aref Ruqaa",serif;color:var(--wine);white-space:nowrap}
+.snav{padding:8px 10px 16px;display:grid;gap:2px}
+.snav .grp{font-size:11.5px;color:#7d6a5c;padding:12px 10px 2px}
+.snav a{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;font-size:14px;position:relative}
+.snav a:hover{background:var(--tint)}
+.snav a.on{background:#77173612;color:var(--wine);font-weight:600}
+.snav a.on::before{content:"";position:absolute;inset-inline-start:-2px;width:7px;height:7px;background:var(--gold);transform:rotate(45deg)}
+.app.col .snav .grp,.app.col .snav a span,.app.col .sbrand b{display:none}
+.app.col .snav a{justify-content:center}
+.stog{margin:auto 10px 12px;border:1px solid var(--line);background:#fffaf1;border-radius:8px;min-height:40px;cursor:pointer;color:var(--sub)}
+.more{display:grid;gap:4px}
+.more .grp{font-size:12px;color:#7d6a5c;padding:10px 4px 0}
+.more a,.more button{display:flex;gap:10px;align-items:center;padding:10px 8px;border-radius:8px;border:0;background:none;width:100%;font:inherit;color:inherit;cursor:pointer;text-align:start}
+.more a:hover,.more button:hover{background:var(--tint)}
+@media(min-width:1024px){
+  .app{grid-template-columns:260px minmax(0,1fr)}
+  .app.col{grid-template-columns:76px minmax(0,1fr)}
+  .side{display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow:auto;background:var(--head);border-inline-end:1px solid var(--line)}
+  .bbar{display:none}
+  .hdr{padding:0 18px}
+  .hdr .logo{display:none}
+}

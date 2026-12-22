@@ -58,7 +58,11 @@ it('US-001 AC-1 each role signs in and lands on its home page', function (Role $
 
 it('US-001 AC-1 each home page refuses the other roles', function (Role $role, string $home) {
     foreach (Role::cases() as $other) {
-        $allowed = $other === $role || ($home === '/dashboard' && in_array($other, [Role::AD, Role::SA], true));
+        // US-088 menus: AD and SA also open «الملخص اليومي» (DSH-02); SA also opens «مهامي» (WH-01).
+        $allowed = $other === $role
+            || ($home === '/dashboard' && in_array($other, [Role::AD, Role::SA], true))
+            || ($home === '/today' && in_array($other, [Role::AD, Role::SA], true))
+            || ($home === '/warehouse' && $other === Role::SA);
         $this->actingAs(User::factory()->role($other)->create())
             ->get($home)
             ->assertStatus($allowed ? 200 : 403);
