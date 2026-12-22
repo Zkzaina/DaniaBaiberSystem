@@ -109,6 +109,12 @@ trait WithList
         return self::EXPORT_LIMIT;
     }
 
+    /** False for short lists the FSD shows whole, without pages or «تحميل المزيد» (e.g. SET-01). */
+    protected function listPaged(): bool
+    {
+        return true;
+    }
+
     /** Whether this user may export this list; checked on the server (NFR-08). */
     protected function canExport(): bool
     {
@@ -345,7 +351,8 @@ trait WithList
     #[Computed]
     public function listRows(): LengthAwarePaginator
     {
-        $size = in_array($this->perPage, self::PAGE_SIZES, true) ? $this->perPage : 25;
+        $size = ! $this->listPaged() ? max(1, $this->listTotal)
+            : (in_array($this->perPage, self::PAGE_SIZES, true) ? $this->perPage : 25);
 
         return $this->filteredListQuery()->paginate($size);
     }
@@ -354,7 +361,9 @@ trait WithList
     #[Computed]
     public function listCards(): Collection
     {
-        return $this->filteredListQuery()->limit(max(25, $this->shown))->get();
+        return $this->listPaged()
+            ? $this->filteredListQuery()->limit(max(25, $this->shown))->get()
+            : $this->filteredListQuery()->get();
     }
 
     /** @return list<array{key: string, value: ?string, text: string}> */
@@ -384,7 +393,8 @@ trait WithList
             'searchable' => $this->listSearchColumns() !== [],
             'narrowed' => $searching || $chips !== [],
             'rows' => $this->listRows,
-            'shown' => $this->shown,
+            'shown' => $this->listPaged() ? $this->shown : $total,
+            'paged' => $this->listPaged(),
             'perPage' => $this->perPage,
             'filtersOpen' => $this->filtersOpen,
             'sort' => $this->currentSort(),

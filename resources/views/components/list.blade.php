@@ -69,11 +69,13 @@
                             aria-label="صفحة {{ $p }}">{{ $p }}</button>
                 @endforeach
             @endif
-            <select class="sel" wire:model.live="perPage" aria-label="عدد الصفوف" data-size>
-                @foreach ([25, 50, 100] as $size)
-                    <option value="{{ $size }}">{{ $size }}</option>
-                @endforeach
-            </select>
+            @if ($list['paged'] ?? true)
+                <select class="sel" wire:model.live="perPage" aria-label="عدد الصفوف" data-size>
+                    @foreach ([25, 50, 100] as $size)
+                        <option value="{{ $size }}">{{ $size }}</option>
+                    @endforeach
+                </select>
+            @endif
         </div>
     @endif
 

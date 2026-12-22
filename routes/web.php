@@ -2,7 +2,9 @@
 
 use App\Http\Controllers\MediaController;
 use App\Http\Controllers\SignOutController;
+use App\Livewire\Auth\NewPasswordPage;
 use App\Livewire\Auth\SignInPage;
+use App\Livewire\Settings\UsersPage;
 use App\Support\Navigation;
 use Illuminate\Support\Facades\Route;
 
@@ -20,12 +22,17 @@ $soon = fn (string $title, ?string $screen = null) => fn () => view('placeholder
 
 Route::get('/password/forgot', $soon('نسيت كلمة المرور'))->middleware('guest')->name('auth02');  // US-002
 Route::middleware('auth')->group(function () use ($soon) {
-    Route::get('/password/new', $soon('تعيين كلمة مرور جديدة'))->name('auth03');                 // US-004
+    // AUTH-03 · تعيين كلمة مرور جديدة, forced after a temporary password (US-004)
+    Route::get('/password/new', NewPasswordPage::class)->name('auth03');
 
     // Every screen of the bar, the menu and the header (US-088). Only the roles whose menu has the screen
-    // may open it (NFR-08). A story that builds a screen replaces its line here with the real page.
+    // may open it (NFR-08). A story that builds a screen adds its page to $built; the rest show «قيد البناء».
+    $built = [
+        'SET-01' => UsersPage::class,   // US-004
+    ];
+
     foreach (Navigation::SCREENS as $id => [$title, $path]) {
-        Route::get($path, $soon($title, $id))
+        Route::get($path, $built[$id] ?? $soon($title, $id))
             ->middleware('role:'.implode(',', Navigation::rolesFor($id)))
             ->name(Navigation::routeName($id));
     }
