@@ -38,6 +38,15 @@ return [
             'report' => false,
         ],
 
+        // Photos of the internal system (FSD §7.2, CMP-06): private, opened only through route('media.show').
+        'media' => [
+            'driver' => 'local',
+            'root' => storage_path('app/private/media'),
+            'visibility' => 'private',
+            'throw' => true,
+            'report' => false,
+        ],
+
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),

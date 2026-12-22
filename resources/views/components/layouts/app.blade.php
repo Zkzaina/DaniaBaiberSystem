@@ -30,5 +30,6 @@
     @livewireScripts
     <script src="{{ asset('js/dania.js') }}?v={{ filemtime(public_path('js/dania.js')) }}"></script>
     <script src="{{ asset('js/dania-fields.js') }}?v={{ filemtime(public_path('js/dania-fields.js')) }}"></script>
+    <script src="{{ asset('js/dania-photos.js') }}?v={{ filemtime(public_path('js/dania-photos.js')) }}"></script>
 </body>
 </html>
