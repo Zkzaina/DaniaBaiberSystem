@@ -10,6 +10,17 @@ enum Role: string
     case EM = 'employee';
     case WH = 'warehouse';
 
+    /** The role's name on screen (prototype). */
+    public function label(): string
+    {
+        return match ($this) {
+            self::SA => 'مدير النظام',
+            self::AD => 'المديرة',
+            self::EM => 'الموظفة',
+            self::WH => 'موظف المستودع',
+        };
+    }
+
     /** The page after sign-in (FSD §4.2): SA and AD → DSH-01, EM → DSH-02, WH → WH-01. */
     public function homeRoute(): string
     {

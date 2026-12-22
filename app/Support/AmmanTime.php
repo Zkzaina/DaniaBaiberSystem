@@ -39,6 +39,14 @@ final class AmmanTime
         return CarbonImmutable::instance($d)->setTimezone(self::ZONE)->format('d/m/Y');
     }
 
+    /** «26/12/2026 7:30 م», in Amman time. */
+    public static function dateTime(\DateTimeInterface $d): string
+    {
+        $a = CarbonImmutable::instance($d)->setTimezone(self::ZONE);
+
+        return $a->format('d/m/Y').' '.self::time($a->format('H:i'));
+    }
+
     /** «السبت 26/12/2026», where the day name is needed. */
     public static function dayLabel(\DateTimeInterface $d): string
     {
