@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /** A branch: فرع السوق or فرع المول (FSD §10 branches). */
 class Branch extends Model
 {
-    protected $fillable = ['name', 'sort', 'is_active'];
+    protected $fillable = ['name', 'address_ar', 'whatsapp', 'sort', 'is_active'];
 
     protected function casts(): array
     {
