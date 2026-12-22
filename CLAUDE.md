@@ -117,7 +117,7 @@ These settle the open decisions referenced in the developer prompts ("follow the
 18. N-13 template switched off (US-061-a): the in-app notification is still sent.
 
 ## Build order changes (approved 22-12-2026)
-- US-089 right after US-004.
+- US-089 right after US-088, before US-004 (Zeina, 23-12-2026; this replaces "US-089 right after US-004"). It was tested on a demo form; US-004's staff form (SET-02) must use the same version check (WithVersion) and keep its inputs (data-dirty-guard).
 - US-048 (booking details) and US-049 (booking list) right after US-030, before US-034-a.
 - US-027 before US-025.
 - US-033 before US-032.
