@@ -53,7 +53,9 @@ php artisan test                                  # الاختبارات (على
 - PHP وGit لا يعرفان شهادات ويندوز افتراضيًا، وبرنامج Avast يفحص HTTPS بشهادته الخاصة، فيفشل HTTPS بخطأ `certificate verify failed`. الحل: صدّر شهادات ويندوز إلى `%USERPROFILE%\tools\cacert.pem`، واضبط `curl.cainfo` و`openssl.cafile` في php.ini، واضبط Git على `http.sslBackend schannel`.
 - Avast حذف سكربت تنزيل كبير يطلب صلاحيات مدير ومنع إعادة إنشائه. نفّذ خطوات التجهيز منفصلة، ولا تحاول الالتفاف على برنامج الحماية.
 - في PHP 8.5 استخدم `Pdo\Mysql::ATTR_SSL_CA` بدل `PDO::MYSQL_ATTR_SSL_CA` المهمل.
-- `composer.bat` يمرّ عبر cmd، فالرمز `^` في قيود الإصدارات يضيع. ضع القيد بين علامتي تنصيص مزدوجة.
+- `composer.bat` يمرّ عبر cmd، فالرمز `^` في قيود الإصدارات يضيع، حتى لو كان بين علامتي تنصيص. شغّل `php %USERPROFILE%\tools\composer\composer.phar ...` مباشرة.
+- اختبارات المتصفح تحتاج `extension=sockets` في php.ini، وNode.js، و`npm install` ثم `npx playwright install chromium`. التفاصيل وسبب ملف `playwright.bat` في `docs/SETUP.md`، الخطوة 7.
+- تشغيل سكربتات `.ps1` ممنوع على هذه الأجهزة. لا تغيّر سياسة التشغيل؛ استعمل PHP أو node لتنفيذ السكربت.
 
 ## Build decisions (approved by Zeina, 22-12-2026)
 

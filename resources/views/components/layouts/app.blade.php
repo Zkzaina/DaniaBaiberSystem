@@ -1,0 +1,33 @@
+@props(['title' => null])
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>{{ $title ? $title.' · ' : '' }}دانيا بيبرس</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@400;700&family=Noto+Kufi+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ asset('css/dania.css') }}?v={{ filemtime(public_path('css/dania.css')) }}">
+    @livewireStyles
+</head>
+<body>
+    {{-- CMP-04: no connection (W-901) --}}
+    <div class="netbar" id="netbar" role="alert" hidden>{{ msg('W-901') }}</div>
+
+    <main class="view" id="view">
+        {{ $slot }}
+    </main>
+
+    {{-- CMP-14: messages at the top of the screen --}}
+    <div class="toasts" role="status" aria-live="polite"></div>
+
+    <script>
+        window.DaniaMsg = @json(\App\Support\Msg::forBrowser());
+        window.DaniaFlash = @json(array_values(array_filter([session('toast')])));
+    </script>
+    @livewireScripts
+    <script src="{{ asset('js/dania.js') }}?v={{ filemtime(public_path('js/dania.js')) }}"></script>
+</body>
+</html>

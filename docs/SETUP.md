@@ -96,3 +96,8 @@ php artisan serve --host=127.0.0.1 --port=8123
    - شغّل `composer install`.
    - انسخ `.env.example` لـ `.env`، وحط بيانات قاعدة البيانات من الملف، وشغّل `php artisan key:generate`.
    - شغّل `php artisan migrate` وبعده `php artisan test`. لازم كل الاختبارات تنجح.
+7. **اختبارات المتصفح (Pest browser):**
+   - فعّل `extension=sockets` بـ php.ini. السكربتات ممنوعة بـ PowerShell على هالأجهزة، فعدّل الملف بسكربت PHP صغير بيشتغل بـ php.exe، مش بسكربت `.ps1`.
+   - `winget install --id OpenJS.NodeJS.LTS -e --source winget`. الطرفيات المفتوحة ما بتشوف node لحد ما تنفتح من جديد.
+   - بمجلد المشروع: `npm install` وبعده `npx playwright install chromium`.
+   - `npm install` بيكتب `node_modules\.bin\playwright.bat` (من `scripts/install-playwright-shim.cjs`). السبب: على ويندوز Pest بيشغّل خادم Playwright بمدخل مسكّر، فبيطفي الخادم حاله وبيطلع الخطأ "Playwright is not installed". الملف `scripts/playwright-keepalive.cjs` بيخلّي المدخل مفتوح.
