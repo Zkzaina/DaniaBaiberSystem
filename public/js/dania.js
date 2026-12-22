@@ -168,7 +168,10 @@
     document.addEventListener('click', (e) => {
         if (!isDirty() || e.defaultPrevented) return;
         const t = e.target.closest('a[href], [data-back]');
-        if (!t || t.closest('[data-dirty-guard], .ov') || t.target === '_blank' || (t.getAttribute('href') || '').startsWith('#')) return;
+        if (!t) return;
+        const href = t.getAttribute('href') || '';
+        // in-page links, new tabs and «اتصال» (tel:) do not leave the form
+        if (t.closest('[data-dirty-guard], .ov') || t.target === '_blank' || href.startsWith('#') || href.startsWith('tel:')) return;
         e.preventDefault();
         e.stopImmediatePropagation();
         confirmBox({

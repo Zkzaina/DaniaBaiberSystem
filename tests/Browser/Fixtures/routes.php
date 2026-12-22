@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\View;
 use Livewire\Livewire;
+use Tests\Browser\Fixtures\DemoFields;
 use Tests\Browser\Fixtures\DemoForm;
 
 /**
@@ -16,9 +17,11 @@ function registerDemoPages(): void
 
     View::addNamespace('fixtures', __DIR__.'/views');
     Livewire::component('demo-form', DemoForm::class);
+    Livewire::component('demo-fields', DemoFields::class);
 
     Route::middleware('web')->group(function () {
         Route::get('/_demo/components', fn () => view('fixtures::components'));
+        Route::get('/_demo/fields', fn () => view('fixtures::fields'));
         Route::get('/_demo/other', fn () => view('fixtures::components'));
     });
 }
