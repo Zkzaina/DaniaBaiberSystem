@@ -13,7 +13,8 @@
 
 ## مصادر المتطلبات
 
-- **المرجع الأساسي هو البروتوتايب** (`references/prototype.html`): الشاشات وترتيبها والتنقل والشكل والألوان والخطوط والشعار وما تفعله كل شاشة.
+- الوثائق كلها في `docs/sources/`: BRD 4.4 وFSD 1.5 وWorkflow 1.3 وBrand Kit 1.0 والبروتوتايب وسجلّاته.
+- **المرجع الأساسي هو البروتوتايب** (`docs/sources/04e Prototype - Dania Baibars System.html`): الشاشات وترتيبها والتنقل والشكل والألوان والخطوط والشعار وما تفعله كل شاشة.
 - FSD وBRD وWorkflow وERD مراجع ثانوية، فقط لما لا يظهر في البروتوتايب: قواعد العمل، الصلاحيات، نصوص الرسائل، نموذج البيانات.
 - عند التعارض اتبع البروتوتايب، لكن اعرض النصين المتعارضين واسأل قبل حسم أي تعارض جوهري.
 - لا تضف شاشات أو حقول أو رسائل غير موجودة في البروتوتايب دون سؤال.
@@ -21,8 +22,8 @@
 
 ## ممنوع رفعه إلى GitHub
 
-المستودع **عام**. لذلك:
-- مجلد `references/` (الوثائق والبروتوتايب) لا يُرفع أبدًا. كل واحدة تضعه محليًا وتستثنيه بسطر `/references/` في `.git/info/exclude`. الوثائق تُتبادل بطريقة خاصة (Drive أو ما شابه).
+المستودع **خاص** منذ 22-12-2026، والوثائق مرفوعة في `docs/sources/`. ومع ذلك:
+- مجلد `references/` لم يعد مستخدمًا، ويبقى مستثنى بسطر `/references/` في `.git/info/exclude` حتى لا يُرفع منه شيء بالخطأ.
 - `.env` وأي كلمة سر أو مفتاح أو بيانات عملاء حقيقية لا تُرفع. كلمة سر مستخدم MySQL المحلي محفوظة في `%USERPROFILE%\tools\mysql-dania.env` على كل جهاز.
 - لا تطبع كلمات السر أو رموز التحقق في المحادثة.
 
@@ -52,4 +53,70 @@ php artisan test                                  # الاختبارات (على
 - PHP وGit لا يعرفان شهادات ويندوز افتراضيًا، وبرنامج Avast يفحص HTTPS بشهادته الخاصة، فيفشل HTTPS بخطأ `certificate verify failed`. الحل: صدّر شهادات ويندوز إلى `%USERPROFILE%\tools\cacert.pem`، واضبط `curl.cainfo` و`openssl.cafile` في php.ini، واضبط Git على `http.sslBackend schannel`.
 - Avast حذف سكربت تنزيل كبير يطلب صلاحيات مدير ومنع إعادة إنشائه. نفّذ خطوات التجهيز منفصلة، ولا تحاول الالتفاف على برنامج الحماية.
 - في PHP 8.5 استخدم `Pdo\Mysql::ATTR_SSL_CA` بدل `PDO::MYSQL_ATTR_SSL_CA` المهمل.
-- `composer.bat` يمرّ عبر cmd، فالرمز `^` في قيود الإصدارات يضيع. ضع القيد بين علامتي تنصيص مزدوجة.
+- `composer.bat` يمرّ عبر cmd، فالرمز `^` في قيود الإصدارات يضيع، حتى لو كان بين علامتي تنصيص. شغّل `php %USERPROFILE%\tools\composer\composer.phar ...` مباشرة.
+- اختبارات المتصفح تحتاج `extension=sockets` في php.ini، وNode.js، و`npm install` ثم `npx playwright install chromium`. التفاصيل وسبب ملف `playwright.bat` في `docs/SETUP.md`، الخطوة 7.
+- تشغيل سكربتات `.ps1` ممنوع على هذه الأجهزة. لا تغيّر سياسة التشغيل؛ استعمل PHP أو node لتنفيذ السكربت.
+
+## Build decisions (approved by Zeina, 22-12-2026)
+
+Plan and sources
+- The build plan is User Stories v1.2 (98 stories + EN-01) in its execution order. Developer prompts: docs/prompts/Developer-Prompts-EP01..EP13.md (the repository is private since 22-12-2026, so the prompts live in the repo; since 22-12-2026 the source documents live in docs/sources/).
+- Source priority: prototype (primary), then FSD v1.5, BRD 4.4, Workflow 1.3, ERD v0.1.
+- Exception: where an acceptance criterion already picks the FSD over the prototype (e.g. US-006: hide notices older than 90 days, refresh the counter every 60 s), follow the criterion.
+- Never copy Arabic text from the PDF versions: it extracts garbled. Use the .md sources.
+- Ignore prototype-only review tools («لوحة المراجعة», screen-ID labels) and its sample names.
+
+Stack
+- Laravel 12, PHP 8.5, MySQL 8.4 (dania_dev, dania_test). The ERD v0.1 was written for PostgreSQL: translate to MySQL and list every deviation (partial unique indexes, jsonb, enums, citext) in the PR.
+- Frontend: Livewire 3 + Alpine.js, Blade views, RTL, mobile-first from 360 px.
+- Tests: Pest. Browser-only criteria use the Pest browser plugin. Criteria that cannot be automated (browser push permission, app install) are marked "manual QA" in the PR.
+- Test names follow the criterion: "<STORY> AC-n <short title>", in tests/Feature/<STORY>/ (or tests/Browser/<STORY>/).
+
+Conventions
+- Money: integer fils (1 JOD = 1000) through one shared cast/helper; display per FSD §7.3 and CMP-07.
+- Time: APP_TIMEZONE=Asia/Amman; locale ar.
+- Messages: every user-facing text comes from lang/ar/messages.php keyed by FSD code (E-951, S-801, ...), copied from the FSD .md §13.
+- Auth: phone-number login, no email. Session driver: database (needed to end a user's sessions server-side). Remember-me lasts 30 days; idle session 12 h.
+- WhatsApp, web push and other providers sit behind an interface. Until US-090 is built, the "log" driver records the message and sends nothing; tests always use a fake.
+- Screens owned by later stories open a simple «قيد البناء» placeholder page; do not build them early.
+- Seed data: one SA, one AD and the two branches (فرع السوق، فرع المول) from database/seeders, with no real phone numbers.
+
+EN-01 is split into six PRs
+1. EN-01a: RTL layout base, toasts and field errors (CMP-14), screen states (CMP-04), confirm window (CMP-05), badges (CMP-13).
+2. EN-01b: amount (CMP-07, fils), phone (CMP-08), date and time (CMP-09) fields.
+3. EN-01c: photo upload (CMP-06) and the media table.
+4. EN-01d: print, PDF and PNG (CMP-12), with an Arabic-capable PDF engine.
+5. EN-01e: lists, search and filters, paging, export (CMP-02, CMP-03, CMP-11). After US-001.
+6. EN-01f: audit_logs and the «السجل» tab (CMP-15). After US-001.
+
+Way of working
+- One story per branch: <name>/<story-id>-<slug> (e.g. zeina/us-001-sign-in). Open a PR; all tests green; never commit to main.
+- Never commit: references/, .env, passwords, keys, real customer data.
+- Ask before any important decision; add no screens, fields, buttons or messages. If sources conflict, stop and report.
+
+## Team decisions on open items (approved by Zeina, 22-12-2026)
+These settle the open decisions referenced in the developer prompts ("follow the team's decision").
+1. Commission owner (US-081): the staff member who CREATED the booking (BRD, KPI-04, prototype), not the one who confirmed it.
+2. Contract terms (US-052): store a snapshot of the SET-06 terms on the booking when it is confirmed; every later print uses the snapshot. Drafts print with the current terms.
+3. Customer-credit payment (UC-02, US-035): created «بانتظار التأكيد» (Pending), as the FSD says.
+4. Security on a draft (UC-07, US-038): kept on the draft unrecorded; recorded only on «حفظ وتأكيد», as the prototype does.
+5. Fine taken from the security (UC-10, US-039): may be cancelled with a reason; its confirmed entry is cancelled and the amount returns to the available security.
+6. Preparation task due date (UC-11, US-054): the day before the event (or before the rental hand-over), computed in one place. The return task stays as specified.
+7. N-01 on saving a henna or sale booking (UC-09): sent when the customer has a number, as the prototype does.
+8. Role, colour or fee change on an assignment (UC-08): saved without a message, as the prototype does.
+9. Non-refundable security (OQ-01): outside profit, inside cash received.
+10. Pending points and credit entries (C-22, US-068): they block the day close (A-17) but are not counted in the box summary.
+11. WhatsApp provider (US-090): not chosen yet. Keep the «log» driver until the team names the provider and gives test credentials.
+12. Texts not yet approved (default contract terms, the manager's N-13 text, a «zero or more» quantity message to replace E-008, import row errors): seed contract terms empty; use the prototype's temporary texts for the rest and list them in the PR.
+13. N-26 overdue return: sent once, not every morning.
+14. Organisation parties (C-33, US-050): one party per booking.
+15. Website (UC-05, UC-06, US-071): build only what the FSD lists; WEB-04 shows koshas only; no V16 extra sections. English website texts use the prototype's translations until approved.
+16. Imported bookings (US-015-b): no N-17 in-app notice for their warehouse tasks.
+17. Points deduction after a settings change (US-086-a): use the value stored on the ledger line when the points were earned.
+18. N-13 template switched off (US-061-a): the in-app notification is still sent.
+
+## Build order changes (approved 22-12-2026)
+- US-089 right after US-004.
+- US-048 (booking details) and US-049 (booking list) right after US-030, before US-034-a.
+- US-027 before US-025.
+- US-033 before US-032.

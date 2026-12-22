@@ -1,0 +1,24 @@
+<?php
+
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\View;
+use Livewire\Livewire;
+use Tests\Browser\Fixtures\DemoForm;
+
+/**
+ * Test-only pages for the shared components. They are registered inside the tests,
+ * never in routes/web.php, so the real app gains no screen from them.
+ */
+function registerDemoPages(): void
+{
+    // Livewire posts back to the server, so the session must survive between requests.
+    config(['session.driver' => 'file']);
+
+    View::addNamespace('fixtures', __DIR__.'/views');
+    Livewire::component('demo-form', DemoForm::class);
+
+    Route::middleware('web')->group(function () {
+        Route::get('/_demo/components', fn () => view('fixtures::components'));
+        Route::get('/_demo/other', fn () => view('fixtures::components'));
+    });
+}
