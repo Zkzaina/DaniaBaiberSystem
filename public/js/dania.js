@@ -1,6 +1,7 @@
 /* Dania Baibars System: shared interface behaviour (EN-01a).
  * CMP-14 toasts and field errors, CMP-05 confirm window, CMP-04 no-connection bar,
- * and the C-001 guard for forms with unsaved changes.
+ * the C-001 guard for forms with unsaved changes, and US-089: inputs kept on the device (W-950)
+ * and buttons that create movements (data-once).
  * Message texts come from lang/ar/messages.php through window.DaniaMsg (set in the layout).
  * Behaviour follows the prototype («04e Prototype - Dania Baibars System.html», UI.toast / UI.ask / applyOffline).
  */
@@ -155,14 +156,67 @@
     /* ---------- C-001: leaving a form with unsaved changes ---------- */
     const guarded = () => [...document.querySelectorAll('[data-dirty-guard]')];
     const isDirty = () => guarded().some(f => f.dataset.dirty === '1');
-    const markClean = () => guarded().forEach(f => { delete f.dataset.dirty; });
+    const markClean = () => guarded().forEach(f => { delete f.dataset.dirty; dropDraft(f); });
+
+    /* ---------- US-089: the inputs of an open form stay on this device (§7.4, W-950) ----------
+     * While a guarded form has unsaved changes its inputs are kept in localStorage, per user and screen,
+     * so a dropped connection, a closed tab or an ended session loses nothing. Saving or leaving without
+     * saving forgets them; signing out forgets all of that user's. Passwords and files are never kept. */
+    const uid = () => (document.querySelector('meta[name="dania-user"]') || {}).content;
+    const draftKey = (f) => uid() && `dania.draft.${uid()}.${location.pathname}.${f.id || guarded().indexOf(f)}`;
+    const keepable = (f) => [...f.elements].filter(el => (el.id || el.name) && !el.disabled
+        && !['password', 'file', 'hidden', 'submit', 'button', 'reset'].includes(el.type));
+    const fieldKey = (el) => el.type === 'radio' ? `${el.name}=${el.value}` : (el.id || el.name);
+
+    const keepDraft = (f) => {
+        const key = draftKey(f);
+        if (!key) return;
+        const values = {};
+        keepable(f).forEach(el => { values[fieldKey(el)] = ['checkbox', 'radio'].includes(el.type) ? el.checked : el.value; });
+        try { localStorage.setItem(key, JSON.stringify(values)); } catch (e) {}
+    };
+    const readDraft = (f) => { try { return JSON.parse(localStorage.getItem(draftKey(f)) || 'null'); } catch (e) { return null; } };
+    function dropDraft(f) { const key = draftKey(f); try { key && localStorage.removeItem(key); } catch (e) {} }
+    const dropAllDrafts = () => {
+        try {
+            Object.keys(localStorage).filter(k => k.startsWith(`dania.draft.${uid()}.`)).forEach(k => localStorage.removeItem(k));
+        } catch (e) {}
+    };
+
+    const restoreDraft = (f, values) => {
+        keepable(f).forEach(el => {
+            const k = fieldKey(el);
+            if (!(k in values)) return;
+            if (['checkbox', 'radio'].includes(el.type)) el.checked = !!values[k];
+            else el.value = values[k];
+            el.dispatchEvent(new Event('input', { bubbles: true }));
+            el.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+        f.dataset.dirty = '1';
+    };
+
+    // W-950: unsaved inputs from an earlier visit are offered back
+    const offerDrafts = () => {
+        const found = guarded().map(f => [f, readDraft(f)]).filter(([, v]) => v);
+        if (!found.length) return;
+        confirmBox({
+            code: 'W-950', title: 'بيانات غير محفوظة',
+            then: () => found.forEach(([f, v]) => restoreDraft(f, v)),
+            onCancel: () => found.forEach(([f]) => dropDraft(f)),
+        });
+    };
 
     document.addEventListener('input', (e) => {
         const f = e.target.closest && e.target.closest('[data-dirty-guard]');
-        if (f) f.dataset.dirty = '1';
+        if (f) { f.dataset.dirty = '1'; keepDraft(f); }
+    }, true);
+    document.addEventListener('change', (e) => {
+        const f = e.target.closest && e.target.closest('[data-dirty-guard]');
+        if (f && f.dataset.dirty === '1') keepDraft(f);
     }, true);
     document.addEventListener('submit', (e) => {
-        if (e.target.matches('[data-dirty-guard]') && !e.defaultPrevented) delete e.target.dataset.dirty;
+        if (e.target.matches('[data-dirty-guard]') && !e.defaultPrevented) { delete e.target.dataset.dirty; dropDraft(e.target); }
+        if (e.target.querySelector('[data-logout]')) dropAllDrafts();
     });
 
     /* CMP-01 «→»: the previous screen of the system, or the role's home page when there is none (§4.2) */
@@ -207,9 +261,27 @@
         }
     });
 
+    let leaving = false; // the session ended: AUTH-01 opens without asking, the inputs stay on the device
     window.addEventListener('beforeunload', (e) => {
-        if (isDirty()) { e.preventDefault(); e.returnValue = ''; }
+        if (isDirty() && !leaving) { e.preventDefault(); e.returnValue = ''; }
     });
+
+    /* ---------- US-089: buttons that create movements (payments, confirmations) ----------
+     * data-once: disabled from the first tap until the server answers (§7.4); the server refuses the
+     * same request again within 10 seconds (App\Support\Once). */
+    document.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-once]');
+        if (!b || b.disabled) return;
+        setTimeout(() => { b.disabled = true; b.dataset.onceBusy = '1'; b.setAttribute('aria-busy', 'true'); });
+    });
+    const releaseOnce = () => {
+        document.querySelectorAll('[data-once-busy]').forEach(b => {
+            b.disabled = false;
+            delete b.dataset.onceBusy;
+            b.removeAttribute('aria-busy');
+        });
+        applyOffline(); // without a connection, saving stays disabled
+    };
 
     /* ---------- events from Livewire components (App\Livewire\Concerns\WithFormFeedback) ---------- */
     const later = (fn) => requestAnimationFrame(() => requestAnimationFrame(fn)); // after Livewire has redrawn the page
@@ -219,9 +291,18 @@
 
     /* ---------- a Livewire request the server refused or could not finish ---------- */
     document.addEventListener('livewire:init', () => {
-        window.Livewire.hook('request', ({ fail }) => {
+        window.Livewire.hook('request', ({ fail, respond }) => {
+            respond(() => setTimeout(releaseOnce));
             fail(({ status, preventDefault }) => {
-                if (status === 419) { preventDefault(); toast(msg('E-902'), 'e', true); }
+                setTimeout(releaseOnce);
+                if (status === 419) {
+                    // §7.1: E-902, then AUTH-01; after signing in this screen opens again and offers W-950
+                    preventDefault();
+                    toast(msg('E-902'), 'e', true);
+                    guarded().filter(f => f.dataset.dirty === '1').forEach(keepDraft);
+                    leaving = true;
+                    setTimeout(() => location.reload(), 1500);
+                }
                 else if (status === 403) { preventDefault(); toast(msg('E-906'), 'e'); }
                 else if (status >= 500) { preventDefault(); toast(msg('E-900'), 'e', true); }
             });
@@ -232,6 +313,7 @@
     document.addEventListener('DOMContentLoaded', () => {
         applyOffline();
         (window.DaniaFlash || []).forEach(f => toast(f.text, f.kind, f.persist));
+        offerDrafts();
     });
 
     window.Dania = { msg, toast, confirm: confirmBox, firstBad, isDirty, markClean, setOffline };
