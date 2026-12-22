@@ -69,6 +69,7 @@ Plan and sources
 Stack
 - Laravel 12, PHP 8.5, MySQL 8.4 (dania_dev, dania_test). The ERD v0.1 was written for PostgreSQL: translate to MySQL and list every deviation (partial unique indexes, jsonb, enums, citext) in the PR.
 - Frontend: Livewire 3 + Alpine.js, Blade views, RTL, mobile-first from 360 px.
+- Print, PDF and PNG (CMP-12): headless Chrome through chrome-php/chrome, from the same A4 page the preview shows (approved by Zeina, 22-12-2026). The server needs Chrome; see docs/SETUP.md step 8.
 - Tests: Pest. Browser-only criteria use the Pest browser plugin. Criteria that cannot be automated (browser push permission, app install) are marked "manual QA" in the PR.
 - Test names follow the criterion: "<STORY> AC-n <short title>", in tests/Feature/<STORY>/ (or tests/Browser/<STORY>/).
 

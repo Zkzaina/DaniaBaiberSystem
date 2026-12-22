@@ -101,3 +101,5 @@ php artisan serve --host=127.0.0.1 --port=8123
    - `winget install --id OpenJS.NodeJS.LTS -e --source winget`. الطرفيات المفتوحة ما بتشوف node لحد ما تنفتح من جديد.
    - بمجلد المشروع: `npm install` وبعده `npx playwright install chromium`.
    - `npm install` بيكتب `node_modules\.bin\playwright.bat` (من `scripts/install-playwright-shim.cjs`). السبب: على ويندوز Pest بيشغّل خادم Playwright بمدخل مسكّر، فبيطفي الخادم حاله وبيطلع الخطأ "Playwright is not installed". الملف `scripts/playwright-keepalive.cjs` بيخلّي المدخل مفتوح.
+8. **الطباعة وPDF (EN-01d):** ملفات PDF والصور بيعملها Chrome بدون واجهة (مكتبة chrome-php). النظام بيلاقي Chrome أو Edge أو Chromium لحاله بأماكنهم المعتادة، وإذا ما لقاه حطّ مساره في `.env` بـ `CHROME_PATH`. اختبارات `tests/Feature/EN-01/PrintTest.php` بتعمل ملفات حقيقية، فلازم Chrome أو Edge يكون مثبّت (أو Chromium من الخطوة 7).
+   - **على الخادم (لاحقاً):** لازم خادم بيقدر يشغّل Chrome (VPS، مش استضافة مشتركة). على Linux: ثبّت `chromium` وخطوط عربية (`fonts-noto-core`) احتياطاً. الصفحة بتحمّل خطوط Aref Ruqaa وNoto Kufi Arabic من Google Fonts، فالخادم بيحتاج إنترنت وقت التوليد.

@@ -35,4 +35,9 @@ return [
         ],
     ],
 
+    // Headless Chrome for PDF and PNG (CMP-12). Empty: look in the usual places.
+    'chrome' => [
+        'path' => env('CHROME_PATH'),
+    ],
+
 ];
