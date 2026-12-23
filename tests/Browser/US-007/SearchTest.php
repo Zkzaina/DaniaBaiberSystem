@@ -45,7 +45,7 @@ it('US-007 AC-1 and AC-2 on a phone: one character sends nothing, «فاطمه»
 
     $page->click('[data-group="customer"] [data-result]')
         ->assertPathIs('/customers/'.$fatima->id)
-        ->assertSee('ملف العميل');
+        ->assertSee('سجل الرصيد');                                     // CUS-03 (US-020)
 });
 
 it('US-007 Ctrl+K opens the window on a computer; Esc and «×» close it', function () {

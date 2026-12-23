@@ -25,6 +25,7 @@ const FOUNDATION_DEPENDENTS = [
     '2026_12_23_200001_add_search_columns_for_general_search',   // US-007 (bookings.venue)
     '2026_12_23_200002_add_reference_list_keys',   // US-009
     '2026_12_23_300001_widen_customers_area',   // US-019 (customers.area)
+    '2026_12_23_300002_create_customer_credit_ledger_table',   // US-020 (customers, bookings, booking_payments)
 ];
 
 const FOUNDATION_TABLES = [
