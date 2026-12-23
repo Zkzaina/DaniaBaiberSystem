@@ -25,6 +25,9 @@ class Booking extends Model
     /** «مفتوحة»: the statuses whose follow-up is handed over when the follower is disabled (BR-005). */
     public const OPEN = ['draft', 'confirmed', 'postponed', 'delivered', 'returned'];
 
+    /** venue_search: the folded venue the general search compares (US-007). */
+    protected $hidden = ['venue_search'];
+
     protected $fillable = [
         'number', 'type', 'status', 'branch_id', 'customer_id', 'event_type_id',
         'starts_at', 'ends_at', 'postponed_without_date', 'venue', 'map_url',

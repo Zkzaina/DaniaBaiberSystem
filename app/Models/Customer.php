@@ -18,7 +18,8 @@ class Customer extends Model
 
     protected $fillable = ['name', 'phone', 'whatsapp', 'area', 'source', 'notes'];
 
-    protected $hidden = ['live_phone'];
+    /** name_search: the folded name the general search compares (US-007). */
+    protected $hidden = ['live_phone', 'name_search'];
 
     public function bookings(): HasMany
     {

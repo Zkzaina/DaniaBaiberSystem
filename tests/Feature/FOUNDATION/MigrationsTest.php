@@ -22,6 +22,7 @@ const FOUNDATION_MIGRATIONS = [
 
 /** Later migrations that add keys to the FOUNDATION tables: they go down first and up last. */
 const FOUNDATION_DEPENDENTS = [
+    '2026_12_23_200001_add_search_columns_for_general_search',   // US-007 (bookings.venue)
     '2026_12_23_200002_add_reference_list_keys',   // US-009
 ];
 
