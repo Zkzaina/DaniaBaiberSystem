@@ -36,8 +36,8 @@
 
 ## العمل المشترك
 
-- لا تعمل مباشرة على `main`. لكل مهمة فرع باسم واضح مثل `feature/booking-list`، ثم Pull Request، وتراجعه الأخرى قبل الدمج.
-- قبل بدء أي مهمة: `git pull` على `main` ثم افتح الفرع منه.
+- لا تعمل مباشرة على `main`. لكل Epic فرع واحد يبقى طول الـ Epic، مثل `zeina/ep02-customers`. كل قصة فيه لها Pull Request خاص بها، وتراجعه الأخرى قبل الدمج (قرار المدير، 23-12-2026).
+- قبل بدء أي قصة: `git pull` على `main`، ثم ادمج `main` في فرع الـ Epic (أو افتح الفرع من `main` في أول قصة).
 - قسّمي الشغل بحيث لا تعدّلان نفس الملفات في نفس الوقت. عند التعارض اشرحه بالعربي واسأل قبل حسم أي اختيار.
 
 ## أوامر
@@ -91,7 +91,13 @@ EN-01 is split into six PRs
 6. EN-01f: audit_logs and the «السجل» tab (CMP-15). After US-001.
 
 Way of working
-- One story per branch: <name>/<story-id>-<slug> (e.g. zeina/us-001-sign-in). Open a PR; all tests green; never commit to main.
+- One branch per epic, one PR per story (manager's decision, 23-12-2026; replaces "one story per branch"):
+  - Branch: <name>/ep<NN>-<slug> (e.g. zeina/ep02-customers), opened from main for the epic's first story and kept for the whole epic.
+  - Before each story: git pull on main, then merge main into the epic branch (merge, never rebase or force-push).
+  - Each story: its own commit(s) named "<STORY>: ...", all tests green, then its own PR from the epic branch to main, titled with the story. Zeina merges it with a merge commit (not squash), then the next story continues on the same branch.
+  - Never start the next story's commits before the current story's PR is merged: one open PR per epic branch at a time.
+  - One person per epic at a time, so two people never work on the same epic branch.
+  - Never commit to main.
 - Never commit: references/, .env, passwords, keys, real customer data.
 - Ask before any important decision; add no screens, fields, buttons or messages. If sources conflict, stop and report.
 
