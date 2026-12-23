@@ -7,6 +7,7 @@
  */
 
 use App\Enums\Role;
+use App\Livewire\Notifications\Bell;
 use App\Models\AuditLog;
 use App\Models\Notification;
 use App\Models\User;
@@ -84,7 +85,8 @@ it('US-088 AC-4 more than 99 unread notices read «99+» and the bell opens NTF-
 
     $this->actingAs($u)->get('/dashboard')
         ->assertSee('<span class="cnt" data-count>99+</span>', false)
-        ->assertSee('href="'.route('ntf01').'" data-bell', false);
+        ->assertSee('data-bell', false); // US-006: the bell opens its list, whose «كل الإشعارات» opens NTF-01
+    expect(Livewire\Livewire::actingAs($u)->test(Bell::class)->call('toggle')->html())->toContain('href="'.route('ntf01').'" data-all-page');
 
     $this->actingAs($u)->get(route('ntf01'))->assertOk()->assertSee('الإشعارات');
 });

@@ -10,7 +10,6 @@
     $user = auth()->user();
     $home = route($user->homeRoute());
     $isRoot = $screen && in_array($screen, Navigation::roots($user->role), true);
-    $badge = \App\Models\Notification::badge($user);
     $go = fn (string $id) => route(Navigation::routeName($id));
 @endphp
 <div class="app" x-data="{
@@ -56,12 +55,8 @@
             @if (Navigation::canSearch($user))
                 <a class="ib" href="{{ $go('GEN-01') }}" data-search aria-label="البحث العام (Ctrl+K)"><x-icon name="search" /></a>
             @endif
-            <a class="ib" href="{{ $go('NTF-01') }}" data-bell aria-label="الإشعارات">
-                <x-icon name="bell" />
-                @if ($badge)
-                    <span class="cnt" data-count>{{ $badge }}</span>
-                @endif
-            </a>
+            <livewire:notifications.bell />
+
             <button type="button" class="ib" data-avatar aria-label="حسابي" aria-haspopup="menu" :aria-expanded="avatar" x-on:click="avatar = !avatar">
                 <span class="av">{{ mb_substr(trim($user->name), 0, 1) }}</span>
             </button>

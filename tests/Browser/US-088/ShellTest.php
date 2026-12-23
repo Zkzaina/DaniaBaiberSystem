@@ -79,7 +79,8 @@ it('US-088 AC-4 the bell shows «99+» and opens NTF-01', function () {
 
     visit('/dashboard')->resize(360, 740)
         ->assertSeeIn('[data-bell] .cnt', '99+')
-        ->click('[data-bell]')
+        ->click('[data-bell]')              // US-006: the bell opens the list of the last 10
+        ->click('[data-all-page]')
         ->assertPathIs('/notifications')
         ->assertSee('الإشعارات');
 });
