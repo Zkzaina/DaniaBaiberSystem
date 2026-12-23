@@ -309,3 +309,6 @@ h1,h2,h3,p{margin:0}
 .acct-av{width:72px;height:72px;font-size:28px}
 .acct h2{font-size:30px;color:var(--wine);margin:0}
 .acct .kv .num{text-align:right}
+
+/* ===== SET-01 #5 «تعطيل» (US-005) ===== */
+.dx-count{margin:8px 0 4px}

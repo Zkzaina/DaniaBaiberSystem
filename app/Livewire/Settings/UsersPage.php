@@ -6,6 +6,7 @@ use App\Enums\Role;
 use App\Livewire\Concerns\WithList;
 use App\Livewire\Concerns\WithVersion;
 use App\Messaging\NoWhatsAppNumber;
+use App\Models\Booking;
 use App\Models\Branch;
 use App\Models\User;
 use App\Rules\Amount;
@@ -15,6 +16,8 @@ use App\Support\Audit;
 use App\Support\Lists\Column;
 use App\Support\Lists\Filter;
 use App\Support\Money;
+use App\Support\Navigation;
+use App\Support\Notices;
 use App\Support\Phone;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -28,7 +31,7 @@ use Throwable;
 /**
  * SET-01 · المستخدمون and SET-02 · نموذج مستخدم (US-004), for SA and AD only (BR-001, BR-002).
  * SA accounts are not listed and cannot be opened here (A-01). No paging, no export.
- * «تعطيل» and its window come with US-005.
+ * «تعطيل» with its hand-over window: US-005.
  */
 class UsersPage extends Component
 {
@@ -55,6 +58,15 @@ class UsersPage extends Component
     public string $salary = '0';
 
     public bool $is_active = true;
+
+    /** SET-01 #5: the user in the «تعطيل» window, her open bookings, and who takes them over. */
+    #[Locked]
+    public ?int $disablingId = null;
+
+    #[Locked]
+    public int $openCount = 0;
+
+    public string $handTo = '';
 
     /** Every request, including Livewire's: SA and AD only (NFR-08). */
     public function boot(): void
@@ -308,6 +320,114 @@ class UsersPage extends Component
         $user->save();
         Audit::log('activate', $user, [Audit::row('الحالة', 'معطّل', 'نشط')]);
         $this->toast(msg('S-804'));
+    }
+
+    /** SET-01 #5 «⋮» then «تعطيل»: E-803 for yourself, E-804 for the last active manager, else the window. */
+    public function openDisable(int $id): void
+    {
+        $user = $this->findUser($id);
+        if (! $user || ! $user->is_active || ($error = $this->cannotDisable($user))) {
+            if (isset($error)) {
+                $this->toast(msg($error), 'e');
+            }
+
+            return;
+        }
+
+        $this->resetValidation();
+        $this->disablingId = $user->id;
+        $this->openCount = Booking::open()->where('responsible_user_id', $user->id)->count();
+        $this->handTo = '';
+    }
+
+    public function closeDisable(): void
+    {
+        $this->disablingId = null;
+        $this->openCount = 0;
+        $this->handTo = '';
+        $this->resetValidation();
+    }
+
+    /** Who may take the follow-up over: active managers and staff, other than her (BR-005). */
+    public function handOverUsers(): array
+    {
+        return User::where('is_active', true)
+            ->whereIn('role', [Role::AD->value, Role::EM->value])
+            ->whereKeyNot($this->disablingId)
+            ->orderBy('name')->pluck('name', 'id')->all();
+    }
+
+    /** «تعطيل ونقل المتابعة»: disabled, sessions ended, open bookings to the new follower with N-23 (BR-005). */
+    public function disable(): void
+    {
+        $user = $this->disablingId ? $this->findUser($this->disablingId) : null;
+        if (! $user || ! $user->is_active) {
+            $this->closeDisable();
+
+            return;
+        }
+        if ($error = $this->cannotDisable($user)) {
+            $this->toast(msg($error), 'e');
+
+            return;
+        }
+
+        $open = Booking::open()->where('responsible_user_id', $user->id)->get();
+        $to = $this->handTo !== '' && array_key_exists((int) $this->handTo, $this->handOverUsers()) ? User::find((int) $this->handTo) : null;
+        if ($open->isNotEmpty() && ! $to) {
+            $this->dispatch('dania-invalid');
+            throw ValidationException::withMessages(['handTo' => msg('E-805')]);
+        }
+        if (! $this->once('disable', ['user' => $user->id])) {
+            return;
+        }
+
+        try {
+            DB::transaction(function () use ($user, $open, $to) {
+                foreach ($open as $booking) {
+                    // the follow-up moves; the creator (commission owner) stays (BR-039, BR-150)
+                    $booking->responsible_user_id = $to->id;
+                    $booking->save();
+                    Audit::log('handover', $booking, [Audit::row('المسؤولة', $user->name, $to->name)]);
+                }
+
+                $user->is_active = false;
+                $user->save();
+                Accounts::endSessions($user);
+                Audit::log('disable', $user, [Audit::row('الحالة', 'نشط', 'معطّل'.($to ? ' — نُقلت '.$open->count().' حجوزات إلى '.$to->name : ''))]);
+
+                if ($open->isNotEmpty()) {
+                    Notices::send($to, 'N-23', ['العدد' => $open->count()], Navigation::SCREENS['BKG-01'][1].'?filter=mine');
+                }
+            });
+        } catch (Throwable $e) {
+            report($e);
+            $this->toast(msg('E-900'), 'e', true);
+
+            return;
+        }
+
+        $this->closeDisable();
+        $this->toast(msg('S-803', ['العدد' => $open->count()]));
+    }
+
+    /** E-803: not yourself; E-804: not the last active manager. */
+    private function cannotDisable(User $user): ?string
+    {
+        if ($user->is($this->currentUser())) {
+            return 'E-803';
+        }
+
+        if ($user->role === Role::AD && User::where('role', Role::AD->value)->where('is_active', true)->count() <= 1) {
+            return 'E-804';
+        }
+
+        return null;
+    }
+
+    private function currentUser(): User
+    {
+        return auth()->user();
     }
 
     /** A user this screen may open: never an SA account (A-01). E-904 otherwise. */

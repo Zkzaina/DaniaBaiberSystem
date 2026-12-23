@@ -25,7 +25,8 @@ class Messenger
             $text = str_replace('{'.$name.'}', (string) $value, $text);
         }
 
-        return $text;
+        // optional parts written as «{ منها رقم_الحجز}»: shown with the value when given, dropped otherwise (FSD §8)
+        return preg_replace_callback('/\{([^{}]*?\s)([\p{L}_]+)\}/u', fn ($m) => array_key_exists($m[2], $vars) ? $m[1].$vars[$m[2]] : '', $text);
     }
 
     /**

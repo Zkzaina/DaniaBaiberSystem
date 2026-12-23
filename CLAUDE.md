@@ -121,3 +121,4 @@ These settle the open decisions referenced in the developer prompts ("follow the
 - US-048 (booking details) and US-049 (booking list) right after US-030, before US-034-a.
 - US-027 before US-025.
 - US-033 before US-032.
+- US-005 built early, before the booking stories (Zeina, 23-12-2026). It created the `bookings` table with only: number, type, status, branch_id, starts_at, responsible_user_id, created_by, version, timestamps, deleted_at (plus App\Models\Booking and its factory). US-030 and later add the other columns with new `add_..._to_bookings` migrations; do not create the table again. US-005's W-801 test waits for US-037-a (booking teams).
