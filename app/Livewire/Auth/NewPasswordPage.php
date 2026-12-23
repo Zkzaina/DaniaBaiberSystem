@@ -5,6 +5,7 @@ namespace App\Livewire\Auth;
 use App\Livewire\Concerns\WithFormFeedback;
 use App\Support\Accounts;
 use App\Support\Audit;
+use App\Support\PasswordReset;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 use Livewire\Component;
@@ -12,7 +13,7 @@ use Livewire\Component;
 /**
  * AUTH-03 · تعيين كلمة مرور جديدة (US-004): after signing in with a temporary password the user must
  * choose a new one before any other screen (App\Http\Middleware\RequireNewPassword). The «change» mode
- * from AUTH-04 comes with US-003, and the mode after AUTH-02 with US-002.
+ * from AUTH-04 comes with US-003. After a valid code from AUTH-02 (US-002) it is forced the same way.
  */
 class NewPasswordPage extends Component
 {
@@ -22,9 +23,14 @@ class NewPasswordPage extends Component
 
     public string $password_confirmation = '';
 
+    /** Reached from AUTH-02 with a valid code (US-002), not from a temporary password. */
+    public bool $reset = false;
+
     public function mount()
     {
-        if (! auth()->user()->must_change_password) {
+        $this->reset = (bool) session(PasswordReset::SESSION_KEY);
+
+        if (! auth()->user()->must_change_password && ! $this->reset) {
             return $this->redirectRoute(auth()->user()->homeRoute());
         }
     }
@@ -57,6 +63,7 @@ class NewPasswordPage extends Component
         $user->password = $this->password;
         $user->must_change_password = false;
         $user->save();
+        session()->forget(PasswordReset::SESSION_KEY);
 
         // «يحفظ وينهي الجلسات الأخرى»: this device stays signed in
         Accounts::endSessions($user, except: session()->getId());

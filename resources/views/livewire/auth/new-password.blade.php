@@ -12,7 +12,8 @@
     <section class="auth-form">
         <div class="auth-box">
             <h2>تعيين كلمة مرور جديدة</h2>
-            <p class="muted small auth-lead">أهلاً {{ auth()->user()->name }}، اختاري كلمة مرور خاصة بك قبل المتابعة.</p>
+            {{-- the prototype's lead: a greeting after a temporary password, the rule after AUTH-02 (US-002) --}}
+            <p class="muted small auth-lead">{{ $reset ? '8 خانات على الأقل وفيها حرف ورقم.' : 'أهلاً '.auth()->user()->name.'، اختاري كلمة مرور خاصة بك قبل المتابعة.' }}</p>
 
             <form wire:submit="save" novalidate
                   x-data="{

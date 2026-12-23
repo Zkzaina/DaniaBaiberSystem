@@ -25,6 +25,14 @@ class FakeWhatsApp implements WhatsApp
         return null;
     }
 
+    /** The code in the last N-31 text. */
+    public function lastCode(): ?string
+    {
+        $last = end($this->sent);
+
+        return $last && preg_match('/: (\d{6})\./u', $last['text'], $m) ? $m[1] : null;
+    }
+
     /** The temporary password in the last N-30 text. */
     public function lastPassword(): ?string
     {

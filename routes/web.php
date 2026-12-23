@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\MediaController;
 use App\Http\Controllers\SignOutController;
+use App\Livewire\Auth\ForgotPasswordPage;
 use App\Livewire\Auth\NewPasswordPage;
 use App\Livewire\Auth\SignInPage;
 use App\Livewire\Notifications\NotificationsPage;
@@ -21,7 +22,8 @@ Route::post('/logout', SignOutController::class)->middleware('auth')->name('logo
 // Screens of later stories: «قيد البناء» (team decision, 22-12-2026)
 $soon = fn (string $title, ?string $screen = null) => fn () => view('placeholder', ['title' => $title, 'screen' => $screen]);
 
-Route::get('/password/forgot', $soon('نسيت كلمة المرور'))->middleware('guest')->name('auth02');  // US-002
+// AUTH-02 · نسيت كلمة المرور (US-002)
+Route::get('/password/forgot', ForgotPasswordPage::class)->middleware('guest')->name('auth02');
 Route::middleware('auth')->group(function () use ($soon) {
     // AUTH-03 · تعيين كلمة مرور جديدة, forced after a temporary password (US-004)
     Route::get('/password/new', NewPasswordPage::class)->name('auth03');

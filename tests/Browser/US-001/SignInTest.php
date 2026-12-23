@@ -91,5 +91,5 @@ it('US-001 «نسيت كلمة المرور؟» opens AUTH-02', function () {
 
     $page->click('نسيت كلمة المرور؟')
         ->assertPathIs('/password/forgot')
-        ->assertSee('قيد البناء');
+        ->assertSee('نسيت كلمة المرور'); // built by US-002
 });
