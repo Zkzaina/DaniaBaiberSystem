@@ -6,13 +6,14 @@ use App\Enums\ConfirmationStatus;
 use App\Enums\PersonType;
 use App\Models\Booking;
 use App\Models\BookingAssignment;
+use App\Models\FreelancerRole;
 use App\Models\Payable;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
  * An internal user in a booking team, unconfirmed (BR-055), amount 0 (A-39). States: confirmed(), withPayable().
- * role_id is a plain id until US-009 creates freelancer_roles; the freelancer state comes with US-021.
+ * The role is a new freelancer role (US-009); the freelancer state comes with US-021.
  *
  * @extends Factory<BookingAssignment>
  */
@@ -26,7 +27,7 @@ class BookingAssignmentFactory extends Factory
             'booking_id' => Booking::factory(),
             'person_type' => PersonType::User,
             'user_id' => User::factory(),
-            'role_id' => 1,
+            'role_id' => FreelancerRole::factory(),
             'amount_fils' => 0,
             'confirmation_status' => ConfirmationStatus::Unconfirmed,
         ];

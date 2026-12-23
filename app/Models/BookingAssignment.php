@@ -47,6 +47,16 @@ class BookingAssignment extends Model
         return $this->belongsTo(User::class);
     }
 
+    public function role(): BelongsTo
+    {
+        return $this->belongsTo(FreelancerRole::class);
+    }
+
+    public function costumeColor(): BelongsTo
+    {
+        return $this->belongsTo(CostumeColor::class);
+    }
+
     public function confirmer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'confirmed_by');

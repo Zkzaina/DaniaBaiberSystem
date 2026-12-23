@@ -312,3 +312,16 @@ h1,h2,h3,p{margin:0}
 
 /* ===== SET-01 #5 «تعطيل» (US-005) ===== */
 .dx-count{margin:8px 0 4px}
+
+/* SET-04 reference lists (US-009): tabs, rows, drag handle (prototype .tabs, .fsec, .refrow, .drag) */
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:12px;overflow-x:auto}
+.tabs button{flex:none;border:0;background:none;padding:10px 14px;cursor:pointer;font-size:14px;color:var(--sub);border-bottom:2px solid transparent;white-space:nowrap;min-height:44px}
+.tabs button[aria-selected=true]{color:var(--wine);border-bottom-color:var(--wine);font-weight:600}
+.fsec{padding:14px 16px;margin-bottom:12px}
+.refrow{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--band);flex-wrap:wrap}
+.refrow.off .in{color:var(--sub);background:#f6f2ec}
+.refrow .grow{flex:1;min-width:160px}
+.refrow.dragging{opacity:.6;background:var(--band)}
+.drag{cursor:grab;color:var(--sub);padding:6px 4px;user-select:none;font-size:14px;letter-spacing:-2px;flex:none;border:0;background:none;min-width:32px;min-height:44px;touch-action:none}
+.drag:disabled{cursor:default;opacity:.4}
+.swatch{width:46px;height:40px;border:1px solid var(--line);border-radius:8px;padding:2px;background:#fff}
