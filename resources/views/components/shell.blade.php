@@ -58,7 +58,8 @@
             <livewire:notifications.bell />
 
             <button type="button" class="ib" data-avatar aria-label="حسابي" aria-haspopup="menu" :aria-expanded="avatar" x-on:click="avatar = !avatar">
-                <span class="av">{{ mb_substr(trim($user->name), 0, 1) }}</span>
+                {{-- the profile photo, or the first letter of the name (AUTH-04 field 1, US-003) --}}
+                <span class="av" data-av>@if ($avatar = $user->avatarUrl())<img src="{{ $avatar }}" alt="">@else{{ $user->initial() }}@endif</span>
             </button>
             <div class="menu card" role="menu" data-avatar-menu x-show="avatar" x-cloak x-on:click.outside="if (!$event.target.closest('[data-avatar]')) avatar = false">
                 <div class="who"><b>{{ $user->name }}</b><div class="small muted">{{ $user->role->label() }}</div></div>

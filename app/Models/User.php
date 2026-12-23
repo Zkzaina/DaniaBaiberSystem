@@ -69,6 +69,20 @@ class User extends Authenticatable
         return in_array($this->role, $roles, true);
     }
 
+    /** The media collection of the profile photo (AUTH-04 field 1, US-003): one photo at most. */
+    public const AVATAR = 'avatar';
+
+    /** The profile photo, or null: then the first letter of the name shows (AUTH-04 field 1). */
+    public function avatarUrl(): ?string
+    {
+        return Media::of($this, self::AVATAR)->first()?->url();
+    }
+
+    public function initial(): string
+    {
+        return mb_substr(trim($this->name), 0, 1);
+    }
+
     /** Route name of the page this user lands on after sign-in (FSD §4.2). */
     public function homeRoute(): string
     {

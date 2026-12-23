@@ -23,6 +23,8 @@ return [
         'otp_request' => 'طلب رمز تحقق',
         'otp_ok' => 'تحقق برمز صحيح',
         'otp_failed' => 'رمز تحقق خاطئ',
+        'avatar' => 'تغيير الصورة',
+        'logout_all' => 'الخروج من كل الأجهزة',
     ],
 
     // Who did it, when it was not a staff member's own action (FSD §4.1, SET-10).
