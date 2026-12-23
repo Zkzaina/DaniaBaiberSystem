@@ -6,6 +6,8 @@ use App\Livewire\Account\AccountPage;
 use App\Livewire\Auth\ForgotPasswordPage;
 use App\Livewire\Auth\NewPasswordPage;
 use App\Livewire\Auth\SignInPage;
+use App\Livewire\Customers\CustomerPage;
+use App\Livewire\Customers\CustomersPage;
 use App\Livewire\Notifications\NotificationsPage;
 use App\Livewire\Settings\BranchesPage;
 use App\Livewire\Settings\ReferenceListsPage;
@@ -42,6 +44,7 @@ Route::middleware('auth')->group(function () use ($soon) {
         'SET-04' => ReferenceListsPage::class,   // US-009
         'SET-03' => BranchesPage::class,   // US-008
         'GEN-01' => fn () => view('search'),   // US-007: the page opens the search window
+        'CUS-01' => CustomersPage::class,   // US-020
     ];
 
     foreach (Navigation::SCREENS as $id => [$title, $path]) {
@@ -54,8 +57,8 @@ Route::middleware('auth')->group(function () use ($soon) {
     Route::get('/bookings/{booking}', fn () => view('placeholder', ['title' => 'تفاصيل الحجز', 'screen' => 'BKG-07']))
         ->middleware('role:sa,admin,employee')->whereNumber('booking')->name('bkg07');
 
-    // CUS-03 · ملف العميل (US-020), opened by a customer result of the general search (US-007).
-    Route::get('/customers/{customer}', fn () => view('placeholder', ['title' => 'ملف العميل', 'screen' => 'CUS-03']))
+    // CUS-03 · ملف العميل (US-020), from CUS-01 and from a customer result of the general search (US-007).
+    Route::get('/customers/{customer}', CustomerPage::class)
         ->middleware('role:sa,admin,employee')->whereNumber('customer')->name('cus03');
 });
 

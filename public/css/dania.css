@@ -357,3 +357,20 @@ h1,h2,h3,p{margin:0}
 .cpick-new{color:var(--wine)}
 .cpick-chosen{padding:8px 12px;gap:8px}
 .cpick-warn{color:var(--warn)}
+
+/* ===== CUS-01 and CUS-03 customers (US-020), as the prototype ===== */
+.rmenu a{display:flex;align-items:center;gap:10px;width:100%;padding:9px 12px;border-radius:8px;text-decoration:none;font-size:14px;color:inherit}
+.rmenu a:hover{background:var(--tint)}
+.rmenu .danger{color:var(--err)}
+.ok-t{color:var(--ok)}
+.err-t{color:var(--err)}
+.hc{padding:14px 16px;display:grid;gap:8px}
+.hc .tl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.hc .tl>b{font-size:20px;color:var(--wine)}
+.hc .kv{font-size:13.5px}
+.mbar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0;text-align:center}
+.mbar>span{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0}
+.mbar small{display:block;color:var(--sub);font-size:12px}
+.mbar b{font-size:17px;font-variant-numeric:tabular-nums;display:block;overflow-wrap:anywhere}
+.tpane{padding:14px 16px}
+.tpane tr[data-go]{cursor:pointer}

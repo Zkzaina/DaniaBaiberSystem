@@ -166,7 +166,7 @@ it('US-007 a booking opens BKG-07 and a customer opens the customer file CUS-03'
     searchAs($this->em, 'فاطمة')->call('open', 'booking', $b->id)->assertRedirect(route('bkg07', $b));
     searchAs($this->em, 'فاطمة')->call('open', 'customer', $c->id)->assertRedirect('/customers/'.$c->id);
 
-    $this->actingAs($this->em)->get('/customers/'.$c->id)->assertOk()->assertSee('ملف العميل')->assertSee('قيد البناء');
+    $this->actingAs($this->em)->get('/customers/'.$c->id)->assertOk()->assertSee($c->name)->assertDontSee('قيد البناء'); // CUS-03 since US-020
 });
 
 /* ---------- «آخر ما فتحتِه» ---------- */
