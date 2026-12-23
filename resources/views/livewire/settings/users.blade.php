@@ -111,4 +111,35 @@
             </div>
         </div>
     @endif
-</div>
+    {{-- SET-01 #5 · the «تعطيل» window (BR-005), as in the prototype --}}
+    @if ($disablingId)
+        @php($disabling = \App\Models\User::find($disablingId))
+        <div class="ov" data-disable-window x-data x-on:keydown.escape.window="$wire.closeDisable()" x-on:click.self="$wire.closeDisable()">
+            <div class="mdl" role="dialog" aria-modal="true" aria-labelledby="disable-title">
+                <div class="mdl-h">
+                    <h2 id="disable-title">تعطيل الحساب</h2>
+                    <button type="button" class="ib" aria-label="إغلاق" wire:click="closeDisable"><x-icon name="close" /></button>
+                </div>
+                <form wire:submit="disable" novalidate>
+                    <div class="mdl-b">
+                        <p>تعطيل {{ $disabling->name }}؟ لن يستطيع تسجيل الدخول.</p>
+                        @if ($openCount)
+                            <p class="dx-count"><b>لديها {{ $openCount }} حجوزات مفتوحة</b></p>
+                            <x-field name="handTo" label="نقل المتابعة إلى" required>
+                                <select id="handTo" class="in" wire:model="handTo" aria-describedby="handTo-error">
+                                    <option value="">اختاري…</option>
+                                    @foreach ($this->handOverUsers() as $id => $name)
+                                        <option value="{{ $id }}">{{ $name }}</option>
+                                    @endforeach
+                                </select>
+                            </x-field>
+                        @endif
+                    </div>
+                    <div class="mdl-f">
+                        <button type="submit" class="btn d" data-save data-once>تعطيل ونقل المتابعة</button>
+                        <button type="button" class="btn o" wire:click="closeDisable" data-cancel>تراجع</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    @endif</div>

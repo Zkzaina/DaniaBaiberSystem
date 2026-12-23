@@ -19,6 +19,8 @@ return [
         'download' => 'تنزيل',
         'resend_login' => 'إعادة إرسال بيانات الدخول',
         'activate' => 'تفعيل',
+        'disable' => 'تعطيل',
+        'handover' => 'نقل المتابعة',
         'password' => 'تغيير كلمة المرور',
         'otp_request' => 'طلب رمز تحقق',
         'otp_ok' => 'تحقق برمز صحيح',

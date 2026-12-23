@@ -300,3 +300,5 @@ h1,h2,h3,p{margin:0}
 .auth-box .otp-help{margin:10px 0 0}
 .auth-box .auth-back{margin-top:14px}
 .auth-box .auth-back a{color:var(--wine)}
+/* ===== SET-01 #5 «تعطيل» (US-005) ===== */
+.dx-count{margin:8px 0 4px}
