@@ -1,7 +1,8 @@
 <?php
 
 /*
- * FOUNDATION · shared booking data (tables only). AC-1: the eight migrations go down and up again cleanly.
+ * FOUNDATION · shared booking data (tables only). AC-1: the eight migrations go down and up again cleanly
+ * (with any later migration that builds on them).
  * No RefreshDatabase here: MySQL commits every table change at once, so the round trip cannot sit inside a
  * test transaction. The test ends with the schema as it started.
  */
@@ -29,7 +30,14 @@ it('FOUNDATION AC-1 the migrations run down and up cleanly on dania_test', funct
     $this->artisan('migrate', ['--force' => true])->assertSuccessful();
 
     $migrations = array_map(fn (string $file) => require database_path("migrations/{$file}.php"), FOUNDATION_MIGRATIONS);
+    // later migrations may build on these columns (US-007's search columns use bookings.venue): they go first
+    $later = collect(glob(database_path('migrations/*.php')))->map(fn ($f) => basename($f, '.php'))
+        ->filter(fn ($name) => strcmp($name, FOUNDATION_MIGRATIONS[count(FOUNDATION_MIGRATIONS) - 1]) > 0)->sort()->values()
+        ->map(fn ($name) => require database_path("migrations/{$name}.php"))->all();
 
+    foreach (array_reverse($later) as $migration) {
+        $migration->down();
+    }
     foreach (array_reverse($migrations) as $migration) {
         $migration->down();
     }
@@ -42,7 +50,7 @@ it('FOUNDATION AC-1 the migrations run down and up cleanly on dania_test', funct
         ->and(Schema::hasColumn('bookings', 'customer_id'))->toBeFalse()
         ->and(Schema::hasColumn('bookings', 'contract_terms_snapshot'))->toBeFalse();
 
-    foreach ($migrations as $migration) {
+    foreach ([...$migrations, ...$later] as $migration) {
         $migration->up();
     }
     foreach (FOUNDATION_TABLES as $table) {

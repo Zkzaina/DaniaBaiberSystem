@@ -37,6 +37,7 @@ Route::middleware('auth')->group(function () use ($soon) {
         'SET-01' => UsersPage::class,   // US-004
         'NTF-01' => NotificationsPage::class,   // US-006
         'AUTH-04' => AccountPage::class,   // US-003
+        'GEN-01' => fn () => view('search'),   // US-007: the page opens the search window
     ];
 
     foreach (Navigation::SCREENS as $id => [$title, $path]) {
@@ -48,6 +49,10 @@ Route::middleware('auth')->group(function () use ($soon) {
     // BKG-07 · تفاصيل الحجز (US-048), opened by notices such as N-14 on its «المستودع» tab (US-006).
     Route::get('/bookings/{booking}', fn () => view('placeholder', ['title' => 'تفاصيل الحجز', 'screen' => 'BKG-07']))
         ->middleware('role:sa,admin,employee')->whereNumber('booking')->name('bkg07');
+
+    // CUS-03 · ملف العميل (US-020), opened by a customer result of the general search (US-007).
+    Route::get('/customers/{customer}', fn () => view('placeholder', ['title' => 'ملف العميل', 'screen' => 'CUS-03']))
+        ->middleware('role:sa,admin,employee')->whereNumber('customer')->name('cus03');
 });
 
 // Photos of the internal system open only with a valid session (FSD §7.2).

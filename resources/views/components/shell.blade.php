@@ -53,7 +53,7 @@
             @endif
             <h1>{{ $title }}</h1>
             @if (Navigation::canSearch($user))
-                <a class="ib" href="{{ $go('GEN-01') }}" data-search aria-label="البحث العام (Ctrl+K)"><x-icon name="search" /></a>
+                <a class="ib" href="{{ $go('GEN-01') }}" data-search aria-label="البحث العام (Ctrl+K)" x-on:click.prevent="$dispatch('open-search')"><x-icon name="search" /></a>
             @endif
             <livewire:notifications.bell />
 
@@ -71,6 +71,11 @@
                 </form>
             </div>
         </header>
+
+        {{-- GEN-01 window (US-007): outside the header, so it covers the bottom bar too --}}
+        @if (Navigation::canSearch($user))
+            <livewire:search.global-search />
+        @endif
 
         <main class="view" id="view">
             {{ $slot }}
