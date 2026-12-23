@@ -39,7 +39,7 @@
                     </div>
                 </x-field>
 
-                <a href="{{ route('auth02') }}" class="small forgot">نسيت كلمة المرور؟</a>
+                <a href="{{ route('auth02') }}" class="small forgot" x-on:click="sessionStorage.setItem('dania.forgotPhone', $wire.phone)">نسيت كلمة المرور؟</a>
 
                 <label class="check"><input type="checkbox" id="remember" wire:model="remember"> تذكرني على هذا الجهاز</label>
 
