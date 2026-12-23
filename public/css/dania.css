@@ -347,3 +347,13 @@ h1,h2,h3,p{margin:0}
 .srch-hint{padding:14px 18px}
 .srch-none{padding:18px;text-align:center}
 .srch-load{padding:12px 18px}
+
+/* ===== CUS-02 and CMP-10 customers (US-019), as the prototype ===== */
+.dup-open{margin:-6px 0 10px}
+.cpick{position:relative}
+.cpick .pick{position:absolute;z-index:30;inset-inline:0;top:100%;margin-top:4px;max-height:320px;overflow:auto;padding:4px 0}
+.cpick .pick button{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;padding:9px 12px;border:0;background:none;cursor:pointer;text-align:start;font:inherit;font-size:14px;color:inherit;min-height:44px}
+.cpick .pick button:hover,.cpick .pick button:focus-visible{background:var(--tint);outline:0}
+.cpick-new{color:var(--wine)}
+.cpick-chosen{padding:8px 12px;gap:8px}
+.cpick-warn{color:var(--warn)}
