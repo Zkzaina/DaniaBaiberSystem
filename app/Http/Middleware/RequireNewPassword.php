@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\PasswordReset;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -16,7 +17,10 @@ class RequireNewPassword
     {
         $user = $request->user();
 
-        if ($user?->must_change_password && ! $request->routeIs('auth03', 'logout', '*livewire.*')) {
+        // after a temporary password (US-004) or a valid code from AUTH-02 (US-002)
+        $forced = $user && ($user->must_change_password || $request->session()->get(PasswordReset::SESSION_KEY));
+
+        if ($forced && ! $request->routeIs('auth03', 'logout', '*livewire.*')) {
             return $request->expectsJson() ? abort(403) : redirect()->route('auth03');
         }
 

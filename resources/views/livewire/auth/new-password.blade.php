@@ -14,7 +14,8 @@
     <section class="auth-form">
         <div class="auth-box">
             <h2>{{ $title }}</h2>
-            @if ($change)
+            {{-- the prototype's lead: a greeting after a temporary password; the rule after AUTH-02 (US-002) and from AUTH-04 (US-003) --}}
+            @if ($change || $reset)
                 <p class="muted small auth-lead">8 خانات على الأقل وفيها حرف ورقم.</p>
             @else
                 <p class="muted small auth-lead">أهلاً {{ auth()->user()->name }}، اختاري كلمة مرور خاصة بك قبل المتابعة.</p>
