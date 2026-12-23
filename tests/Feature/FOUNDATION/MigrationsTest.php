@@ -1,8 +1,7 @@
 <?php
 
 /*
- * FOUNDATION · shared booking data (tables only). AC-1: the eight migrations go down and up again cleanly
- * (with any later migration that builds on them).
+ * FOUNDATION · shared booking data (tables only). AC-1: the eight migrations go down and up again cleanly.
  * No RefreshDatabase here: MySQL commits every table change at once, so the round trip cannot sit inside a
  * test transaction. The test ends with the schema as it started.
  */
@@ -21,6 +20,12 @@ const FOUNDATION_MIGRATIONS = [
     '2026_12_23_100008_create_booking_number_counters_table',
 ];
 
+/** Later migrations that add keys to the FOUNDATION tables: they go down first and up last. */
+const FOUNDATION_DEPENDENTS = [
+    '2026_12_23_200001_add_search_columns_for_general_search',   // US-007 (bookings.venue)
+    '2026_12_23_200002_add_reference_list_keys',   // US-009
+];
+
 const FOUNDATION_TABLES = [
     'customers', 'payables', 'transactions', 'booking_payments', 'booking_items', 'booking_assignments', 'booking_number_counters',
 ];
@@ -30,15 +35,9 @@ it('FOUNDATION AC-1 the migrations run down and up cleanly on dania_test', funct
     $this->artisan('migrate', ['--force' => true])->assertSuccessful();
 
     $migrations = array_map(fn (string $file) => require database_path("migrations/{$file}.php"), FOUNDATION_MIGRATIONS);
-    // later migrations may build on these columns (US-007's search columns use bookings.venue): they go first
-    $later = collect(glob(database_path('migrations/*.php')))->map(fn ($f) => basename($f, '.php'))
-        ->filter(fn ($name) => strcmp($name, FOUNDATION_MIGRATIONS[count(FOUNDATION_MIGRATIONS) - 1]) > 0)->sort()->values()
-        ->map(fn ($name) => require database_path("migrations/{$name}.php"))->all();
+    $dependents = array_map(fn (string $file) => require database_path("migrations/{$file}.php"), FOUNDATION_DEPENDENTS);
 
-    foreach (array_reverse($later) as $migration) {
-        $migration->down();
-    }
-    foreach (array_reverse($migrations) as $migration) {
+    foreach (array_reverse([...$migrations, ...$dependents]) as $migration) {
         $migration->down();
     }
     foreach (FOUNDATION_TABLES as $table) {
@@ -50,7 +49,7 @@ it('FOUNDATION AC-1 the migrations run down and up cleanly on dania_test', funct
         ->and(Schema::hasColumn('bookings', 'customer_id'))->toBeFalse()
         ->and(Schema::hasColumn('bookings', 'contract_terms_snapshot'))->toBeFalse();
 
-    foreach ([...$migrations, ...$later] as $migration) {
+    foreach ([...$migrations, ...$dependents] as $migration) {
         $migration->up();
     }
     foreach (FOUNDATION_TABLES as $table) {

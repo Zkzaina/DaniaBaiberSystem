@@ -27,6 +27,7 @@ return [
         'otp_failed' => 'رمز تحقق خاطئ',
         'avatar' => 'تغيير الصورة',
         'logout_all' => 'الخروج من كل الأجهزة',
+        'reorder' => 'ترتيب',
     ],
 
     // Who did it, when it was not a staff member's own action (FSD §4.1, SET-10).

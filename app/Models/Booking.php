@@ -68,6 +68,12 @@ class Booking extends Model
         return $this->belongsTo(Customer::class);
     }
 
+    /** BR-020. A disabled type still shows on the bookings that use it (A-58). */
+    public function eventType(): BelongsTo
+    {
+        return $this->belongsTo(EventType::class);
+    }
+
     public function responsible(): BelongsTo
     {
         return $this->belongsTo(User::class, 'responsible_user_id');
