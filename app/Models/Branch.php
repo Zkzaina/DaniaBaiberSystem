@@ -22,4 +22,21 @@ class Branch extends Model
     {
         return $this->hasMany(User::class);
     }
+
+    public function bookings(): HasMany
+    {
+        return $this->hasMany(Booking::class);
+    }
+
+    /** The money movements of this branch box. */
+    public function transactions(): HasMany
+    {
+        return $this->hasMany(Transaction::class);
+    }
+
+    /** Customer payments received into this branch box. */
+    public function payments(): HasMany
+    {
+        return $this->hasMany(BookingPayment::class);
+    }
 }

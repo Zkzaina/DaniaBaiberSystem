@@ -8,6 +8,7 @@ use App\Models\Concerns\Versioned;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
@@ -62,6 +63,30 @@ class User extends Authenticatable
     public function branch(): BelongsTo
     {
         return $this->belongsTo(Branch::class);
+    }
+
+    /** Bookings she created: «مثبّتة الحجز», the commission owner (BR-150; FOUNDATION). */
+    public function createdBookings(): HasMany
+    {
+        return $this->hasMany(Booking::class, 'created_by');
+    }
+
+    /** Bookings she follows up («الموظفة المسؤولة»). */
+    public function followedBookings(): HasMany
+    {
+        return $this->hasMany(Booking::class, 'responsible_user_id');
+    }
+
+    /** Her places in booking teams as internal team (BKG-09). */
+    public function assignments(): HasMany
+    {
+        return $this->hasMany(BookingAssignment::class);
+    }
+
+    /** Amounts owed to her for internal team work (A-39). */
+    public function payables(): HasMany
+    {
+        return $this->hasMany(Payable::class);
     }
 
     public function hasRole(Role ...$roles): bool

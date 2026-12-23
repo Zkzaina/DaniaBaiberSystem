@@ -117,7 +117,7 @@ it('US-005 AC-3 confirmed: S-803, disabled, sessions ended, the 12 bookings to R
         ->and(DB::table('sessions')->where('user_id', $hiba->id)->count())->toBe(0)
         ->and($hiba->getRememberToken())->not->toBe($token)
         ->and(Booking::open()->where('responsible_user_id', $this->reem->id)->count())->toBe(12)
-        ->and(Booking::where('responsible_user_id', $hiba->id)->pluck('status')->sort()->values()->all())->toBe(['cancelled', 'completed']);
+        ->and(Booking::where('responsible_user_id', $hiba->id)->pluck('status')->map->value->sort()->values()->all())->toBe(['cancelled', 'completed']);
 
     $n = Notification::where('user_id', $this->reem->id)->sole();
     expect($n->code)->toBe('N-23')

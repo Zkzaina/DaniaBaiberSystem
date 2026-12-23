@@ -128,3 +128,12 @@ These settle the open decisions referenced in the developer prompts ("follow the
 - US-027 before US-025.
 - US-033 before US-032.
 - US-005 built early, before the booking stories (Zeina, 23-12-2026). It created the `bookings` table with only: number, type, status, branch_id, starts_at, responsible_user_id, created_by, version, timestamps, deleted_at (plus App\Models\Booking and its factory). US-030 and later add the other columns with new `add_..._to_bookings` migrations; do not create the table again. US-005's W-801 test waits for US-037-a (booking teams).
+
+## Shared booking data (FOUNDATION, 23-12-2026; in force once Zeina and Mo'men approve its PR)
+- The tables customers, bookings, booking_items, booking_payments, transactions, payables, booking_assignments and booking_number_counters are created by the FOUNDATION PR (bookings was started by US-005; FOUNDATION adds its shared columns). Stories that use them do not create them again.
+- Never edit a merged migration. A new column goes in a new migration inside the story that needs it. The PR lists the columns left for later stories ("left for US-xxx").
+- Models of these tables hold relations and casts only. Rules, validation and status transitions belong to each story.
+- Type, status, kind and method columns read as PHP enums (App\Enums: BookingStatus, BookingType, LineType, PaymentKind, PaymentMethod, TransactionStatus, PayableType, PayableStatus …). Compare with the enum (`$booking->status === BookingStatus::Draft`), never with a string. transactions.kind stays plain text: the FSD lists no values.
+- Deferred foreign keys: event_type_id, booking_assignments.role_id and costume_color_id (US-009), freelancer_id (US-021), supplier_id (US-031), purchase_id (US-033) are indexed columns with no constraint yet; the story that creates the target table adds the constraint in its own migration. booking_items.ref_id points to the catalogue row of its line_type and never gets a constraint.
+- Booking numbers: US-030 writes the generator on booking_number_counters (SELECT … FOR UPDATE). Factories use fake numbers (DB-2026-9…, TX-9…) and never touch the counter.
+- Stories that change the same screen go to the same developer, so we don't merge the same file twice.
