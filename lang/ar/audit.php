@@ -20,6 +20,8 @@ return [
         'resend_login' => 'إعادة إرسال بيانات الدخول',
         'activate' => 'تفعيل',
         'password' => 'تغيير كلمة المرور',
+        'avatar' => 'تغيير الصورة',
+        'logout_all' => 'الخروج من كل الأجهزة',
     ],
 
     // Who did it, when it was not a staff member's own action (FSD §4.1, SET-10).
