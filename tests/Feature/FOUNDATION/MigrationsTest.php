@@ -20,6 +20,11 @@ const FOUNDATION_MIGRATIONS = [
     '2026_12_23_100008_create_booking_number_counters_table',
 ];
 
+/** Later migrations that add keys to the FOUNDATION tables: they go down first and up last. */
+const FOUNDATION_DEPENDENTS = [
+    '2026_12_23_200002_add_reference_list_keys',   // US-009
+];
+
 const FOUNDATION_TABLES = [
     'customers', 'payables', 'transactions', 'booking_payments', 'booking_items', 'booking_assignments', 'booking_number_counters',
 ];
@@ -29,8 +34,9 @@ it('FOUNDATION AC-1 the migrations run down and up cleanly on dania_test', funct
     $this->artisan('migrate', ['--force' => true])->assertSuccessful();
 
     $migrations = array_map(fn (string $file) => require database_path("migrations/{$file}.php"), FOUNDATION_MIGRATIONS);
+    $dependents = array_map(fn (string $file) => require database_path("migrations/{$file}.php"), FOUNDATION_DEPENDENTS);
 
-    foreach (array_reverse($migrations) as $migration) {
+    foreach (array_reverse([...$migrations, ...$dependents]) as $migration) {
         $migration->down();
     }
     foreach (FOUNDATION_TABLES as $table) {
@@ -42,7 +48,7 @@ it('FOUNDATION AC-1 the migrations run down and up cleanly on dania_test', funct
         ->and(Schema::hasColumn('bookings', 'customer_id'))->toBeFalse()
         ->and(Schema::hasColumn('bookings', 'contract_terms_snapshot'))->toBeFalse();
 
-    foreach ($migrations as $migration) {
+    foreach ([...$migrations, ...$dependents] as $migration) {
         $migration->up();
     }
     foreach (FOUNDATION_TABLES as $table) {

@@ -32,5 +32,7 @@ class AppServiceProvider extends ServiceProvider
 
         // SET-01 and SET-02: staff accounts are managed by SA and AD (BR-001, BR-002).
         Gate::define('manage-users', fn (User $user) => $user->hasRole(Role::SA, Role::AD));
+        // SET-04 · القوائم المرجعية (US-009): SA and AD only (BR-001)
+        Gate::define('manage-lists', fn (User $user) => $user->hasRole(Role::SA, Role::AD));
     }
 }

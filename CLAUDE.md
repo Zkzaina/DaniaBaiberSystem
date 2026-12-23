@@ -137,3 +137,9 @@ These settle the open decisions referenced in the developer prompts ("follow the
 - Deferred foreign keys: event_type_id, booking_assignments.role_id and costume_color_id (US-009), freelancer_id (US-021), supplier_id (US-031), purchase_id (US-033) are indexed columns with no constraint yet; the story that creates the target table adds the constraint in its own migration. booking_items.ref_id points to the catalogue row of its line_type and never gets a constraint.
 - Booking numbers: US-030 writes the generator on booking_number_counters (SELECT … FOR UPDATE). Factories use fake numbers (DB-2026-9…, TX-9…) and never touch the counter.
 - Stories that change the same screen go to the same developer, so we don't merge the same file twice.
+
+## Reference lists (US-009, 23-12-2026)
+- The six SET-04 lists (event_types, organization_categories, costume_colors, contract_elements, freelancer_roles, violation_types) share App\Models\Concerns\ReferenceItem. US-009 added the foreign keys bookings.event_type_id, booking_assignments.role_id and booking_assignments.costume_color_id.
+- Every pick list of a later story uses `Model::choices($currentId)`: active items in «الترتيب» order, plus the value the record already holds even if it was disabled since (A-58). Do not filter the lists by is_active yourself.
+- A story that creates a table pointing at a list adds its [table, column] pair to that model's USED_IN, so «حذف» refuses a used item with E-807.
+- Drag to reorder (works with a finger on phones): public/js/dania-sortable.js, `x-data="daniaSortable(ids => $wire.reorder(ids))"`.
