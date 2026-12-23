@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\MediaController;
 use App\Http\Controllers\SignOutController;
+use App\Livewire\Account\AccountPage;
 use App\Livewire\Auth\ForgotPasswordPage;
 use App\Livewire\Auth\NewPasswordPage;
 use App\Livewire\Auth\SignInPage;
@@ -27,12 +28,15 @@ Route::get('/password/forgot', ForgotPasswordPage::class)->middleware('guest')->
 Route::middleware('auth')->group(function () use ($soon) {
     // AUTH-03 · تعيين كلمة مرور جديدة, forced after a temporary password (US-004)
     Route::get('/password/new', NewPasswordPage::class)->name('auth03');
+    // AUTH-03 opened from AUTH-04 «تغيير كلمة المرور»: asks for the current password (US-003)
+    Route::get('/account/password', NewPasswordPage::class)->defaults('mode', 'change')->name('auth03change');
 
     // Every screen of the bar, the menu and the header (US-088). Only the roles whose menu has the screen
     // may open it (NFR-08). A story that builds a screen adds its page to $built; the rest show «قيد البناء».
     $built = [
         'SET-01' => UsersPage::class,   // US-004
         'NTF-01' => NotificationsPage::class,   // US-006
+        'AUTH-04' => AccountPage::class,   // US-003
     ];
 
     foreach (Navigation::SCREENS as $id => [$title, $path]) {
