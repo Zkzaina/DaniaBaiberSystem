@@ -86,7 +86,8 @@ php artisan serve --host=127.0.0.1 --port=8123
    - انتبه: `composer.bat` بيمرّ عبر cmd، فالرمز `^` بقيود الإصدارات بيضيع. حط القيد بين علامتي تنصيص مزدوجة.
 5. **MySQL:**
    - إذا في MySQL ثاني على المنفذ 3306، وقّف واسأل.
-   - اعمل `%USERPROFILE%\mysql\my.ini` فيه `bind-address=127.0.0.1` و`port=3306` وutf8mb4 و`default-time-zone='+03:00'`.
+   - اعمل `%USERPROFILE%\mysql\my.ini` فيه `bind-address=127.0.0.1` و`port=3306` وutf8mb4 و`default-time-zone='+03:00'` و`log_bin_trust_function_creators=1`.
+   - السطر الأخير لازم لـ US-017: بدونه MySQL ما بيسمح لمستخدم التطبيق يعمل الـ triggers اللي بتمنع تعديل سجل التدقيق أو حذفه، والـ migrate بيفشل بخطأ 1419. على جهاز موجود: ضيف السطر تحت `[mysqld]` بـ my.ini وأعد تشغيل خدمة MySQL84 (بصلاحيات مدير)، أو نفّذ `SET PERSIST log_bin_trust_function_creators = 1;` كـ root. ونفس الإشي على السيرفر.
    - شغّل `mysqld --initialize-insecure`.
    - سجّل الخدمة بأمر بصلاحيات مدير: `mysqld --install MySQL84 --defaults-file=...` ثم `Start-Service MySQL84`. المستخدمة رح توافق على UAC.
    - اعمل قاعدتين `dania_dev` و`dania_test` (utf8mb4_unicode_ci)، ومستخدم `dania`@`localhost` و`dania`@`127.0.0.1` بكلمة سر عشوائية من 24 خانة، إله صلاحيات على القاعدتين بس.

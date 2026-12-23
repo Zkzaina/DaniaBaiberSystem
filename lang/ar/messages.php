@@ -93,6 +93,9 @@ return [
     // Branches (US-008)
     'E-806' => 'لا يمكن تعطيل فرع عليه حجوزات قادمة أو حركات بانتظار التأكيد.',
 
+    // Audit trail (US-017)
+    'E-760' => 'الفترة أطول من سنة. اختر فترة أقصر.',
+
     // Button labels of each confirm message, as written in §13: [confirm][cancel]
     'buttons' => [
         'C-001' => ['الخروج دون حفظ', 'متابعة التعديل'],

@@ -7,6 +7,7 @@ use App\Livewire\Auth\ForgotPasswordPage;
 use App\Livewire\Auth\NewPasswordPage;
 use App\Livewire\Auth\SignInPage;
 use App\Livewire\Notifications\NotificationsPage;
+use App\Livewire\Settings\AuditLogPage;
 use App\Livewire\Settings\BranchesPage;
 use App\Livewire\Settings\ReferenceListsPage;
 use App\Livewire\Settings\UsersPage;
@@ -41,6 +42,7 @@ Route::middleware('auth')->group(function () use ($soon) {
         'AUTH-04' => AccountPage::class,   // US-003
         'SET-04' => ReferenceListsPage::class,   // US-009
         'SET-03' => BranchesPage::class,   // US-008
+        'SET-10' => AuditLogPage::class,   // US-017
     ];
 
     foreach (Navigation::SCREENS as $id => [$title, $path]) {

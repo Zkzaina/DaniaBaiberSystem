@@ -8,7 +8,7 @@
         'denied' => ['بدون صلاحية', msg('E-903')],
         'notfound' => [null, msg('E-904')],
         'session' => [null, msg('E-902')],
-        'noresults' => [null, 'لا توجد نتائج مطابقة.'],
+        'noresults' => [null, $text ?? 'لا توجد نتائج مطابقة.'],
         default => [$title, $text],
     };
 @endphp

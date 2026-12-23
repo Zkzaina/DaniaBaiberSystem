@@ -55,11 +55,12 @@ final class AuditHistory
         return __('audit.actions')[$key] ?? $key;
     }
 
-    /** The staff member's name; «دعم بياناتي» for SA; «النظام» for scheduled jobs (FSD §4.1, SET-10). */
+    /** The staff member's name; «دعم بياناتي» for SA; «النظام» for scheduled jobs; «العميل عبر الرابط» for the public review page (FSD §4.1, SET-10). */
     public static function actor(AuditLog $line): string
     {
         return match (true) {
             $line->actor_type === 'system' => __('audit.actors.system'),
+            $line->actor_type === 'customer' => __('audit.actors.customer'),
             $line->user?->role === Role::SA => __('audit.actors.sa'),
             $line->user !== null => $line->user->name,
             default => Audit::NONE,
@@ -67,7 +68,7 @@ final class AuditHistory
     }
 
     /** Lines written with Audit::row() give their rows; any other line shows as one row without a field. */
-    private static function fieldRows(?array $changes): array
+    public static function fieldRows(?array $changes): array
     {
         $rows = array_values(array_filter(
             is_array($changes) && array_is_list($changes) ? $changes : [],
