@@ -34,5 +34,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('manage-users', fn (User $user) => $user->hasRole(Role::SA, Role::AD));
         // SET-04 · القوائم المرجعية (US-009): SA and AD only (BR-001)
         Gate::define('manage-lists', fn (User $user) => $user->hasRole(Role::SA, Role::AD));
+        // SET-03 · الفروع (US-008): SA and AD only (BR-001)
+        Gate::define('manage-branches', fn (User $user) => $user->hasRole(Role::SA, Role::AD));
     }
 }
