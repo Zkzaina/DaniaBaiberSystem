@@ -275,3 +275,23 @@ h1,h2,h3,p{margin:0}
 .meter i{display:block;height:100%;width:0;transition:width .2s}
 .pw-str{margin:4px 0 12px}
 .auth-box .auth-out{width:100%;margin-top:8px}
+
+/* ===== NTF-01 · notifications (US-006) ===== */
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;background:#fffaf1}
+.seg button{border:0;background:none;border-radius:999px;padding:4px 14px;min-height:36px;cursor:pointer;font-size:13px;font-family:inherit;color:inherit}
+.seg button[aria-pressed=true]{background:var(--wine);color:#fff}
+.ndd{position:absolute;top:56px;inset-inline-end:6px;width:min(380px,calc(100vw - 16px));z-index:50;padding:6px 0}
+.ndd .hd{display:flex;align-items:center;justify-content:space-between;padding:6px 14px}
+.ndd-l{max-height:60vh;overflow:auto}
+.ndd-e{padding:16px;margin:0}
+.ndd-f{padding:8px 14px}
+.ndd-f .btn{width:100%}
+.ntf-l{padding:4px 0}
+.ni{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;align-items:start;padding:10px 14px;cursor:pointer;border-bottom:1px dashed #eadcc6;text-align:start;width:100%;background:none;border-inline:0;border-top:0;font-family:inherit;color:inherit;position:relative}
+.ni:last-child{border-bottom:0}
+.ni:hover{background:var(--tint)}
+.ni .ic{width:34px;height:34px;border-radius:50%;background:#f3e3cc;color:var(--wine);display:grid;place-items:center}
+.ni .nt{display:block;font-size:13.5px;line-height:1.7}
+.ni .dot{width:9px;height:9px;border-radius:50%;background:var(--wine);margin-top:8px}
+.ni.read .dot{visibility:hidden}
+.ni.read{color:#6d625b}

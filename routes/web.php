@@ -4,6 +4,7 @@ use App\Http\Controllers\MediaController;
 use App\Http\Controllers\SignOutController;
 use App\Livewire\Auth\NewPasswordPage;
 use App\Livewire\Auth\SignInPage;
+use App\Livewire\Notifications\NotificationsPage;
 use App\Livewire\Settings\UsersPage;
 use App\Support\Navigation;
 use Illuminate\Support\Facades\Route;
@@ -29,6 +30,7 @@ Route::middleware('auth')->group(function () use ($soon) {
     // may open it (NFR-08). A story that builds a screen adds its page to $built; the rest show «قيد البناء».
     $built = [
         'SET-01' => UsersPage::class,   // US-004
+        'NTF-01' => NotificationsPage::class,   // US-006
     ];
 
     foreach (Navigation::SCREENS as $id => [$title, $path]) {
@@ -36,6 +38,10 @@ Route::middleware('auth')->group(function () use ($soon) {
             ->middleware('role:'.implode(',', Navigation::rolesFor($id)))
             ->name(Navigation::routeName($id));
     }
+
+    // BKG-07 · تفاصيل الحجز (US-048), opened by notices such as N-14 on its «المستودع» tab (US-006).
+    Route::get('/bookings/{booking}', fn () => view('placeholder', ['title' => 'تفاصيل الحجز', 'screen' => 'BKG-07']))
+        ->middleware('role:sa,admin,employee')->whereNumber('booking')->name('bkg07');
 });
 
 // Photos of the internal system open only with a valid session (FSD §7.2).

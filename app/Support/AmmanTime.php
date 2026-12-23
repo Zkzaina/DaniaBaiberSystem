@@ -132,4 +132,23 @@ final class AmmanTime
     {
         return $end > $start || $endsNextDay ? null : 'E-007';
     }
+
+    /** «منذ 5 دقائق» (NTF-01), as the prototype counts: minutes, then hours, then days. */
+    public static function ago(\DateTimeInterface $at): string
+    {
+        $m = (int) round((time() - $at->getTimestamp()) / 60);
+        if ($m < 1) {
+            return 'الآن';
+        }
+        if ($m < 60) {
+            return $m === 1 ? 'منذ دقيقة' : 'منذ '.$m.' '.($m <= 10 ? 'دقائق' : 'دقيقة');
+        }
+        $h = (int) round($m / 60);
+        if ($h < 24) {
+            return $h === 1 ? 'منذ ساعة' : 'منذ '.$h.' '.($h <= 10 ? 'ساعات' : 'ساعة');
+        }
+        $d = (int) round($h / 24);
+
+        return $d === 1 ? 'منذ يوم' : 'منذ '.$d.' '.($d <= 10 ? 'أيام' : 'يوماً');
+    }
 }
