@@ -143,3 +143,8 @@ These settle the open decisions referenced in the developer prompts ("follow the
 - Every pick list of a later story uses `Model::choices($currentId)`: active items in «الترتيب» order, plus the value the record already holds even if it was disabled since (A-58). Do not filter the lists by is_active yourself.
 - A story that creates a table pointing at a list adds its [table, column] pair to that model's USED_IN, so «حذف» refuses a used item with E-807.
 - Drag to reorder (works with a finger on phones): public/js/dania-sortable.js, `x-data="daniaSortable(ids => $wire.reorder(ids))"`.
+
+## Branches (US-008, 23-12-2026)
+- Branch pick lists and branch price columns use `Branch::choices($currentId)`: active branches in «الترتيب» order, plus the branch an existing record already has. A disabled branch stays on older records.
+- E-806 (disabling a busy branch) lives in App\Support\BranchDeactivationGuard. Stories that add other "busy" records (for example revenue entries) extend it there.
+- Every branch has its own stock location (stock_locations.branch_id), created with the branch. The warehouse location «المستودع» and the price table (ERD price_entries) come with the stock and catalogue stories, together with W-802.

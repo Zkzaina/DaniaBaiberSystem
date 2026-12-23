@@ -325,3 +325,10 @@ h1,h2,h3,p{margin:0}
 .drag{cursor:grab;color:var(--sub);padding:6px 4px;user-select:none;font-size:14px;letter-spacing:-2px;flex:none;border:0;background:none;min-width:32px;min-height:44px;touch-action:none}
 .drag:disabled{cursor:default;opacity:.4}
 .swatch{width:46px;height:40px;border:1px solid var(--line);border-radius:8px;padding:2px;background:#fff}
+
+/* SET-03 branches (US-008): branch cards (prototype .wgrid, .wcard) */
+.wgrid{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr))}
+.wcard{display:flex;align-items:center;gap:12px;text-align:right;width:100%;background:var(--card);border:1px solid var(--line);border-inline-start:5px solid var(--wine);border-radius:12px;padding:12px 14px;cursor:pointer;font:inherit;color:inherit;min-height:72px}
+.wcard:hover{background:#fffaf1}
+.wcard.off{border-inline-start-color:var(--line)}
+.wcard .col{display:flex;flex-direction:column;gap:4px;align-items:flex-end}
