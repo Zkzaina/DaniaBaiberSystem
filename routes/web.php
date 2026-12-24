@@ -18,10 +18,12 @@ use App\Livewire\Settings\ReferenceListsPage;
 use App\Livewire\Settings\TechnicalSettingsPage;
 use App\Livewire\Settings\TemplatesPage;
 use App\Livewire\Settings\UsersPage;
+use App\Livewire\Settings\WebsiteContentPage;
 use App\Models\Backup;
 use App\Support\Audit;
 use App\Support\Backups\BackupRunner;
 use App\Support\Navigation;
+use App\Support\WebsiteContent;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 
@@ -57,6 +59,7 @@ Route::middleware('auth')->group(function () use ($soon) {
         'SET-11' => TechnicalSettingsPage::class,   // US-013
         'SET-05' => TemplatesPage::class,   // US-012
         'SET-09' => RecycleBinPage::class,   // US-016
+        'SET-12' => WebsiteContentPage::class,   // US-018
         'SET-06' => ContractSettingsPage::class,   // US-014
         'SET-10' => AuditLogPage::class,   // US-017
         'GEN-01' => fn () => view('search'),   // US-007: the page opens the search window
@@ -84,6 +87,14 @@ Route::middleware('auth')->group(function () use ($soon) {
 
         return Storage::disk(BackupRunner::DISK)->download($backup->path, null, ['Content-Type' => 'application/octet-stream']);
     })->middleware('role:sa')->whereNumber('backup')->name('set11download');
+
+    // SET-12 «معاينة الموقع» (US-018): the unsaved content kept under a short token. Until the public pages are built
+    // (US-071 to US-075) it opens their «قيد البناء» page; they will read WebsiteContent::preview($token).
+    Route::get('/settings/website/preview/{token}', function (string $token) {
+        abort_unless(WebsiteContent::preview($token) !== null, 404);
+
+        return view('placeholder', ['title' => 'معاينة الموقع', 'screen' => in_array(request('page'), ['WEB-01', 'WEB-07', 'WEB-08'], true) ? request('page') : 'WEB-01']);
+    })->middleware('role:'.implode(',', Navigation::rolesFor('SET-12')))->where('token', '[A-Za-z0-9]{32}')->name('set12preview');
 });
 
 // Photos of the internal system open only with a valid session (FSD §7.2).

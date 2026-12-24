@@ -11,6 +11,7 @@ use App\Models\MessageTemplate;
 use App\Models\Setting;
 use App\Models\TechnicalSetting;
 use App\Models\User;
+use App\Models\WebsiteContent;
 use Closure;
 use Illuminate\Support\Facades\DB;
 
@@ -39,6 +40,7 @@ final class AuditTrail
             TechnicalSetting::class => ['الإعدادات التقنية', null, fn () => $screen('SET-11')],   // US-013
             Backup::class => ['نسخة احتياطية', null, fn () => $screen('SET-11').'?tab=backup'],   // US-013
             MessageTemplate::class => ['قالب رسالة', 'name', fn () => $screen('SET-05')],   // US-012
+            WebsiteContent::class => ['محتوى الموقع', null, fn () => $screen('SET-12')],   // US-018
         ];
         foreach (ReferenceListsPage::TABS as $tab => [$class, $title]) {
             $types[$class] = [$title, 'name', fn () => $screen('SET-04').'?tab='.$tab];
