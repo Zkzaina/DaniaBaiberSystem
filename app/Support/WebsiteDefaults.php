@@ -37,6 +37,7 @@ final class WebsiteDefaults
             'about' => [
                 'text' => ['ar' => 'دانيا بيبرس لتنظيم حفلات الحنة والمناسبات في إربد. نصمّم كل مناسبة بلمسة تراثية عصرية، من الكوشة والتوزيعات إلى الفرقة والتصوير، في فرعين: فرع السوق وفرع المول.', 'en' => 'Dania Baibars plans henna nights and occasions in Irbid. We design every event with a modern heritage touch, from the kosha and favours to the band and photography, in two branches: Souq and Mall.'],
             ],
+            'gallery' => [],   // the photos are media rows of this section; category and caption in gallery_images
             'contact' => ['instagram' => '', 'facebook' => '', 'tiktok' => '', 'wa_branch_id' => $branchId],
             'seo' => $seo,
         ];

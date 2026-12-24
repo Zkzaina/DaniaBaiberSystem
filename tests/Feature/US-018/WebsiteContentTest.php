@@ -5,19 +5,21 @@
  * pages WEB-01 to WEB-08 come later (US-071, US-073, US-074), so AC-1 to AC-3 test the content service they will use;
  * the catalogue is not built yet, so featured items are tested with a stand-in catalogue source (services, US-023,
  * will be the first real one). «معاينة الموقع» opening a new tab is manual QA; its address and content are tested.
- * The photos (hero up to 5, about photo, gallery up to 60) come with the second PR.
+ * The photos (hero up to 5, about photo, gallery up to 60) are tested in PhotosTest.php.
  */
 
 use App\Enums\Role;
 use App\Livewire\Settings\WebsiteContentPage;
 use App\Models\AuditLog;
 use App\Models\Branch;
+use App\Models\Media;
 use App\Models\User;
 use App\Models\WebsiteContent as Row;
 use App\Support\Navigation;
 use App\Support\WebsiteContent;
 use App\Support\WebsiteDefaults;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\Support\FakeCatalogueItem;
 
@@ -26,11 +28,21 @@ uses(RefreshDatabase::class);
 beforeEach(function () {
     FakeCatalogueItem::install();
     $this->manager = User::factory()->role(Role::AD)->create();
+    heroPhoto();   // «صور الواجهة» needs one photo before the home tab saves (part 2)
 });
 
 afterEach(fn () => FakeCatalogueItem::uninstall());
 
 $toast = fn (string $code, array $vars = []) => fn (string $e, array $p) => $p['text'] === msg($code, $vars);
+
+/** A saved hero photo on the «website» disk (faked). */
+function heroPhoto(): Media
+{
+    Storage::fake('website');
+    Storage::disk('website')->put('hero/1.jpg', 'x');
+
+    return Media::create(['owner_type' => (new Row)->getMorphClass(), 'owner_id' => WebsiteContent::row('home')->id, 'collection' => 'hero', 'path' => 'hero/1.jpg', 'sort' => 0, 'uploaded_by' => test()->manager->id]);
+}
 
 function sitePage(string $tab = 'home', ?User $as = null)
 {

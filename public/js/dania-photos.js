@@ -89,7 +89,7 @@
         let chain = queues.get(box) || Promise.resolve();
         files.forEach((file) => {
             chain = chain.then(async () => {
-                const count = box.querySelectorAll('[data-photo], [data-uploading]').length;
+                const count = (+box.dataset.taken || 0) + box.querySelectorAll('[data-photo], [data-uploading]').length;
                 if (count >= max) { D.toast(D.msg('E-012', { 'الحد': max }), 'e'); return; }
                 if (!TYPE_OK(file)) { D.toast(D.msg('E-010'), 'e'); return; }
                 if (file.size > MAX_BYTES) { D.toast(D.msg('E-011'), 'e'); return; }

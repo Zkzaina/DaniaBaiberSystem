@@ -20,6 +20,7 @@ use App\Livewire\Settings\TemplatesPage;
 use App\Livewire\Settings\UsersPage;
 use App\Livewire\Settings\WebsiteContentPage;
 use App\Models\Backup;
+use App\Models\Media;
 use App\Support\Audit;
 use App\Support\Backups\BackupRunner;
 use App\Support\Navigation;
@@ -96,6 +97,13 @@ Route::middleware('auth')->group(function () use ($soon) {
         return view('placeholder', ['title' => 'معاينة الموقع', 'screen' => in_array(request('page'), ['WEB-01', 'WEB-07', 'WEB-08'], true) ? request('page') : 'WEB-01']);
     })->middleware('role:'.implode(',', Navigation::rolesFor('SET-12')))->where('token', '[A-Za-z0-9]{32}')->name('set12preview');
 });
+
+// SET-12 website photos (US-018) are public: the hero, the «من نحن» photo and the gallery.
+Route::get('/site-photos/{media}', function (Media $media) {
+    abort_unless($media->isWebsite() && Storage::disk('website')->exists($media->path), 404);
+
+    return Storage::disk('website')->response($media->path, null, ['Cache-Control' => 'public, max-age=604800', 'X-Content-Type-Options' => 'nosniff']);
+})->whereNumber('media')->name('website.photo');
 
 // Photos of the internal system open only with a valid session (FSD §7.2).
 Route::get('/media/{media}', MediaController::class)->middleware('auth')->name('media.show');

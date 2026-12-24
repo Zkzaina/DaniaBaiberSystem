@@ -48,7 +48,7 @@ trait WithPhotos
     /** Called by the browser after each upload: checks the photo (E-010, E-011, E-012) and adds it. */
     public function addPhoto(string $field, int $max = Photos::MAX_PER_FIELD): void
     {
-        $max = min($max, Photos::MAX_PER_FIELD);
+        $max = min($max, $this->photoLimit($field));
         $file = $this->photoUpload;
         $this->photoUpload = null;
 
@@ -66,6 +66,12 @@ trait WithPhotos
         }
 
         $this->photos[$field][] = ['id' => null, 'tmp' => $file->getFilename()];
+    }
+
+    /** The most photos a field may hold: 10 (CMP-06) unless the screen allows more, as SET-12's gallery (60). */
+    protected function photoLimit(string $field): int
+    {
+        return Photos::MAX_PER_FIELD;
     }
 
     /** «×» on a photo, after C-003 in the browser. */

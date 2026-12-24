@@ -43,7 +43,7 @@ final class Photos
     {
         $ext = strtolower($file->getClientOriginalExtension() ?: ($file->guessExtension() ?? 'jpg'));
         $dir = Str::slug(class_basename($owner->getMorphClass())).'/'.$owner->getKey();
-        $path = $file->storeAs($dir, Str::uuid().'.'.$ext, 'media');
+        $path = $file->storeAs($dir, Str::uuid().'.'.$ext, Media::diskFor($owner));
 
         return Media::create([
             'owner_type' => $owner->getMorphClass(),
@@ -82,7 +82,7 @@ final class Photos
 
     public static function delete(Media $media): void
     {
-        Storage::disk('media')->delete($media->path);
+        Storage::disk($media->disk())->delete($media->path);
         $media->delete();
     }
 }

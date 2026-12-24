@@ -170,4 +170,5 @@ These settle the open decisions referenced in the developer prompts ("follow the
 - Featured items come from App\Support\WebsiteCatalogue::$sources, empty until the catalogue exists (Zeina's decision: build US-018 before US-023). US-023 (services), US-024 (koshas), US-025 (packages) and US-027 (products) each add kind => [label, model]; the model needs 
 ame (and 
 ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
-- US-018 is two PRs: first texts, featured items, contact and search engines; then the photos (hero up to 5, about photo, gallery up to 60 with the «المعرض» tab) on the public disk.
+- Website photos (US-018 part 2) are media rows owned by a website_content row (hero on «home», photo on «about», gallery on «gallery»), stored on the «website» disk and served to everyone by route('website.photo'); no storage:link. Media::diskFor() picks the disk, so internal photos (bookings, warehouse) never land there (§7.2). Gallery category and caption live in gallery_images (ERD). Public pages read WebsiteContent::photos() and ::gallery().
+- WithPhotos allows 10 photos per field unless the screen overrides photoLimit(); <x-photos :taken="n"> counts photos shown outside the field (the gallery list).
