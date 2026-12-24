@@ -10,6 +10,7 @@ use App\Models\Branch;
 use App\Models\Freelancer;
 use App\Models\ImportJob;
 use App\Models\InventoryItem;
+use App\Models\Kosha;
 use App\Models\MessageTemplate;
 use App\Models\Product;
 use App\Models\Service;
@@ -53,6 +54,7 @@ final class AuditTrail
             Service::class => ['خدمة', 'name', fn ($id) => route('cat02', $id)],   // US-023
             InventoryItem::class => ['غرض', 'name', fn ($id) => route('inv02', $id)],   // US-026
             Product::class => ['منتج', 'name', fn ($id) => route('inv04', $id)],   // US-027
+            Kosha::class => ['كوشة', 'name', fn ($id) => route('cat04', $id)],   // US-024
         ];
         foreach (ReferenceListsPage::TABS as $tab => [$class, $title]) {
             $types[$class] = [$title, 'name', fn () => $screen('SET-04').'?tab='.$tab];

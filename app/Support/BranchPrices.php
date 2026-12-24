@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\Branch;
 use App\Models\InventoryItem;
+use App\Models\Kosha;
 use App\Models\Product;
 use App\Models\Service;
 use Illuminate\Support\Collection;
@@ -16,7 +17,7 @@ use Illuminate\Support\Collection;
 final class BranchPrices
 {
     /** @var list<class-string> models with HasBranchPrices and an is_active column */
-    public const MODELS = [Service::class, InventoryItem::class, Product::class];
+    public const MODELS = [Service::class, InventoryItem::class, Product::class, Kosha::class];
 
     /** The active branches some active row has no price for. */
     public static function missing(): Collection
