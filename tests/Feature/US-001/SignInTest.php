@@ -52,7 +52,10 @@ it('US-001 AC-1 each role signs in and lands on its home page', function (Role $
     signIn(typed($user), UserFactory::PASSWORD)->assertHasNoErrors()->assertRedirect($home);
 
     $this->assertAuthenticatedAs($user);
-    $this->get($home)->assertOk()->assertSee($title)->assertSee('قيد البناء');
+    $page = $this->get($home)->assertOk()->assertSee($title);
+    if (! in_array($home, ['/today'], true)) { // built screens: DSH-02 (US-063)
+        $page->assertSee('قيد البناء');
+    }
     expect($user->fresh()->last_login_at)->not->toBeNull();
 })->with('homes');
 

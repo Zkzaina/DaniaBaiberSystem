@@ -290,3 +290,9 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - «المدفوع حتى هذه الدفعة» is BookingBalance::paidUpTo(): the payments not cancelled, ordered by paid_at then id, the same order as «المتبقي بعدها» in BKG-07.
 - The amount in words is App\Support\MoneyWords::of($fils), ported from the prototype (millions added). Do not write another one.
 - A document with a page of its own (DOC-02 now, DOC-01 in US-052) uses the trait WithDocPage and `<x-doc-page>`: «طباعة», «تنزيل PDF» (the share menu on a phone), S-003, E-701 and the audit actions print_{name} and download_{name} of docAudit(). `letterhead: false` on PrintDocument prints the html as the whole sheet (print/sheet.blade.php), with no shared header, page number or issue time.
+
+## Daily page (US-063, 24-12-2026)
+- DSH-02 is App\Livewire\Dashboards\TodayPage. App\Support\BookingAgenda is the one place for its sets: counted() (the bookings that count, group ح of FSD §9: no draft, no cancelled, none postponed without a date), mine() («حجوزاتي»: she follows it, created it or is in its team, A-59), between() on bookings.list_at, and followUps() («تحتاج متابعة»: her own bookings from today on, one line per booking with its reasons). The morning summary (US-061-a), DSH-01 (US-062) and the calendar (US-064) read their sets from there; do not write these conditions again.
+- The booking card is `<x-booking-card :b="$b" />`. Read its bookings with BookingAgenda::withCard(), so a list costs the same number of queries whatever its length. Its tags are BookingsPage::tags(), the same as BKG-01.
+- «إنجازي هذا الشهر» (EM only) is BookingAgenda::monthOf(): the number and the final prices of the counted bookings she created that are dated this month. US-081 adds «العمولة حتى اليوم» as the third figure of the `.mine` card and tests that part of AC-4.
+- The open tab and «حجوزاتي / الكل» are kept for the session; a new day starts on «اليوم».
