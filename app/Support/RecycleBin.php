@@ -13,6 +13,7 @@ use App\Models\FreelancerRole;
 use App\Models\InventoryItem;
 use App\Models\Kosha;
 use App\Models\OrganizationCategory;
+use App\Models\Package;
 use App\Models\Product;
 use App\Models\Service;
 use App\Models\Supplier;
@@ -49,6 +50,7 @@ final class RecycleBin
         'inventory_items' => ['item', InventoryItem::class],   // US-026
         'products' => ['product', Product::class],   // US-027
         'koshas' => ['kosha', Kosha::class],   // US-024
+        'packages' => ['package', Package::class],   // US-025
         'event_types' => ['ref', EventType::class],
         'organization_categories' => ['ref', OrganizationCategory::class],
         'costume_colors' => ['ref', CostumeColor::class],
@@ -146,6 +148,7 @@ final class RecycleBin
             'item' => InventoryItem::nameTaken($record->name) ? $record->name : null,
             'product' => Product::nameTaken($record->name) ? $record->name : null,   // US-027
             'kosha' => Kosha::nameTaken($record->name) ? $record->name : null,   // US-024
+            'package' => Package::nameTaken($record->name) ? $record->name : null,   // US-025
             default => null,
         };
     }
