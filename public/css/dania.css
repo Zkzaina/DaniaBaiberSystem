@@ -476,3 +476,10 @@ h1,h2,h3,p{margin:0}
 .tico.t-event i{background:var(--t-event)}.tico.t-henna i{background:var(--t-henna)}.tico.t-rental i{background:var(--t-rental)}.tico.t-sale i{background:var(--t-sale)}
 .red{color:#b3262f!important;font-weight:600}
 .bsort{margin-bottom:8px}.bsort .sel{min-height:36px;font-size:13px;width:auto}.qchips .rbtns{display:flex;gap:8px;flex-wrap:wrap}
+
+/* BKG-10 · تسجيل دفعة (US-035) */
+.infobox{border-radius:8px;padding:8px 12px;font-size:13px;display:flex;gap:8px;align-items:flex-start;margin:6px 0;background:var(--infobg);color:var(--info)}
+.infobox svg{width:18px;height:18px;margin-top:3px}
+.sum{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;font-size:14px}
+.sum dt{color:var(--sub)}.sum dd{margin:0}
+@media(min-width:1024px){.ov.paysheet{place-items:center;padding:16px}.ov.paysheet .mdl{width:520px;max-width:100%;border-radius:14px;max-height:92%}}
