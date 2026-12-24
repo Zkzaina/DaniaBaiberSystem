@@ -174,6 +174,6 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - WithPhotos allows 10 photos per field unless the screen overrides photoLimit(); <x-photos :taken="n"> counts photos shown outside the field (the gallery list).
 
 ## Import (US-015-a, 24-12-2026)
-- SET-08 offers only the kinds in App\Support\Imports\Imports::KINDS (customers now; freelancers in the second PR; items and products after US-026 and US-027, Zeina's decision; upcoming bookings with US-015-b). A kind extends ImportKind: columns(), help(), check(row, seen) and commit(row).
+- SET-08 offers only the kinds in App\Support\Imports\Imports::KINDS (customers and freelancers; items and products after US-026 and US-027, Zeina's decision; upcoming bookings with US-015-b). A kind extends ImportKind: columns(), help(), check(row, seen) and commit(row). Freelancer roles are matched by folded name; a new name is added to SET-04 (as FRL-02 does), a disabled one is not given.
 - The check and the import are queued jobs (CheckImport, RunImport) writing progress to import_jobs; run `php artisan queue:work` beside `artisan serve` (docs/SETUP.md step 10). Tests use the sync queue.
 - php.ini needs upload_max_filesize 12M and post_max_size 16M on every machine (docs/SETUP.md step 3).

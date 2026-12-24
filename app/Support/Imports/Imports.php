@@ -4,7 +4,7 @@ namespace App\Support\Imports;
 
 /**
  * The SET-08 kinds that can be imported now, in the prototype's order. Only built kinds are offered (review change):
- * freelancers come with US-015-a's second PR, items and products after US-026 and US-027, upcoming bookings with
+ * customers and freelancers now; items and products after US-026 and US-027 (Zeina's decision), upcoming bookings with
  * US-015-b.
  */
 final class Imports
@@ -12,6 +12,7 @@ final class Imports
     /** @var array<string, class-string<ImportKind>> */
     public const KINDS = [
         'customers' => CustomersImport::class,
+        'freelancers' => FreelancersImport::class,
     ];
 
     public const MAX_ROWS = 5000;
