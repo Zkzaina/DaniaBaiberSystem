@@ -363,6 +363,7 @@ h1,h2,h3,p{margin:0}
 .rmenu a:hover{background:var(--tint)}
 .rmenu .danger{color:var(--err)}
 .ok-t{color:var(--ok)}
+.warn-t{color:var(--warn)}
 .err-t{color:var(--err)}
 .hc{padding:14px 16px;display:grid;gap:8px}
 .hc .tl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}

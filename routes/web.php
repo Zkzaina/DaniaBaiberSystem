@@ -12,6 +12,7 @@ use App\Livewire\Catalogue\ServicesPage;
 use App\Livewire\Customers\CustomerPage;
 use App\Livewire\Customers\CustomersPage;
 use App\Livewire\Freelancers\FreelancersPage;
+use App\Livewire\Suppliers\SuppliersPage;
 use App\Livewire\Notifications\NotificationsPage;
 use App\Livewire\Settings\AuditLogPage;
 use App\Livewire\Settings\BranchesPage;
@@ -76,6 +77,7 @@ Route::middleware('auth')->group(function () use ($soon) {
         'GEN-01' => fn () => view('search'),   // US-007: the page opens the search window
         'CUS-01' => CustomersPage::class,   // US-020
         'FRL-01' => FreelancersPage::class,   // US-021
+        'SUP-01' => SuppliersPage::class,   // US-031
         'CAT-01' => ServicesPage::class,   // US-023
         'BKG-02' => fn () => view('bookings.type-picker'),   // US-030
     ];
@@ -106,6 +108,10 @@ Route::middleware('auth')->group(function () use ($soon) {
     // FRL-03 · ملف الفري لانسر (US-022), from a FRL-01 row and a freelancer result of the general search: «قيد البناء» until then.
     Route::get('/freelancers/{freelancer}', fn () => view('placeholder', ['title' => 'ملف الفري لانسر', 'screen' => 'FRL-03']))
         ->middleware('role:sa,admin,employee')->whereNumber('freelancer')->name('frl03');
+
+    // SUP-03 · كشف المورد (US-032), from a SUP-01 row and a supplier result of the general search: «قيد البناء» until then.
+    Route::get('/suppliers/{supplier}', fn () => view('placeholder', ['title' => 'كشف المورد', 'screen' => 'SUP-03']))
+        ->middleware('role:sa,admin,employee')->whereNumber('supplier')->name('sup03');
 
     // CAT-02 · نموذج خدمة (US-023): new (?copy= for «نسخ») and edit, from CAT-01.
     Route::get('/catalogue/services/new', ServiceForm::class)->middleware('role:sa,admin,employee')->name('cat02.new');
