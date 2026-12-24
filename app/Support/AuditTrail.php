@@ -6,6 +6,7 @@ use App\Livewire\Settings\ReferenceListsPage;
 use App\Models\AuditLog;
 use App\Models\Booking;
 use App\Models\Branch;
+use App\Models\Setting;
 use App\Models\User;
 use Closure;
 use Illuminate\Support\Facades\DB;
@@ -22,7 +23,7 @@ final class AuditTrail
     public const GENERAL = 'عام';
 
     /**
-     * @return array<string, array{0: string, 1: string, 2: ?Closure}> morph class => [type, name column, screen url]
+     * @return array<string, array{0: string, 1: ?string, 2: ?Closure}> morph class => [type, name column (null: none), screen url]
      */
     public static function types(): array
     {
@@ -31,6 +32,7 @@ final class AuditTrail
             Booking::class => ['حجز', 'number', null],   // BKG-07 comes with US-048
             User::class => ['مستخدم', 'name', fn () => $screen('SET-01')],
             Branch::class => ['فرع', 'name', fn () => $screen('SET-03')],
+            Setting::class => ['الإعدادات العامة', null, fn () => $screen('SET-07')],   // US-010: the line names the field
         ];
         foreach (ReferenceListsPage::TABS as $tab => [$class, $title]) {
             $types[$class] = [$title, 'name', fn () => $screen('SET-04').'?tab='.$tab];
@@ -70,6 +72,9 @@ final class AuditTrail
         $pdo = DB::connection()->getPdo();
         $cases = '';
         foreach (self::types() as $class => [, $column]) {
+            if ($column === null) {
+                continue;
+            }
             $table = (new $class)->getTable();
             $cases .= ' WHEN '.$pdo->quote($class)." THEN (SELECT `{$table}`.`{$column}` FROM `{$table}` WHERE `{$table}`.`id` = `audit_logs`.`entity_id`)";
         }
