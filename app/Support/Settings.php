@@ -18,6 +18,9 @@ use Illuminate\Support\Facades\DB;
  *   event_reminder_time    «HH:MM», Asia/Amman wall clock                N-08, N-09 (BR-126)
  *   alert_hours            whole hours, 1 to 168                         N-19 to N-21
  *   auto_review_link       1 or 0                                        N-12 (BR-130)
+ *   points_earn_amount     fils: one point for each such amount paid    BR-191, BR-196 (US-011)
+ *   points_min_redeem      whole points, 1 or more                       BR-193, BR-196 (US-011)
+ *   points_per_jod         whole points worth 1 د.أ, 1 or more           BR-193, BR-196 (US-011)
  *
  * The rates take effect from the moment they are saved and never change what was calculated before (C-806):
  * use valueAt() with the moment of the calculation (e.g. the booking's confirmation for its commission).
@@ -33,10 +36,13 @@ final class Settings
         'event_reminder_time' => '08:00',
         'alert_hours' => '48',
         'auto_review_link' => '1',
+        'points_earn_amount' => '10000',
+        'points_min_redeem' => '10',
+        'points_per_jod' => '10',
     ];
 
-    /** Keys whose changes are kept with the time they take effect, and asked C-806 before saving. */
-    public const RATES = ['commission_rate', 'henna_threshold', 'henna_rate'];
+    /** Keys whose changes are kept with the time they take effect, and asked C-806 before saving (fields 3 to 5 and 10 to 12). */
+    public const RATES = ['commission_rate', 'henna_threshold', 'henna_rate', 'points_earn_amount', 'points_min_redeem', 'points_per_jod'];
 
     /** The delivered logo (brand kit), used until another is uploaded. */
     public const DEFAULT_LOGO = 'img/logo.jpg';

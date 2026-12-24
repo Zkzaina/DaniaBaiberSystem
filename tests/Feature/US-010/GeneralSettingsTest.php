@@ -117,8 +117,7 @@ test('US-010 defaults on first open, with the delivered logo', function () {
         ->assertSet('business_name', 'دانيا بيبرس')->assertSet('commission_rate', '2')
         ->assertSet('henna_rate', '30')->assertSet('alert_hours', '48')->assertSet('auto_review_link', true)
         ->assertSet('morning_summary_time', AmmanTime::time('08:00'))
-        ->assertSee('الإعدادات العامة')->assertSee('العمولات ونسبة الحنة')->assertSee('الأوقات والتنبيهات')
-        ->assertDontSee('نقاط الولاء');   // US-011
+        ->assertSee('الإعدادات العامة')->assertSee('العمولات ونسبة الحنة')->assertSee('الأوقات والتنبيهات');
 
     expect(Media::of(Settings::row(Setting::LOGO), Setting::LOGO)->count())->toBe(1);
     generalPage();   // opening again does not add a second logo

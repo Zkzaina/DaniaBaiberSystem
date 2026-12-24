@@ -1,6 +1,6 @@
 {{-- SET-07 · الإعدادات العامة (US-010), as in the prototype: «النشاط», «العمولات ونسبة الحنة», «الأوقات والتنبيهات»,
-     and «حفظ» and «إلغاء» in the bottom bar, enabled only when something changed. The «نقاط الولاء» section comes with US-011.
-     ask-rates: the server asks C-806 when field 3, 4 or 5 changed; «حفظ» in it saves. --}}
+     «نقاط الولاء» (US-011), and «حفظ» and «إلغاء» in the bottom bar, enabled only when something changed.
+     ask-rates: the server asks C-806 when field 3, 4, 5, 10, 11 or 12 changed; «حفظ» in it saves. --}}
 @php($dirty = $this->dirty())
 <div x-on:ask-rates.window="Dania.confirm({ code: 'C-806', title: 'تأكيد التغيير', then: () => $wire.save(true) })">
     <div class="ph"><h2>الإعدادات العامة</h2></div>
@@ -45,6 +45,22 @@
                 </x-field>
             </div>
             <label class="check"><input type="checkbox" id="auto_review_link" role="switch" wire:model.live="auto_review_link"> إرسال رابط التقييم تلقائياً</label>
+        </section>
+
+        <section class="card fsec" data-points>
+            <h3>نقاط الولاء</h3>
+            <div class="g2">
+                <x-amount name="points_earn_amount" label="مبلغ نقطة الولاء (نقطة لكل)" required wire:model.live.debounce.400ms="points_earn_amount" />
+                <x-field name="points_min_redeem" label="أقل استبدال بالنقاط" required>
+                    <div class="row"><input id="points_min_redeem" class="in num" inputmode="numeric" dir="ltr" autocomplete="off"
+                           wire:model.live.debounce.400ms="points_min_redeem" aria-describedby="points_min_redeem-error"><span class="muted">نقطة</span></div>
+                </x-field>
+                <x-field name="points_per_jod" label="عدد النقاط مقابل الدينار" required>
+                    <div class="row"><input id="points_per_jod" class="in num" inputmode="numeric" dir="ltr" autocomplete="off"
+                           wire:model.live.debounce.400ms="points_per_jod" aria-describedby="points_per_jod-error"><span class="muted nowrap">نقطة = 1 د.أ</span></div>
+                </x-field>
+            </div>
+            <p class="hint">تُكسب النقاط عند تأكيد دفعات سعر الحجز نقداً أو كليك أو تحويلاً. التغيير يسري على ما يُحتسب بعد الحفظ، ولا يغيّر النقاط المكتسبة.</p>
         </section>
 
         <div class="fbar">
