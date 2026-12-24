@@ -38,6 +38,7 @@ use App\Livewire\Settings\TemplatesPage;
 use App\Livewire\Settings\UsersPage;
 use App\Livewire\Settings\WebsiteContentPage;
 use App\Livewire\Suppliers\SuppliersPage;
+use App\Livewire\Warehouse\WarehouseItemsPage;
 use App\Models\Backup;
 use App\Models\ImportJob;
 use App\Models\Media;
@@ -99,6 +100,7 @@ Route::middleware('auth')->group(function () use ($soon) {
         'CAT-03' => KoshasPage::class,   // US-024
         'CAT-05' => PackagesPage::class,   // US-025
         'FIN-01' => RevenuePage::class,   // US-065
+        'WH-06' => WarehouseItemsPage::class,   // US-058
     ];
 
     foreach (Navigation::SCREENS as $id => [$title, $path]) {
