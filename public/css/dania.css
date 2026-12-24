@@ -506,3 +506,7 @@ h1,h2,h3,p{margin:0}
 .pline.hdr{border-bottom:1px solid var(--line);padding-bottom:4px}
 .tg-price{color:var(--warn);background:var(--warnbg)}
 .tg-price::before{display:none}
+
+/* US-065 FIN-01: a cancelled revenue entry stays listed, struck through (prototype .strike) */
+.strike td{text-decoration:line-through;color:#9b8b80}
+.strike td:last-child{text-decoration:none}

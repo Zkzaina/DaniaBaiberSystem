@@ -15,6 +15,7 @@ use App\Livewire\Catalogue\KoshaForm;
 use App\Livewire\Catalogue\KoshasPage;
 use App\Livewire\Catalogue\PackageForm;
 use App\Livewire\Catalogue\PackagesPage;
+use App\Livewire\Finance\RevenuePage;
 use App\Livewire\Catalogue\ProductForm;
 use App\Livewire\Catalogue\ProductsPage;
 use App\Livewire\Catalogue\ServiceForm;
@@ -98,6 +99,7 @@ Route::middleware('auth')->group(function () use ($soon) {
         'INV-03' => ProductsPage::class,   // US-027
         'CAT-03' => KoshasPage::class,   // US-024
         'CAT-05' => PackagesPage::class,   // US-025
+        'FIN-01' => RevenuePage::class,   // US-065
     ];
 
     foreach (Navigation::SCREENS as $id => [$title, $path]) {
@@ -167,6 +169,13 @@ Route::middleware('auth')->group(function () use ($soon) {
     Route::get('/catalogue/packages/new', PackageForm::class)->middleware('role:sa,admin,employee')->name('cat06.new');
     Route::get('/catalogue/packages/{package}', PackageForm::class)
         ->middleware('role:sa,admin,employee')->whereNumber('package')->name('cat06');
+
+    // FIN-03 · إيراد أو مصروف مستقل (US-067) from FIN-01 «+ إيراد مستقل», and RPT-04 · تقرير الإيرادات (US-079) from
+    // «تقرير الفترة»: «قيد البناء» until then.
+    Route::get('/finance/entries/new', fn () => view('placeholder', ['title' => 'إيراد مستقل', 'screen' => 'FIN-03']))
+        ->middleware('role:sa,admin,employee')->name('fin03');
+    Route::get('/reports/revenue', fn () => view('placeholder', ['title' => 'تقرير الفترة', 'screen' => 'RPT-04']))
+        ->middleware('role:sa,admin,employee')->name('rpt04');
 
     // SUP-05 · نموذج أمر شراء (US-033), from INV-03 «+ أمر شراء» with ?product=: «قيد البناء» until then.
     Route::get('/purchases/new', fn () => view('placeholder', ['title' => 'أمر شراء جديد', 'screen' => 'SUP-05']))
