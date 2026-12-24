@@ -158,3 +158,9 @@ These settle the open decisions referenced in the developer prompts ("follow the
 - The five SET-06 terms and the footer note are settings (terms_cancellation, terms_deposit, terms_security, terms_fines, terms_other, footer_note), seeded empty until the team approves a starting text.
 - Every contract shows them through `<x-contract-terms />`: with no attribute it reads the terms saved now; `:terms="..."` shows other text. US-052 passes the booking's snapshot there (team decision 2) and keeps the same block.
 - Term HTML keeps only b/strong, ul, ol, li, p and br: always pass it through App\Support\ContractTerms::clean() before saving or showing it. Limits count visible characters (ContractTerms::length).
+
+## Recycle bin (US-016, 24-12-2026)
+- SET-09 lists the soft-deleted tables in App\Support\RecycleBin::SOURCES (one UNION ALL query). Built with what exists on 24-12-2026: draft bookings, customers and the six reference lists (Zeina's decision). The freelancer, supplier, item, product, service, kosha and package stories add their model to SOURCES and their duplicate check (E-813) to RecycleBin::clash().
+- «حذفه» is read from the record's last «حذف» line in audit_logs: every delete from the interface must write it (Audited does; a booking delete in US-044-b must log it too).
+- Deleting a draft (US-044-b) soft-deletes its lines with the same deleted_at as the booking: restore brings back only the lines with that exact time.
+- No permanent delete, no Prunable, no scheduled cleanup (A-92).
