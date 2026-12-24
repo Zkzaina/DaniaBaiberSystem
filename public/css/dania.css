@@ -374,3 +374,9 @@ h1,h2,h3,p{margin:0}
 .mbar b{font-size:17px;font-variant-numeric:tabular-nums;display:block;overflow-wrap:anywhere}
 .tpane{padding:14px 16px}
 .tpane tr[data-go]{cursor:pointer}
+
+/* SET-07 (US-010): the bottom bar with «حفظ» and «إلغاء», as the prototype */
+.fbar{position:sticky;bottom:calc(66px + env(safe-area-inset-bottom,0px));z-index:30;background:var(--head);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;box-shadow:0 -6px 18px #4616211f;margin-top:14px}
+@media(min-width:1024px){.fbar{bottom:12px}}
+.fbar .btns{display:flex;gap:8px;flex-wrap:wrap}
+.fsec h3{margin-bottom:10px}

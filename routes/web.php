@@ -11,6 +11,7 @@ use App\Livewire\Customers\CustomersPage;
 use App\Livewire\Notifications\NotificationsPage;
 use App\Livewire\Settings\AuditLogPage;
 use App\Livewire\Settings\BranchesPage;
+use App\Livewire\Settings\GeneralSettingsPage;
 use App\Livewire\Settings\ReferenceListsPage;
 use App\Livewire\Settings\UsersPage;
 use App\Support\Navigation;
@@ -44,6 +45,7 @@ Route::middleware('auth')->group(function () use ($soon) {
         'AUTH-04' => AccountPage::class,   // US-003
         'SET-04' => ReferenceListsPage::class,   // US-009
         'SET-03' => BranchesPage::class,   // US-008
+        'SET-07' => GeneralSettingsPage::class,   // US-010
         'SET-10' => AuditLogPage::class,   // US-017
         'GEN-01' => fn () => view('search'),   // US-007: the page opens the search window
         'CUS-01' => CustomersPage::class,   // US-020
