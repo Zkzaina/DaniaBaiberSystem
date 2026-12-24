@@ -2,11 +2,13 @@
 
 namespace App\Providers;
 
+use App\Contracts\DatabaseDump;
 use App\Contracts\WhatsApp;
 use App\Enums\Role;
 use App\Messaging\LogWhatsApp;
 use App\Models\User;
 use App\Support\AuditHistory;
+use App\Support\Backups\MysqlDump;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
@@ -20,6 +22,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(WhatsApp::class, fn () => match (config('services.whatsapp.driver')) {
             default => new LogWhatsApp,
         });
+        $this->app->bind(DatabaseDump::class, MysqlDump::class);   // SET-11 backups (US-013)
     }
 
     /**

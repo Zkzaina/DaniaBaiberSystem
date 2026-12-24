@@ -45,4 +45,9 @@ return [
         'driver' => env('WHATSAPP_DRIVER', 'log'),
     ],
 
+    // Backups (SET-11, US-013): the mysqldump program; on Windows the full path to mysqldump.exe.
+    'backup' => [
+        'mysqldump' => env('BACKUP_MYSQLDUMP', 'mysqldump'),
+    ],
+
 ];

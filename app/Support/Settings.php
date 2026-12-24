@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\Setting;
 use DateTimeInterface;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -22,6 +23,15 @@ use Illuminate\Support\Facades\DB;
  *   points_min_redeem      whole points, 1 or more                       BR-193, BR-196 (US-011)
  *   points_per_jod         whole points worth 1 د.أ, 1 or more           BR-193, BR-196 (US-011)
  *
+ * Technical settings (SET-11, US-013, SA only):
+ *   wa_provider            «meta» or «broker», none until chosen        BR-125
+ *   wa_account_id, wa_api_key   encrypted (secret()), never sent to the browser (NFR-07)
+ *   wa_sender              WhatsApp Business number, 962791234567
+ *   wa_halted              1 while sending is stopped: from a provider change until «اختبار الاتصال» succeeds
+ *   backup_time            «HH:MM», Asia/Amman wall clock
+ *   backup_retention       days, 7 to 365 (NFR-06)
+ *   backup_last_day        the date the daily backup last ran (Y-m-d)
+ *
  * The rates take effect from the moment they are saved and never change what was calculated before (C-806):
  * use valueAt() with the moment of the calculation (e.g. the booking's confirmation for its commission).
  */
@@ -39,6 +49,14 @@ final class Settings
         'points_earn_amount' => '10000',
         'points_min_redeem' => '10',
         'points_per_jod' => '10',
+        'wa_provider' => null,
+        'wa_account_id' => null,
+        'wa_api_key' => null,
+        'wa_sender' => null,
+        'wa_halted' => '1',
+        'backup_time' => '03:00',
+        'backup_retention' => '30',
+        'backup_last_day' => null,
         // SET-06 contract terms (US-014): empty until the team approves the starting text (FSD «النص الذي يصيغه المزوّد»)
         'terms_cancellation' => '',
         'terms_deposit' => '',
@@ -47,6 +65,11 @@ final class Settings
         'terms_other' => '',
         'footer_note' => '',
     ];
+
+    /** Keys kept encrypted. */
+    public const SECRETS = ['wa_account_id', 'wa_api_key'];
+
+    public const PROVIDERS = ['meta' => 'Meta مباشرة', 'broker' => 'مزوّد وسيط'];
 
     /** Keys whose changes are kept with the time they take effect, and asked C-806 before saving (fields 3 to 5 and 10 to 12). */
     public const RATES = ['commission_rate', 'henna_threshold', 'henna_rate', 'points_earn_amount', 'points_min_redeem', 'points_per_jod'];
@@ -106,6 +129,34 @@ final class Settings
     public static function row(string $key): Setting
     {
         return Setting::firstOrCreate(['key' => $key], ['value' => self::DEFAULTS[$key] ?? null]);
+    }
+
+    /** A secret as saved (decrypted), or null. Only the WhatsApp driver reads it; never put it in a page. */
+    public static function secret(string $key): ?string
+    {
+        $value = self::get($key);
+
+        return $value === null || $value === '' ? null : Crypt::decryptString($value);
+    }
+
+    public static function hasSecret(string $key): bool
+    {
+        return filled(self::get($key));
+    }
+
+    /** Writes keys outside the settings screens (the backup runner, «اختبار الاتصال»). */
+    public static function put(string $key, ?string $value): void
+    {
+        $row = Setting::firstOrNew(['key' => $key]);
+        $row->fill(['value' => $value, 'version' => (int) $row->version + 1])->save();
+        self::forget();
+    }
+
+    /** Whether WhatsApp may send: a provider, its credentials and a sender saved, and not stopped (C-809). US-090 checks it. */
+    public static function whatsappReady(): bool
+    {
+        return filled(self::get('wa_provider')) && self::hasSecret('wa_account_id') && self::hasSecret('wa_api_key')
+            && filled(self::get('wa_sender')) && self::get('wa_halted') !== '1';
     }
 
     public static function forget(): void

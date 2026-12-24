@@ -3,6 +3,7 @@
 use App\Http\Middleware\EnsureRole;
 use App\Http\Middleware\RequireNewPassword;
 use App\Support\SignIn;
+use App\Support\SystemErrors;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -36,5 +37,6 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectUsersTo(fn (Request $request) => route($request->user()->homeRoute()));
     })
     ->withExceptions(function (Exceptions $exceptions) {
-        //
+        // «سجل أخطاء النظام» (SET-11, US-013, NFR-20): every reported server error, secrets removed.
+        $exceptions->report(fn (Throwable $e) => SystemErrors::record($e));
     })->create();
