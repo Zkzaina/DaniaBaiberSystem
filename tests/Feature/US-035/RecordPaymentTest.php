@@ -135,7 +135,7 @@ it('US-035 AC-6 «طباعة الإيصال» opens DOC-02 for that payment', fu
     payForm($b)->set('amount', '100')->call('submit')
         ->assertSeeHtml('href="'.route('doc02', BookingPayment::sole()->id).'"');
 
-    $this->actingAs($this->em)->get(route('doc02', BookingPayment::sole()->id))->assertOk()->assertSee('قيد البناء');
+    $this->actingAs($this->em)->get(route('doc02', BookingPayment::sole()->id))->assertOk()->assertSee('إيصال قبض '.BookingPayment::sole()->transaction->number);   // built by US-053
 });
 
 /* ---------- the draft is confirmed by its first payment ---------- */

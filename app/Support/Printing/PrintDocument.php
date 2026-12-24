@@ -35,5 +35,10 @@ final readonly class PrintDocument
         public ?Branch $branch = null,
         /** The record the audit line is written on (a booking, a supplier …). */
         public ?Model $entity = null,
+        /**
+         * The logo, branch, title, page number and issue time around the html. False when the html is the whole sheet
+         * with its own (the half-page receipt, DOC-02).
+         */
+        public bool $letterhead = true,
     ) {}
 }
