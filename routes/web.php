@@ -11,6 +11,8 @@ use App\Livewire\Bookings\EventBookingForm;
 use App\Livewire\Bookings\PaymentForm;
 use App\Livewire\Catalogue\ItemForm;
 use App\Livewire\Catalogue\ItemsPage;
+use App\Livewire\Catalogue\KoshaForm;
+use App\Livewire\Catalogue\KoshasPage;
 use App\Livewire\Catalogue\ProductForm;
 use App\Livewire\Catalogue\ProductsPage;
 use App\Livewire\Catalogue\ServiceForm;
@@ -89,6 +91,7 @@ Route::middleware('auth')->group(function () use ($soon) {
         'BKG-01' => BookingsPage::class,   // US-049
         'INV-01' => ItemsPage::class,   // US-026
         'INV-03' => ProductsPage::class,   // US-027
+        'CAT-03' => KoshasPage::class,   // US-024
     ];
 
     foreach (Navigation::SCREENS as $id => [$title, $path]) {
@@ -148,6 +151,11 @@ Route::middleware('auth')->group(function () use ($soon) {
     Route::get('/stock/products/new', ProductForm::class)->middleware('role:sa,admin,employee')->name('inv04.new');
     Route::get('/stock/products/{product}', ProductForm::class)
         ->middleware('role:sa,admin,employee')->whereNumber('product')->name('inv04');
+
+    // CAT-04 · نموذج كوشة وخياراتها (US-024): new (?copy= for «نسخ») and edit, from CAT-03.
+    Route::get('/catalogue/koshas/new', KoshaForm::class)->middleware('role:sa,admin,employee')->name('cat04.new');
+    Route::get('/catalogue/koshas/{kosha}', KoshaForm::class)
+        ->middleware('role:sa,admin,employee')->whereNumber('kosha')->name('cat04');
 
     // SUP-05 · نموذج أمر شراء (US-033), from INV-03 «+ أمر شراء» with ?product=: «قيد البناء» until then.
     Route::get('/purchases/new', fn () => view('placeholder', ['title' => 'أمر شراء جديد', 'screen' => 'SUP-05']))

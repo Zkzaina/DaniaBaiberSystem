@@ -483,3 +483,10 @@ h1,h2,h3,p{margin:0}
 .sum{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;font-size:14px}
 .sum dt{color:var(--sub)}.sum dd{margin:0}
 @media(min-width:1024px){.ov.paysheet{place-items:center;padding:16px}.ov.paysheet .mdl{width:520px;max-width:100%;border-radius:14px;max-height:92%}}
+/* CAT-04 option groups and their options (US-024; prototype .ogrp, .ovals, .oval) */
+.ogrp{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:10px;background:#fffdf8}
+.ogrp.bad{border-color:var(--err)}
+.ovals{display:flex;flex-direction:column;gap:6px;margin:8px 0}
+.oval{display:flex;gap:6px;align-items:center}
+.oval>.in{flex:1;width:auto;min-width:0}
+.ogrp .drag,.oval .drag{min-height:40px}

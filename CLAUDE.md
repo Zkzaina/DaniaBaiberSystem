@@ -219,3 +219,10 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - The average cost has one formula: App\Support\AverageCost::after() (integer fils, rounded half up), called through Product::receive(qty, unitCostFils, userId, reference), which also writes the «receipt» movement and last_purchase_cost_fils. US-059 (WH-05) receives through it; nothing else changes avg_cost_fils. The opening cost is typed at creation only and starts the average (A-71).
 - INV-03 «+ أمر شراء» opens route('sup05.new', ['product' => id]), «قيد البناء» until US-033. The shared row menu shows it when given $purchase.
 - Product::isUsed() checks booking lines; US-033 adds purchase lines and US-025 package lines there.
+
+## Koshas (US-024, 24-12-2026)
+- A kosha's option groups and options are kosha_option_groups and kosha_option_values, each with «sort». Kosha::saveGroups() replaces them on every save (they are never soft-deleted) and returns the audit rows (Kosha::groupRows: one row per group added, removed or changed, and «ترتيب المجموعات»).
+- BKG-03 (US-034-a) builds a kosha line's option lists from Kosha::optionLists() (group name => options, in order) and saves each choice as text with its group name, so later edits never change old bookings.
+- A kosha's location is location_id on stock_locations, like items and products (A-68, A-70); US-054 puts the «المستودع» koshas in the prep tasks.
+- Kosha::isUsed() checks booking lines; US-025 adds package lines there (E-651).
+- public/js/dania-sortable.js works for a list inside a row of another list: each list moves only its own direct [data-row] children.

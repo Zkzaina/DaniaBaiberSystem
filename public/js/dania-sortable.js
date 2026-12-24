@@ -16,6 +16,11 @@ window.daniaSortable = (save) => ({
         return [...this.$el.querySelectorAll(':scope > [data-row]')];
     },
 
+    /* A list inside a row of another list (CAT-04 options inside a group, US-024): each list moves only its own rows. */
+    owns(handle) {
+        return handle.closest('[data-row]')?.parentElement === this.$el;
+    },
+
     order() {
         return this.rows().map((r) => Number(r.dataset.row));
     },
@@ -27,7 +32,7 @@ window.daniaSortable = (save) => ({
 
     start(e) {
         const handle = e.target.closest('[data-handle]');
-        if (!handle || handle.disabled || e.button > 0) return;
+        if (!handle || handle.disabled || e.button > 0 || !this.owns(handle)) return;
         e.preventDefault();
         const row = handle.closest('[data-row]');
         const before = this.order();
@@ -56,7 +61,7 @@ window.daniaSortable = (save) => ({
 
     key(e) {
         const handle = e.target.closest('[data-handle]');
-        if (!handle || !['ArrowUp', 'ArrowDown'].includes(e.key)) return;
+        if (!handle || !['ArrowUp', 'ArrowDown'].includes(e.key) || !this.owns(handle)) return;
         e.preventDefault();
         const row = handle.closest('[data-row]');
         const before = this.order();
