@@ -8,6 +8,7 @@ use App\Livewire\Auth\NewPasswordPage;
 use App\Livewire\Auth\SignInPage;
 use App\Livewire\Bookings\BookingsPage;
 use App\Livewire\Bookings\EventBookingForm;
+use App\Livewire\Bookings\PaymentForm;
 use App\Livewire\Catalogue\ItemForm;
 use App\Livewire\Catalogue\ItemsPage;
 use App\Livewire\Catalogue\ServiceForm;
@@ -15,7 +16,6 @@ use App\Livewire\Catalogue\ServicesPage;
 use App\Livewire\Customers\CustomerPage;
 use App\Livewire\Customers\CustomersPage;
 use App\Livewire\Freelancers\FreelancersPage;
-use App\Livewire\Suppliers\SuppliersPage;
 use App\Livewire\Notifications\NotificationsPage;
 use App\Livewire\Settings\AuditLogPage;
 use App\Livewire\Settings\BranchesPage;
@@ -28,6 +28,7 @@ use App\Livewire\Settings\TechnicalSettingsPage;
 use App\Livewire\Settings\TemplatesPage;
 use App\Livewire\Settings\UsersPage;
 use App\Livewire\Settings\WebsiteContentPage;
+use App\Livewire\Suppliers\SuppliersPage;
 use App\Models\Backup;
 use App\Models\Booking;
 use App\Models\ImportJob;
@@ -113,6 +114,9 @@ Route::middleware('auth')->group(function () use ($soon) {
         Route::get('/bookings/{booking}/contract', $soon('العقد', 'DOC-01'))->whereNumber('booking')->name('doc01');   // US-052
         Route::get('/bookings/{booking}/copy', $soon('نسخ الحجز', 'BKG-17'))->whereNumber('booking')->name('bkg17');   // US-044-a
         Route::get('/reports/day', $soon('تقرير اليوم', 'RPT-02'))->name('rpt02');   // US-077
+        // BKG-10 · تسجيل دفعة (US-035): its own page until BKG-07 (US-048) opens it as a window; DOC-02 «إيصال» is US-053.
+        Route::get('/bookings/{booking}/payment', PaymentForm::class)->whereNumber('booking')->name('bkg10');
+        Route::get('/payments/{payment}/receipt', fn (int $payment) => view('placeholder', ['title' => 'إيصال قبض', 'screen' => 'DOC-02']))->whereNumber('payment')->name('doc02');
         Route::get('/reports/period', $soon('تقرير لفترة', 'RPT-03'))->name('rpt03');   // US-078
     });
     // CUS-03 · ملف العميل (US-020), from CUS-01 and from a customer result of the general search (US-007).

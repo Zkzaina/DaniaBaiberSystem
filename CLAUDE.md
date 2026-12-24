@@ -205,3 +205,11 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - The balance (SUP-01 «المتبقي المستحق له», «له متبقٍ», the export totals, SUP-03) reads `Supplier::withBalance()` / `balance()`: non-cancelled payables of type external stock and purchase, minus paid_fils.
 - SUP-02 is App\Livewire\Suppliers\SupplierForm, opened with the browser event «open-supplier-form» {id?, short?, picker?}; the short mode (name and phone) answers «supplier-saved» {id, picker} with the new supplier.
 - A screen can add a totals row to its export by overriding WithList::listExportRows().
+
+## Customer payments (US-035, 27-12-2026)
+- Every customer payment goes through App\Support\PaymentRecorder::record(): booking row locked FOR UPDATE, remaining checked (E-102), the revenue entry (transactions, «بانتظار التأكيد», number from App\Support\TransactionNumbers: RV-YYYY-NNNNN), the booking_payments row, a credit «out» line for «رصيد العميل», bookings.paid_fils refreshed, and «إنشاء دفعة» (Audit::PAYMENT) on the booking.
+- Money of a booking: App\Support\BookingBalance (due = final price + active fines; paid = payments whose entry is not cancelled; remaining). Anything that cancels a payment or entry (US-065, US-041) calls BookingBalance::refresh(); US-039 fills activeFines().
+- A draft is confirmed only through App\Support\BookingConfirmation (missing() names the E-124 fields; confirm() sets «مؤكد»). US-036 adds the confirmation effects inside confirm() and uses the same missing().
+- Closed box days: cash_closings (ERD); CashClosing::isClosed(branch, day) gives E-401. US-068 writes and reopens the rows.
+- Only cash, CliQ and bank move a box (PaymentMethod::movesBox()). A «رصيد العميل» payment stores the booking's branch but is outside the boxes.
+- BKG-10 opens from route bkg10 until BKG-07 (US-048) shows it as a window; DOC-02 (doc02, US-053) is «قيد البناء».

@@ -7,8 +7,8 @@ use App\Support\Navigation;
 use App\Support\Search\BookingGroup;
 use App\Support\Search\CustomerGroup;
 use App\Support\Search\FreelancerGroup;
-use App\Support\Search\SupplierGroup;
 use App\Support\Search\SearchGroup;
+use App\Support\Search\SupplierGroup;
 use Livewire\Attributes\Computed;
 use Livewire\Component;
 

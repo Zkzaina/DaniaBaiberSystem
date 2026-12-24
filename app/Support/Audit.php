@@ -40,6 +40,9 @@ final class Audit
 
     public const RESTORE = 'restore';
 
+    /** «إنشاء دفعة» on the booking (BKG-10, US-035). */
+    public const PAYMENT = 'payment';
+
     /** Shown when a value is empty, as in the prototype. */
     public const NONE = '—';
 
