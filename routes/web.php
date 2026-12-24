@@ -30,6 +30,8 @@ use App\Livewire\Settings\TechnicalSettingsPage;
 use App\Livewire\Settings\TemplatesPage;
 use App\Livewire\Settings\UsersPage;
 use App\Livewire\Settings\WebsiteContentPage;
+use App\Livewire\Purchases\PurchaseForm;
+use App\Livewire\Purchases\PurchasesPage;
 use App\Livewire\Suppliers\SuppliersPage;
 use App\Models\Backup;
 use App\Models\Booking;
@@ -84,6 +86,7 @@ Route::middleware('auth')->group(function () use ($soon) {
         'CUS-01' => CustomersPage::class,   // US-020
         'FRL-01' => FreelancersPage::class,   // US-021
         'SUP-01' => SuppliersPage::class,   // US-031
+        'SUP-04' => PurchasesPage::class,   // US-033
         'CAT-01' => ServicesPage::class,   // US-023
         'BKG-02' => fn () => view('bookings.type-picker'),   // US-030
         'BKG-01' => BookingsPage::class,   // US-049
@@ -149,9 +152,14 @@ Route::middleware('auth')->group(function () use ($soon) {
     Route::get('/stock/products/{product}', ProductForm::class)
         ->middleware('role:sa,admin,employee')->whereNumber('product')->name('inv04');
 
-    // SUP-05 · نموذج أمر شراء (US-033), from INV-03 «+ أمر شراء» with ?product=: «قيد البناء» until then.
-    Route::get('/purchases/new', fn () => view('placeholder', ['title' => 'أمر شراء جديد', 'screen' => 'SUP-05']))
-        ->middleware('role:sa,admin,employee')->name('sup05.new');
+    // SUP-05 · نموذج أمر شراء (US-033): new (from SUP-04, INV-03 «+ أمر شراء» ?product=, SUP-03 ?supplier=) and open/edit.
+    Route::get('/purchases/new', PurchaseForm::class)->middleware('role:sa,admin,employee')->name('sup05.new');
+    Route::get('/purchases/{purchase}', PurchaseForm::class)
+        ->middleware('role:sa,admin,employee')->whereNumber('purchase')->name('sup05');
+
+    // WH-05 · استلام شحنة (US-059), from N-25 and N-18: «قيد البناء» until then.
+    Route::get('/warehouse/shipments/{purchase}', fn () => view('placeholder', ['title' => 'استلام شحنة', 'screen' => 'WH-05']))
+        ->middleware('role:sa,admin,warehouse')->whereNumber('purchase')->name('wh05');
 
     // SET-11 «تنزيل» (US-013): the encrypted file of a finished backup, SA only, with an audit line.
     Route::get('/settings/technical/backups/{backup}', function (Backup $backup) {

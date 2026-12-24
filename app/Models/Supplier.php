@@ -72,7 +72,8 @@ class Supplier extends Model
     public function hasMovements(): bool
     {
         return BookingItem::withTrashed()->where('supplier_id', $this->id)->exists()
-            || Payable::withTrashed()->where('supplier_id', $this->id)->exists();
+            || Payable::withTrashed()->where('supplier_id', $this->id)->exists()
+            || Purchase::query()->where('supplier_id', $this->id)->exists();   // US-033
     }
 
     /**

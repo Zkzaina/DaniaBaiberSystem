@@ -284,7 +284,7 @@ it('US-027 the empty list says «لا توجد منتجات بعد.»', function
     prdList()->assertSee('لا توجد منتجات بعد.');
 });
 
-it('US-027 the row menu: «+ أمر شراء» for an active product only (SUP-05 «قيد البناء» until US-033)', function () {
+it('US-027 the row menu: «+ أمر شراء» for an active product only (SUP-05 opens with it, US-033)', function () {
     $on = Product::factory()->create();
     $off = Product::factory()->inactive()->create();
 
@@ -292,7 +292,7 @@ it('US-027 the row menu: «+ أمر شراء» for an active product only (SUP-0
     expect($html)->toContain(e(route('sup05.new', ['product' => $on->id])))
         ->and($html)->not->toContain(e(route('sup05.new', ['product' => $off->id])))
         ->and($html)->not->toContain('data-edit')->and($html)->not->toContain('data-copy');
-    $this->actingAs($this->em)->get(route('sup05.new', ['product' => $on->id]))->assertOk()->assertSee('قيد البناء');
+    $this->actingAs($this->em)->get(route('sup05.new', ['product' => $on->id]))->assertOk()->assertSee('أمر شراء جديد')->assertDontSee('قيد البناء');
 });
 
 it('US-027 «تعطيل» (after C-504) and «تفعيل» both say S-504 and write a line each', function () use ($toast) {

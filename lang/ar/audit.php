@@ -32,6 +32,7 @@ return [
         'add_role' => 'إضافة دور جديد',   // US-021: a role typed in FRL-02
         'payment' => 'إنشاء دفعة',   // US-035: BKG-10 on the booking
         'adjust_qty' => 'تعديل كمية',   // US-026: «الكمية الكلية» changed in INV-02 (A-69)
+        'cancel' => 'إلغاء',   // US-033: «إلغاء الأمر» in SUP-04
     ],
 
     // Who did it, when it was not a staff member's own action (FSD §4.1, SET-10).
