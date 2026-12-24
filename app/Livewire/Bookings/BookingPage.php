@@ -428,7 +428,7 @@ class BookingPage extends Component
         $data += match ($this->tab) {
             'summary' => [
                 'profit' => BookingProfit::of($b),
-                'suggested' => (int) $b->items()->whereNull('parent_line_id')->sum('total_fils'),
+                'suggested' => (int) $b->items()->sum('total_fils'),
                 'photos' => Media::query()->of($b, Booking::PHOTOS)->orderBy('id')->get(),
                 'confirmedAt' => self::confirmedAt($b),
                 // W-105 (A-41): a confirmed booking with no active payment
@@ -440,7 +440,7 @@ class BookingPage extends Component
             ],
             'lines' => self::linesData($b) + [
                 'profit' => BookingProfit::of($b),
-                'suggested' => (int) $b->items()->whereNull('parent_line_id')->sum('total_fils'),
+                'suggested' => (int) $b->items()->sum('total_fils'),
             ],
             'team' => self::teamData($b),
             'payments' => self::paymentsData($b, $data['due']),

@@ -1,0 +1,203 @@
+<?php
+
+namespace App\Support;
+
+use App\Enums\LineType;
+use App\Models\Booking;
+use App\Models\BookingItem;
+use App\Models\Package;
+use App\Models\User;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
+
+/**
+ * The catalogue lines of a booking on BKG-03 step 2 (US-034-a). A line is a row of the form:
+ *   uid     the form's key: a saved line is 'b{booking_items.id}', a new one 'n…'
+ *   id      booking_items.id, or null for a new line
+ *   type    LineType value (service, kosha, or the type of a package's content)
+ *   ref_id  the catalogue row
+ *   name    the name at the time of the booking (a snapshot)
+ *   qty     quantity (a kosha is always 1)
+ *   unit    unit price in fils (a snapshot: a later catalogue change never changes a saved line)
+ *   edited  the price differs from the branch price («سعر معدّل»)
+ *   options kosha choices as text: «الثيمة: زفاف، الألوان: عنابي» (the group name first)
+ *   note    the line note
+ *   parent  the uid of the package line this row belongs to, or null
+ *
+ * A package line is one line at its branch price; its contents sit under it at price 0 («ضمن الباقة»). The suggested
+ * price is the sum of every line (A-36): team amounts and external payments are costs and never part of it.
+ */
+final class BookingLines
+{
+    /** The labels of the line types in the audit and the warnings. */
+    public const TYPE_LABELS = [
+        'package' => 'باقة', 'service' => 'خدمة', 'kosha' => 'كوشة', 'inventory_item' => 'غرض تأجير',
+        'product' => 'منتج', 'external_item' => 'مخزون خارجي', 'other_request' => 'طلب آخر',
+    ];
+
+    public static function uid(): string
+    {
+        return 'n'.Str::lower(Str::random(8));
+    }
+
+    public static function total(array $row): int
+    {
+        return (int) $row['qty'] * (int) $row['unit'];
+    }
+
+    public static function suggested(array $rows): int
+    {
+        return array_sum(array_map(fn (array $r) => self::total($r), $rows));
+    }
+
+    /** The rows of a saved booking, in their order. */
+    public static function rowsOf(Booking $b): array
+    {
+        return $b->items()->orderBy('sort_order')->orderBy('id')->get()->map(fn (BookingItem $i) => [
+            'uid' => 'b'.$i->id,
+            'id' => $i->id,
+            'type' => $i->line_type->value,
+            'ref_id' => $i->ref_id,
+            'name' => $i->name_snapshot,
+            'qty' => (int) $i->qty,
+            'unit' => (int) $i->unit_price_fils,
+            'edited' => (bool) $i->price_edited,
+            'options' => $i->kosha_options,
+            'note' => $i->notes,
+            'parent' => $i->parent_line_id ? 'b'.$i->parent_line_id : null,
+        ])->values()->all();
+    }
+
+    /** «الثيمة: زفاف، الألوان: عنابي»: the chosen options only, in the group order (the group name is kept with each). */
+    public static function optionsText(array $choices): ?string
+    {
+        $parts = [];
+        foreach ($choices as $group => $value) {
+            if ($value !== '') {
+                $parts[] = $group.': '.$value;
+            }
+        }
+
+        return $parts ? implode('، ', $parts) : null;
+    }
+
+    /** The choices of a kosha line, as group name => option, from its saved text. */
+    public static function optionsOf(?string $text): array
+    {
+        $out = [];
+        foreach (array_filter(explode('، ', (string) $text)) as $part) {
+            [$group, $value] = array_pad(explode(': ', $part, 2), 2, '');
+            $out[$group] = $value;
+        }
+
+        return $out;
+    }
+
+    /** The branch price of a catalogue row (0 when it has none yet: BranchPrices shows the gap). */
+    public static function priceAt(string $type, int $refId, int $branchId): int
+    {
+        $class = Package::ITEM_TYPES[$type][1] ?? null;
+        $item = $class ? $class::query()->whereKey($refId)->first() : null;
+
+        return (int) ($item?->priceFor($branchId) ?? 0);
+    }
+
+    /** Changing the branch re-prices every catalogue line at its price and drops «سعر معدّل». Package lines keep their price (A-45). */
+    public static function reprice(array $rows, int $branchId): array
+    {
+        return array_map(function (array $r) use ($branchId) {
+            if ($r['parent'] === null && in_array($r['type'], [LineType::Service->value, LineType::Kosha->value], true)) {
+                $r['unit'] = self::priceAt($r['type'], (int) $r['ref_id'], $branchId);
+                $r['edited'] = false;
+            }
+
+            return $r;
+        }, $rows);
+    }
+
+    /** «النوع: الاسم × الكمية»، … for the audit of a new booking (BR-034). */
+    public static function itemsText(array $rows): string
+    {
+        return implode('، ', array_map(
+            fn (array $r) => (self::TYPE_LABELS[$r['type']] ?? $r['type']).': '.$r['name'].' × '.$r['qty'],
+            $rows,
+        ));
+    }
+
+    /**
+     * Saves the rows of BKG-03 step 2 with the booking. A row with an id is that saved line; a row without one is new;
+     * saved lines that are not in the rows are soft-deleted (with their contents). Package lines are written first, so
+     * their contents get the package's id. Changes to a saved booking are logged (BR-034, BKG-03 audit); the first save
+     * of a new booking passes $creating, because «إنشاء» already lists the lines.
+     *
+     * @param  list<array<string, mixed>>  $rows
+     */
+    public static function syncDraft(Booking $b, array $rows, User $actor, bool $creating = false): void
+    {
+        /** @var Collection<int, BookingItem> $before */
+        $before = $b->items()->get()->keyBy('id');
+        $keep = array_values(array_filter(array_column($rows, 'id')));
+        $audit = [];
+
+        foreach ($before->except($keep) as $gone) {
+            if (! $creating) {
+                $audit[] = Audit::row('حذف بند', $gone->name_snapshot.' × '.$gone->qty, Audit::NONE);
+            }
+            $gone->delete();
+        }
+
+        $ids = [];
+        foreach ($rows as $i => $r) {
+            if ($r['parent'] === null) {
+                $ids[$r['uid']] = self::save($b, $r, null, $i + 1, $before, $audit, $creating);
+            }
+        }
+        foreach ($rows as $i => $r) {
+            if ($r['parent'] !== null) {
+                $ids[$r['uid']] = self::save($b, $r, $ids[$r['parent']] ?? null, $i + 1, $before, $audit, $creating);
+            }
+        }
+
+        if ($audit !== [] && ! $creating) {
+            Audit::log(Audit::UPDATE, $b, $audit, $actor);
+        }
+    }
+
+    /** @param  array<int, mixed>  $audit */
+    private static function save(Booking $b, array $r, ?int $parentId, int $sort, Collection $before, array &$audit, bool $creating): int
+    {
+        $data = [
+            'line_type' => $r['type'],
+            'ref_id' => $r['ref_id'],
+            'name_snapshot' => $r['name'],
+            'qty' => $r['qty'],
+            'unit_price_fils' => $r['unit'],
+            'total_fils' => self::total($r),
+            'price_edited' => (bool) $r['edited'],
+            'kosha_options' => $r['options'] ?: null,
+            'notes' => $r['note'] ?: null,
+            'parent_line_id' => $parentId,
+            'sort_order' => $sort,
+        ];
+
+        $old = $r['id'] ? $before->get($r['id']) : null;
+        if ($old === null) {
+            $line = $b->items()->create($data);
+            if (! $creating) {
+                $audit[] = Audit::row('إضافة بند', null, $r['name'].' × '.$r['qty'].' ('.Money::number($r['unit']).')');
+            }
+
+            return $line->id;
+        }
+
+        if (! $creating && (int) $old->qty !== (int) $r['qty']) {
+            $audit[] = Audit::row('كمية «'.$r['name'].'»', (string) $old->qty, (string) $r['qty']);
+        }
+        if (! $creating && (int) $old->unit_price_fils !== (int) $r['unit']) {
+            $audit[] = Audit::row('سعر «'.$r['name'].'»', Money::number((int) $old->unit_price_fils), Money::number((int) $r['unit']));
+        }
+        $old->fill($data)->save();
+
+        return $old->id;
+    }
+}
