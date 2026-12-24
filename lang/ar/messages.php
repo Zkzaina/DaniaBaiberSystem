@@ -120,6 +120,9 @@ return [
     'S-807' => 'تم استيراد {العدد} صفاً وتخطي {المتخطى}.',
     // Temporary row-error text from the prototype, not in FSD §13 yet (gap log; awaiting approval)
     'IMP-DUP' => 'مكرر',
+    'IMP-PAST' => 'التاريخ قبل اليوم',                       // US-015-b, prototype temporary text
+    'IMP-NOCAT' => 'عنصر غير موجود في الكتالوج: {الاسم}',   // US-015-b, prototype temporary text
+    'IMP-NOUSER' => 'مستخدمة غير موجودة',                    // US-015-b, prototype temporary text
 
     // Recycle bin (US-016)
     'C-808' => 'استعادة «{الاسم}»؟',

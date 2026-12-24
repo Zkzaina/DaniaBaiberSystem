@@ -74,7 +74,7 @@ class ItemsImport extends StockImport
                 'is_rentable' => ($row[4 + count($this->branches())] ?? '') !== 'لا',
                 'is_active' => true,
             ]);
-            $item->recordMovement((int) $qty, InventoryMovement::OPENING, auth()->id());
+            $item->recordMovement((int) $qty, InventoryMovement::OPENING, $this->user?->id);
             $item->savePrices($this->prices($row, 4));
         });
     }

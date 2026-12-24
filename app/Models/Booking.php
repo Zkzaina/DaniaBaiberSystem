@@ -42,7 +42,7 @@ class Booking extends Model
         'number', 'type', 'status', 'branch_id', 'customer_id', 'event_type_id', 'event_date',
         'starts_at', 'ends_at', 'postponed_without_date', 'venue', 'map_url', 'address',
         'delivery_method', 'delivery_address', 'delivery_at', 'return_at', 'final_price_fils', 'notes',
-        'responsible_user_id', 'created_by', 'cancel_reason', 'cancelled_at', 'cancelled_by', 'completed_at',
+        'responsible_user_id', 'created_by', 'is_imported', 'cancel_reason', 'cancelled_at', 'cancelled_by', 'completed_at',
         'review_token', 'contract_terms_snapshot', 'contract_terms_snapshot_at',
     ];
 
@@ -51,6 +51,7 @@ class Booking extends Model
         return [
             'type' => BookingType::class,
             'status' => BookingStatus::class,
+            'is_imported' => 'boolean',
             'event_date' => 'date',
             'starts_at' => 'datetime',
             'ends_at' => 'datetime',
