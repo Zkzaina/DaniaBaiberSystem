@@ -30,6 +30,7 @@ return [
         'logout_all' => 'الخروج من كل الأجهزة',
         'reorder' => 'ترتيب',
         'add_role' => 'إضافة دور جديد',   // US-021: a role typed in FRL-02
+        'payment' => 'إنشاء دفعة',   // US-035: BKG-10 on the booking
         'adjust_qty' => 'تعديل كمية',   // US-026: «الكمية الكلية» changed in INV-02 (A-69)
     ],
 

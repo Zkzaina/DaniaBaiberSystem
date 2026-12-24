@@ -21,7 +21,7 @@ class BookingPayment extends Model
     public const UPDATED_AT = null;
 
     protected $fillable = [
-        'booking_id', 'branch_id', 'kind', 'method', 'amount_fils', 'paid_at', 'received_by', 'transaction_id', 'note',
+        'booking_id', 'branch_id', 'kind', 'method', 'amount_fils', 'paid_at', 'received_by', 'transaction_id', 'reference_no', 'note',
     ];
 
     protected function casts(): array

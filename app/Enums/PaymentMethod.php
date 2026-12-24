@@ -11,4 +11,22 @@ enum PaymentMethod: string
     case CustomerCredit = 'customer_credit';
     case LoyaltyPoints = 'loyalty_points';
     case FromSecurity = 'from_security';
+
+    public function label(): string
+    {
+        return match ($this) {
+            self::Cash => 'نقداً',
+            self::Cliq => 'كليك',
+            self::Bank => 'تحويل بنكي',
+            self::CustomerCredit => 'رصيد العميل',
+            self::LoyaltyPoints => 'نقاط الولاء',
+            self::FromSecurity => 'من التأمين',
+        };
+    }
+
+    /** Whether the money goes into a branch box (BR-094); the others are outside the boxes (FSD §6.8). */
+    public function movesBox(): bool
+    {
+        return in_array($this, [self::Cash, self::Cliq, self::Bank], true);
+    }
 }

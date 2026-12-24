@@ -27,6 +27,7 @@ const FOUNDATION_DEPENDENTS = [
     '2026_12_23_300001_widen_customers_area',   // US-019 (customers.area)
     '2026_12_23_300002_create_customer_credit_ledger_table',   // US-020 (customers, bookings, booking_payments)
     '2026_12_26_100001_add_list_columns_to_bookings',   // US-049 (generated columns over final_price_fils and delivery_at)
+    '2026_12_27_100001_add_payment_recording_tables',   // US-035 (booking_payments.reference_no)
 ];
 
 const FOUNDATION_TABLES = [
