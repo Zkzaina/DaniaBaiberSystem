@@ -15,7 +15,7 @@
             <button type="button" class="btn sm g" wire:click="clear" data-change>تغيير</button>
         </div>
         @unless ($this->chosen->phone)
-            <div class="hint cpick-warn">بدون رقم هاتف لن تصل العميل رسائل ولا رابط تقييم.</div>
+            <div class="hint cpick-warn" data-w109>{{ msg('W-109') }}</div>
         @endunless
     @else
         <div class="sbox">

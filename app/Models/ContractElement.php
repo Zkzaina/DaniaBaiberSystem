@@ -12,8 +12,8 @@ class ContractElement extends Model
 
     public const LIST = 'عناصر الحفل';
 
-    /** Records that point at an item (later: booking_contract_elements, added by the story that builds them). */
-    public const USED_IN = [];
+    /** Records that point at an item: «حذف» refuses a used element with E-807 (US-030). */
+    public const USED_IN = [['booking_contract_elements', 'element_id']];
 
     protected $fillable = ['name', 'sort', 'is_active'];
 

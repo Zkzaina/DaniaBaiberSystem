@@ -5,7 +5,10 @@ namespace App\Models;
 use App\Casts\Fils;
 use App\Enums\BookingStatus;
 use App\Enums\BookingType;
+use App\Models\Concerns\Audited;
+use App\Models\Concerns\AuditsExtraRows;
 use App\Models\Concerns\Versioned;
+use App\Support\Audit;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -16,11 +19,18 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 /**
  * A booking of any type (FSD §10 bookings). Started by US-005 with the follow-up and commission owner;
  * the shared columns and relations come from FOUNDATION. Rules, validation and status changes belong to
- * each booking story. event_type_id has no relation yet: event_types comes with US-009.
+ * each booking story. Audited since US-030: «إنشاء» lists every value, «تعديل» one row per changed field (BKG-03).
  */
 class Booking extends Model
 {
+    use Audited, AuditsExtraRows {
+        Audited::auditChangedRows as auditFieldRows;
+        AuditsExtraRows::auditChangedRows insteadof Audited;
+    }
     use HasFactory, SoftDeletes, Versioned;
+
+    /** BKG-03 field 11 «صور مرفقة» (CMP-06, up to 10). */
+    public const PHOTOS = 'attachments';
 
     /** «مفتوحة»: the statuses whose follow-up is handed over when the follower is disabled (BR-005). */
     public const OPEN = ['draft', 'confirmed', 'postponed', 'delivered', 'returned'];
@@ -29,8 +39,8 @@ class Booking extends Model
     protected $hidden = ['venue_search'];
 
     protected $fillable = [
-        'number', 'type', 'status', 'branch_id', 'customer_id', 'event_type_id',
-        'starts_at', 'ends_at', 'postponed_without_date', 'venue', 'map_url',
+        'number', 'type', 'status', 'branch_id', 'customer_id', 'event_type_id', 'event_date',
+        'starts_at', 'ends_at', 'postponed_without_date', 'venue', 'map_url', 'address',
         'delivery_method', 'delivery_address', 'delivery_at', 'return_at', 'final_price_fils', 'notes',
         'responsible_user_id', 'created_by', 'cancel_reason', 'cancelled_at', 'cancelled_by', 'completed_at',
         'review_token', 'contract_terms_snapshot', 'contract_terms_snapshot_at',
@@ -41,6 +51,7 @@ class Booking extends Model
         return [
             'type' => BookingType::class,
             'status' => BookingStatus::class,
+            'event_date' => 'date',
             'starts_at' => 'datetime',
             'ends_at' => 'datetime',
             'postponed_without_date' => 'boolean',
@@ -51,6 +62,37 @@ class Booking extends Model
             'completed_at' => 'datetime',
             'contract_terms_snapshot_at' => 'datetime',
         ];
+    }
+
+    protected function auditFields(): array
+    {
+        return [
+            'status' => 'الحالة', 'branch_id' => 'الفرع', 'event_type_id' => 'نوع المناسبة', 'customer_id' => 'العميل',
+            'event_date' => 'التاريخ', 'starts_at' => 'وقت البداية', 'ends_at' => 'وقت النهاية', 'venue' => 'المكان',
+            'map_url' => 'رابط الخريطة', 'address' => 'العنوان التفصيلي', 'notes' => 'ملاحظات',
+            'final_price_fils' => 'السعر النهائي',
+        ];
+    }
+
+    public function auditTitle(): string
+    {
+        return (string) $this->number;
+    }
+
+    /** «إنشاء حجز» with every value filled (BKG-03 audit), then the rows the form added (elements, photos). */
+    public function auditCreateRows(): array
+    {
+        $rows = [Audit::row(Audit::NONE, null, $this->auditTitle())];
+        foreach ($this->auditFields() as $key => $label) {
+            $value = $this->auditValue($key, $this->getAttribute($key));
+            if ($value !== Audit::NONE && ! ($key === 'final_price_fils' && (int) $this->getRawOriginal($key) === 0)) {
+                $rows[] = Audit::row($label, null, $value);
+            }
+        }
+        $rows = [...$rows, ...$this->extraAuditRows];
+        $this->extraAuditRows = [];
+
+        return $rows;
     }
 
     public function scopeOpen(Builder $q): void
@@ -107,6 +149,12 @@ class Booking extends Model
     public function payables(): HasMany
     {
         return $this->hasMany(Payable::class);
+    }
+
+    /** «عناصر الحفل» (BR-044), in the order they were added. */
+    public function contractElements(): HasMany
+    {
+        return $this->hasMany(BookingContractElement::class)->orderBy('sort')->orderBy('id');
     }
 
     public function assignments(): HasMany

@@ -185,3 +185,10 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - SET-08 offers only the kinds in App\Support\Imports\Imports::KINDS (customers and freelancers; items and products after US-026 and US-027, Zeina's decision; upcoming bookings with US-015-b). A kind extends ImportKind: columns(), help(), check(row, seen) and commit(row). Freelancer roles are matched by folded name; a new name is added to SET-04 (as FRL-02 does), a disabled one is not given.
 - The check and the import are queued jobs (CheckImport, RunImport) writing progress to import_jobs; run `php artisan queue:work` beside `artisan serve` (docs/SETUP.md step 10). Tests use the sync queue.
 - php.ini needs upload_max_filesize 12M and post_max_size 16M on every machine (docs/SETUP.md step 3).
+
+## Event booking form (US-030, 25-12-2026)
+- Booking numbers come only from App\Support\BookingNumbers::next() (counter row locked FOR UPDATE, creation year in Amman), called inside the save transaction. Factories keep fake numbers.
+- BKG-03 is App\Livewire\Bookings\EventBookingForm, at /bookings/new/event (create) and /bookings/{id}/edit (draft edit). US-034-a…d (lines, price), US-037-a (team), US-036 (deposit, «حفظ وتأكيد») and US-038 (security) add their parts to this form and its steps; do not build a second form. Editing confirmed and postponed bookings is US-087.
+- bookings.event_date holds the date (a draft may have no time); starts_at/ends_at are full date-times, ends_at on the next day after midnight (A-22).
+- Booking is Audited: «إنشاء» lists every value (Audited::auditCreateRows()), «تعديل» one row per field; rows for data kept elsewhere go through withAuditRows().
+- «عناصر الحفل» are booking_contract_elements (element_id, value). BKG-02 passes ?date= and ?customer= to the forms; BKG-04…06 stay «قيد البناء» until US-045…047.
