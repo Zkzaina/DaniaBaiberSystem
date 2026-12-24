@@ -7,6 +7,7 @@ use App\Models\AuditLog;
 use App\Models\Backup;
 use App\Models\Booking;
 use App\Models\Branch;
+use App\Models\MessageTemplate;
 use App\Models\Setting;
 use App\Models\TechnicalSetting;
 use App\Models\User;
@@ -37,6 +38,7 @@ final class AuditTrail
             Setting::class => ['الإعدادات العامة', null, fn () => $screen('SET-07')],   // US-010: the line names the field
             TechnicalSetting::class => ['الإعدادات التقنية', null, fn () => $screen('SET-11')],   // US-013
             Backup::class => ['نسخة احتياطية', null, fn () => $screen('SET-11').'?tab=backup'],   // US-013
+            MessageTemplate::class => ['قالب رسالة', 'name', fn () => $screen('SET-05')],   // US-012
         ];
         foreach (ReferenceListsPage::TABS as $tab => [$class, $title]) {
             $types[$class] = [$title, 'name', fn () => $screen('SET-04').'?tab='.$tab];

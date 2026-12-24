@@ -5,6 +5,7 @@ namespace App\Messaging;
 use App\Contracts\WhatsApp;
 use App\Models\Message;
 use App\Models\User;
+use App\Support\MessageTemplates;
 
 /**
  * Sends an FSD §8 WhatsApp notification and keeps it in the message log (FSD §10 messages).
@@ -16,11 +17,15 @@ class Messenger
 
     public function __construct(private WhatsApp $whatsapp) {}
 
-    /** The text of a notification with its values filled in. */
+    /** The text of a notification with its values filled in (the in-app text; WhatsApp uses the approved template). */
     public static function text(string $code, array $vars): string
     {
-        $text = trans('notifications.'.$code, [], 'ar');
+        return self::fill(trans('notifications.'.$code, [], 'ar'), $vars);
+    }
 
+    /** Puts the values into a text. */
+    public static function fill(string $text, array $vars): string
+    {
         foreach ($vars as $name => $value) {
             $text = str_replace('{'.$name.'}', (string) $value, $text);
         }
@@ -31,10 +36,11 @@ class Messenger
 
     /**
      * @param  list<string>  $secret  names of $vars that must never be stored
+     * @return Message|null null when the template is switched off or rejected: nothing sent, nothing logged (SET-05)
      *
      * @throws NoWhatsAppNumber when the user has no number (E-722)
      */
-    public function toUser(User $user, string $code, array $vars, array $secret = []): Message
+    public function toUser(User $user, string $code, array $vars, array $secret = []): ?Message
     {
         if (! $user->phone) {
             throw new NoWhatsAppNumber;
@@ -45,7 +51,12 @@ class Messenger
             $masked[$name] = self::MASK;
         }
 
-        $sent = $this->whatsapp->send($user->phone, self::text($code, $vars), $maskedText = self::text($code, $masked));
+        $template = MessageTemplates::approved($code);   // the approved text, even while a newer one waits (US-012)
+        if ($template === null) {
+            return null;
+        }
+
+        $sent = $this->whatsapp->send($user->phone, self::fill($template, $vars), $maskedText = self::fill($template, $masked));
 
         return Message::create([
             'template_code' => $code,
