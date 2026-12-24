@@ -6,7 +6,9 @@ use App\Enums\LineType;
 use App\Models\Booking;
 use App\Models\BookingItem;
 use App\Models\Package;
+use App\Models\Product;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
@@ -22,6 +24,7 @@ use Illuminate\Support\Str;
  *   edited  the price differs from the branch price («سعر معدّل»)
  *   options kosha choices as text: «الثيمة: زفاف، الألوان: عنابي» (the group name first)
  *   note    the line note
+ *   due     the delivery date of a made-to-order product (Y-m-d), or null (US-034-b)
  *   parent  the uid of the package line this row belongs to, or null
  *
  * A package line is one line at its branch price; its contents sit under it at price 0 («ضمن الباقة»). The suggested
@@ -64,6 +67,7 @@ final class BookingLines
             'edited' => (bool) $i->price_edited,
             'options' => $i->kosha_options,
             'note' => $i->notes,
+            'due' => $i->delivery_due_at?->toDateString(),
             'parent' => $i->parent_line_id ? 'b'.$i->parent_line_id : null,
         ])->values()->all();
     }
@@ -106,13 +110,46 @@ final class BookingLines
     public static function reprice(array $rows, int $branchId): array
     {
         return array_map(function (array $r) use ($branchId) {
-            if ($r['parent'] === null && in_array($r['type'], [LineType::Service->value, LineType::Kosha->value], true)) {
+            if ($r['parent'] === null && in_array($r['type'], [LineType::Service->value, LineType::Kosha->value, LineType::InventoryItem->value, LineType::Product->value], true)) {
                 $r['unit'] = self::priceAt($r['type'], (int) $r['ref_id'], $branchId);
                 $r['edited'] = false;
             }
 
             return $r;
         }, $rows);
+    }
+
+    /**
+     * The quantity of stock items and ready products that the other lines of this form already hold, as «النوع:رقم» =>
+     * qty. The row with $exceptUid (the line being edited) is left out.
+     *
+     * @return array<string, int>
+     */
+    public static function heldElsewhere(array $rows, ?string $exceptUid = null): array
+    {
+        $held = [];
+        foreach ($rows as $r) {
+            if ($r['uid'] === $exceptUid || ! in_array($r['type'], [LineType::InventoryItem->value, LineType::Product->value], true)) {
+                continue;
+            }
+            $key = $r['type'].':'.$r['ref_id'];
+            $held[$key] = ($held[$key] ?? 0) + (int) $r['qty'];
+        }
+
+        return $held;
+    }
+
+    /**
+     * The default delivery date of a made-to-order product (A-72): today plus its lead days when set, else the booking's
+     * date (Y-m-d); null when neither is known, and then the window asks for it (E-001).
+     */
+    public static function defaultDue(Product $product, ?string $eventDate): ?string
+    {
+        if ($product->lead_days !== null) {
+            return CarbonImmutable::now(AmmanTime::ZONE)->startOfDay()->addDays((int) $product->lead_days)->toDateString();
+        }
+
+        return $eventDate;
     }
 
     /** «النوع: الاسم × الكمية»، … for the audit of a new booking (BR-034). */
@@ -176,6 +213,7 @@ final class BookingLines
             'price_edited' => (bool) $r['edited'],
             'kosha_options' => $r['options'] ?: null,
             'notes' => $r['note'] ?: null,
+            'delivery_due_at' => ($r['due'] ?? null) ? $r['due'].' 00:00:00' : null,
             'parent_line_id' => $parentId,
             'sort_order' => $sort,
         ];
@@ -192,6 +230,14 @@ final class BookingLines
 
         if (! $creating && (int) $old->qty !== (int) $r['qty']) {
             $audit[] = Audit::row('كمية «'.$r['name'].'»', (string) $old->qty, (string) $r['qty']);
+        }
+        $oldDue = $old->delivery_due_at?->toDateString();
+        if (! $creating && $oldDue !== ($r['due'] ?? null)) {
+            $audit[] = Audit::row(
+                'موعد التسليم «'.$r['name'].'»',
+                $oldDue ? CarbonImmutable::parse($oldDue)->format('d/m/Y') : null,
+                ($r['due'] ?? null) ? CarbonImmutable::parse($r['due'])->format('d/m/Y') : null,
+            );
         }
         if (! $creating && (int) $old->unit_price_fils !== (int) $r['unit']) {
             $audit[] = Audit::row('سعر «'.$r['name'].'»', Money::number((int) $old->unit_price_fils), Money::number((int) $r['unit']));
