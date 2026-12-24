@@ -21,6 +21,7 @@ use App\Livewire\Catalogue\ServiceForm;
 use App\Livewire\Catalogue\ServicesPage;
 use App\Livewire\Customers\CustomerPage;
 use App\Livewire\Customers\CustomersPage;
+use App\Livewire\Documents\ReceiptPage;
 use App\Livewire\Finance\RevenuePage;
 use App\Livewire\Freelancers\FreelancersPage;
 use App\Livewire\Notifications\NotificationsPage;
@@ -143,7 +144,7 @@ Route::middleware('auth')->group(function () use ($soon) {
         // BKG-10 · تسجيل دفعة (US-035): since US-048b a window over BKG-07; this route opens the page with the window open
         // (BKG-01 and the other screens that record a payment). DOC-02 «إيصال» is US-053.
         Route::get('/bookings/{booking}/payment', BookingPage::class)->whereNumber('booking')->defaults('pay', true)->name('bkg10');
-        Route::get('/payments/{payment}/receipt', fn (int $payment) => view('placeholder', ['title' => 'إيصال قبض', 'screen' => 'DOC-02']))->whereNumber('payment')->name('doc02');
+        Route::get('/payments/{payment}/receipt', ReceiptPage::class)->whereNumber('payment')->name('doc02');
         Route::get('/reports/period', $soon('تقرير لفترة', 'RPT-03'))->name('rpt03');   // US-078
     });
     // CUS-03 · ملف العميل (US-020), from CUS-01 and from a customer result of the general search (US-007).
