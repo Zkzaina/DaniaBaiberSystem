@@ -170,7 +170,8 @@ These settle the open decisions referenced in the developer prompts ("follow the
 - Featured items come from App\Support\WebsiteCatalogue::$sources, empty until the catalogue exists (Zeina's decision: build US-018 before US-023). US-023 (services), US-024 (koshas), US-025 (packages) and US-027 (products) each add kind => [label, model]; the model needs 
 ame (and 
 ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
-- US-018 is two PRs: first texts, featured items, contact and search engines; then the photos (hero up to 5, about photo, gallery up to 60 with the «المعرض» tab) on the public disk.
+- Website photos (US-018 part 2) are media rows owned by a website_content row (hero on «home», photo on «about», gallery on «gallery»), stored on the «website» disk and served to everyone by route('website.photo'); no storage:link. Media::diskFor() picks the disk, so internal photos (bookings, warehouse) never land there (§7.2). Gallery category and caption live in gallery_images (ERD). Public pages read WebsiteContent::photos() and ::gallery().
+- WithPhotos allows 10 photos per field unless the screen overrides photoLimit(); <x-photos :taken="n"> counts photos shown outside the field (the gallery list).
 
 ## Catalogue (US-023, 24-12-2026)
 - Branch prices live in price_entries (priceable_type, priceable_id, branch_id, price_fils) through App\Models\Concerns\HasBranchPrices: savePrices() writes only the branches given (a disabled branch keeps its price) and returns one audit row «السعر في {الفرع}» per change. A form passes those rows to the record's one «تعديل» line with withAuditRows() (AuditsExtraRows), which also bumps the version.
@@ -178,3 +179,4 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - Website settings (FSD 6.7) are the columns show_on_website, price_display (price, from, hide; default from) and display_price_fils, read through HasWebsiteSettings (scopeOnWebsite: switch on and active). With the switch on, the English name (E-001) and one photo (E-506) are required; «السعر المعروض» starts at the lowest branch price.
 - The list pages share App\Livewire\Catalogue\Concerns\WithCatalogueList (thumbnail, price columns, status filter «نشط» by default, «تعطيل» C-504, «حذف» E-651) and the row menu partial livewire/catalogue/partials/row-menu. Each model has isUsed() for E-651: US-025 adds package_items to Service::isUsed().
 - «نسخ» opens the form at /…/new?copy={id}; the photos become new files (Photos::copy) when the copy is saved.
+- WebsiteCatalogue::$sources holds 'service' since US-023; tests/Support/FakeCatalogueItem puts the real sources back after each test.

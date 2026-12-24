@@ -3,6 +3,8 @@
 namespace App\Support;
 
 use App\Models\Branch;
+use App\Models\GalleryImage;
+use App\Models\Media;
 use App\Models\WebsiteContent as Row;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -14,11 +16,21 @@ use Illuminate\Support\Str;
  * - text(): one text in a language: an empty English field gives the Arabic text (A-94);
  * - featured(): the chosen items still visible on the website (BR-170, AC-1), at most 8;
  * - whatsappBranch(): the branch of the public WhatsApp button (an active one);
+ * - photos(): the hero photos (up to 5) or the «من نحن» photo, as public addresses; gallery(): the «المعرض» photos
+ *   (up to 60) with their category and caption, in the chosen order;
  * - preview tokens: «معاينة الموقع» keeps the unsaved content for a short time under a token.
  */
 final class WebsiteContent
 {
-    public const SECTIONS = ['home', 'about', 'contact', 'seo'];
+    public const SECTIONS = ['home', 'about', 'gallery', 'contact', 'seo'];
+
+    /** The photos of a tab: the media collection (also the form's photo field) and the most it may hold. */
+    public const PHOTOS = ['home' => ['hero', 5], 'about' => ['photo', 1], 'gallery' => ['gallery', 60]];
+
+    /** Gallery categories (prototype), Arabic and English for the public filter. */
+    public const GALLERY_CATEGORIES = ['weddings' => ['أعراس', 'Weddings'], 'henna' => ['حنة', 'Henna'], 'kosha' => ['كوشات', 'Kosha'], 'other' => ['أخرى', 'Other']];
+
+    public const CAPTION_MAX = 100;
 
     public const FEATURED_MAX = 8;
 
@@ -55,6 +67,32 @@ final class WebsiteContent
 
         return Branch::query()->where('is_active', true)->whereKey($id)->first()
             ?? Branch::query()->where('is_active', true)->orderBy('sort')->orderBy('id')->first();
+    }
+
+    /** @return list<string> the public addresses of a tab's photos (hero or «من نحن»), in order */
+    public static function photos(string $section, ?array $preview = null): array
+    {
+        if (isset($preview[$section]['photos'])) {
+            return $preview[$section]['photos'];
+        }
+
+        return Media::of(self::row($section), self::PHOTOS[$section][0])->get()->map->url()->all();
+    }
+
+    /** @return Collection<int, array{url: ?string, cat: string, cap: array{ar: string, en: string}}> */
+    public static function gallery(?array $preview = null): Collection
+    {
+        if (isset($preview['gallery'])) {
+            return collect($preview['gallery']['items'] ?? []);
+        }
+        $media = Media::of(self::row('gallery'), 'gallery')->get();
+        $items = GalleryImage::query()->whereIn('media_id', $media->modelKeys())->get()->keyBy('media_id');
+
+        return $media->map(fn (Media $m) => [
+            'url' => $m->url(),
+            'cat' => $items[$m->id]->category ?? 'other',
+            'cap' => ['ar' => $items[$m->id]->caption_ar ?? '', 'en' => $items[$m->id]->caption_en ?? ''],
+        ])->values();
     }
 
     public static function storePreview(array $sections): string
