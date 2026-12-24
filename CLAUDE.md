@@ -201,3 +201,9 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - The balance (SUP-01 «المتبقي المستحق له», «له متبقٍ», the export totals, SUP-03) reads `Supplier::withBalance()` / `balance()`: non-cancelled payables of type external stock and purchase, minus paid_fils.
 - SUP-02 is App\Livewire\Suppliers\SupplierForm, opened with the browser event «open-supplier-form» {id?, short?, picker?}; the short mode (name and phone) answers «supplier-saved» {id, picker} with the new supplier.
 - A screen can add a totals row to its export by overriding WithList::listExportRows().
+
+## Products (US-027, 24-12-2026)
+- Product::kind is App\Enums\ProductKind (ready, made_to_order). One quantity per product whatever the branch; the location is for display, the filter and WH-06. «حسب الطلب» keeps the old quantity, unused.
+- The average cost has one formula: App\Support\AverageCost::after() (integer fils, rounded half up), called through Product::receive(qty, unitCostFils, userId, reference), which also writes the «receipt» movement and last_purchase_cost_fils. US-059 (WH-05) receives through it; nothing else changes avg_cost_fils. The opening cost is typed at creation only and starts the average (A-71).
+- INV-03 «+ أمر شراء» opens route('sup05.new', ['product' => id]), «قيد البناء» until US-033. The shared row menu shows it when given $purchase.
+- Product::isUsed() checks booking lines; US-033 adds purchase lines and US-025 package lines there.

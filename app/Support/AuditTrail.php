@@ -8,12 +8,13 @@ use App\Models\Backup;
 use App\Models\Booking;
 use App\Models\Branch;
 use App\Models\Freelancer;
-use App\Models\Supplier;
 use App\Models\ImportJob;
 use App\Models\InventoryItem;
 use App\Models\MessageTemplate;
+use App\Models\Product;
 use App\Models\Service;
 use App\Models\Setting;
+use App\Models\Supplier;
 use App\Models\TechnicalSetting;
 use App\Models\User;
 use App\Models\WebsiteContent;
@@ -51,6 +52,7 @@ final class AuditTrail
             Supplier::class => ['مورد', 'name', fn () => $screen('SUP-01')],   // US-031; SUP-03 comes with US-032
             Service::class => ['خدمة', 'name', fn ($id) => route('cat02', $id)],   // US-023
             InventoryItem::class => ['غرض', 'name', fn ($id) => route('inv02', $id)],   // US-026
+            Product::class => ['منتج', 'name', fn ($id) => route('inv04', $id)],   // US-027
         ];
         foreach (ReferenceListsPage::TABS as $tab => [$class, $title]) {
             $types[$class] = [$title, 'name', fn () => $screen('SET-04').'?tab='.$tab];
