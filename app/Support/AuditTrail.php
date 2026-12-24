@@ -4,9 +4,11 @@ namespace App\Support;
 
 use App\Livewire\Settings\ReferenceListsPage;
 use App\Models\AuditLog;
+use App\Models\Backup;
 use App\Models\Booking;
 use App\Models\Branch;
 use App\Models\Setting;
+use App\Models\TechnicalSetting;
 use App\Models\User;
 use Closure;
 use Illuminate\Support\Facades\DB;
@@ -33,6 +35,8 @@ final class AuditTrail
             User::class => ['مستخدم', 'name', fn () => $screen('SET-01')],
             Branch::class => ['فرع', 'name', fn () => $screen('SET-03')],
             Setting::class => ['الإعدادات العامة', null, fn () => $screen('SET-07')],   // US-010: the line names the field
+            TechnicalSetting::class => ['الإعدادات التقنية', null, fn () => $screen('SET-11')],   // US-013
+            Backup::class => ['نسخة احتياطية', null, fn () => $screen('SET-11').'?tab=backup'],   // US-013
         ];
         foreach (ReferenceListsPage::TABS as $tab => [$class, $title]) {
             $types[$class] = [$title, 'name', fn () => $screen('SET-04').'?tab='.$tab];

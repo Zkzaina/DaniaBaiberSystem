@@ -39,6 +39,14 @@ return [
         ],
 
         // Photos of the internal system (FSD §7.2, CMP-06): private, opened only through route('media.show').
+        // Encrypted database backups (SET-11, US-013): private, never under public/.
+        'backups' => [
+            'driver' => 'local',
+            'root' => storage_path('app/private/backups'),
+            'visibility' => 'private',
+            'throw' => true,
+        ],
+
         'media' => [
             'driver' => 'local',
             'root' => storage_path('app/private/media'),

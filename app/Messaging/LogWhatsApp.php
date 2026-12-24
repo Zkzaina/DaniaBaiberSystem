@@ -14,4 +14,12 @@ class LogWhatsApp implements WhatsApp
 
         return null;
     }
+
+    /** No provider yet: the connection always works and no template status comes back (US-090 replaces it). */
+    public function testConnection(string $provider, string $accountId, string $apiKey, string $sender): array
+    {
+        Log::info('WhatsApp connection test (log driver)', ['provider' => $provider, 'sender' => $sender]);
+
+        return [];
+    }
 }
