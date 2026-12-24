@@ -11,6 +11,7 @@ use App\Rules\Amount;
 use App\Rules\TimeField;
 use App\Support\AmmanTime;
 use App\Support\Audit;
+use App\Support\Digits;
 use App\Support\Money;
 use App\Support\Photos;
 use App\Support\Settings;
@@ -22,9 +23,9 @@ use Livewire\Component;
 use Throwable;
 
 /**
- * SET-07 · الإعدادات العامة (US-010): fields 1 to 9; the «نقاط الولاء» section (10 to 12) comes with US-011.
+ * SET-07 · الإعدادات العامة: fields 1 to 9 (US-010) and the «نقاط الولاء» section, fields 10 to 12 (US-011).
  * SA and AD only (also on Livewire's own requests). «حفظ» and «إلغاء» are enabled when something changed; a change of
- * the commission or henna values asks C-806 first and is kept with the time it takes effect (Settings::valueAt).
+ * the commission, henna or points values asks C-806 first and is kept with the time it takes effect (Settings::valueAt).
  * Each changed field writes its own audit line with the old and new value (§7.5).
  */
 class GeneralSettingsPage extends Component
@@ -46,6 +47,9 @@ class GeneralSettingsPage extends Component
         'event_reminder_time' => 'وقت تذكير يوم المناسبة',
         'alert_hours' => 'مهلة تنبيهات الحجوزات القريبة بالساعات',
         'auto_review_link' => 'إرسال رابط التقييم تلقائياً',
+        'points_earn_amount' => 'مبلغ نقطة الولاء',
+        'points_min_redeem' => 'أقل استبدال بالنقاط',
+        'points_per_jod' => 'عدد النقاط مقابل الدينار',
     ];
 
     public string $business_name = '';
@@ -63,6 +67,12 @@ class GeneralSettingsPage extends Component
     public string $alert_hours = '';
 
     public bool $auto_review_link = true;
+
+    public string $points_earn_amount = '';
+
+    public string $points_min_redeem = '';
+
+    public string $points_per_jod = '';
 
     /** key => version when the page opened (E-905). */
     #[Locked]
@@ -96,6 +106,9 @@ class GeneralSettingsPage extends Component
             'event_reminder_time' => AmmanTime::time((string) $s['event_reminder_time']),
             'alert_hours' => (string) $s['alert_hours'],
             'auto_review_link' => $s['auto_review_link'] === '1',
+            'points_earn_amount' => Money::forInput((int) $s['points_earn_amount']),
+            'points_min_redeem' => (string) $s['points_min_redeem'],
+            'points_per_jod' => (string) $s['points_per_jod'],
         ];
     }
 
@@ -123,6 +136,9 @@ class GeneralSettingsPage extends Component
             'event_reminder_time' => AmmanTime::parseTime($this->event_reminder_time),
             'alert_hours' => preg_match('/^\d{1,3}$/', trim($this->alert_hours)) ? (string) (int) trim($this->alert_hours) : null,
             'auto_review_link' => $this->auto_review_link ? '1' : '0',
+            'points_earn_amount' => ($v = Money::parse($this->points_earn_amount)) === null ? null : (string) $v,
+            'points_min_redeem' => self::wholeNumber($this->points_min_redeem),
+            'points_per_jod' => self::wholeNumber($this->points_per_jod),
         ];
     }
 
@@ -181,7 +197,7 @@ class GeneralSettingsPage extends Component
 
     /* ---------- actions ---------- */
 
-    /** #1 «حفظ». C-806 first when field 3, 4 or 5 changed ($confirmed after «حفظ» in it). */
+    /** #1 «حفظ». C-806 first when field 3, 4, 5, 10, 11 or 12 changed ($confirmed after «حفظ» in it). */
     public function save(bool $confirmed = false): void
     {
         $this->validateForm([
@@ -196,6 +212,9 @@ class GeneralSettingsPage extends Component
                     $fail(msg('E-008'));
                 }
             }],
+            'points_earn_amount' => ['required', Amount::positive()],
+            'points_min_redeem' => ['required', $this->wholeRule()],
+            'points_per_jod' => ['required', $this->wholeRule()],
         ], [
             '*.required' => msg('E-001'),
             'business_name.max' => msg('E-009', ['الحد' => 100]),
@@ -296,7 +315,26 @@ class GeneralSettingsPage extends Component
             'henna_threshold' => money((int) $value),
             'morning_summary_time', 'event_reminder_time' => AmmanTime::time($value),
             'auto_review_link' => $value === '1' ? 'نعم' : 'لا',
+            'points_earn_amount' => money((int) $value),
+            'points_min_redeem', 'points_per_jod' => $value.' نقطة',
             default => $value,
+        };
+    }
+
+    /** A whole number of points, 1 or more (fields 11 and 12), as text; null otherwise (E-008). */
+    private static function wholeNumber(string $input): ?string
+    {
+        $s = trim(Digits::latin($input));
+
+        return preg_match('/^\d{1,6}$/', $s) && (int) $s >= 1 ? (string) (int) $s : null;
+    }
+
+    private function wholeRule(): \Closure
+    {
+        return function ($attribute, $value, $fail) {
+            if (self::wholeNumber((string) $value) === null) {
+                $fail(msg('E-008'));
+            }
         };
     }
 

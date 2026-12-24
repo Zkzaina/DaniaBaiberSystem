@@ -380,3 +380,5 @@ h1,h2,h3,p{margin:0}
 @media(min-width:1024px){.fbar{bottom:12px}}
 .fbar .btns{display:flex;gap:8px;flex-wrap:wrap}
 .fsec h3{margin-bottom:10px}
+/* US-011: a unit after a field that stays on one line («نقطة = 1 د.أ») */
+.nowrap{white-space:nowrap}
