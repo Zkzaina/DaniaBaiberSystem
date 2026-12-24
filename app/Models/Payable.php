@@ -44,6 +44,12 @@ class Payable extends Model
         return $this->belongsTo(Booking::class);
     }
 
+    /** The freelancer (type freelancer · US-021). */
+    public function freelancer(): BelongsTo
+    {
+        return $this->belongsTo(Freelancer::class)->withTrashed();
+    }
+
     /** The internal user it is owed to (type user_assignment). */
     public function user(): BelongsTo
     {

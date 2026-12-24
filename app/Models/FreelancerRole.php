@@ -12,8 +12,8 @@ class FreelancerRole extends Model
 
     public const LIST = 'أدوار الفري لانسرز';
 
-    /** Records that point at an item (team roles now; freelancer_role_fees are added by US-021). */
-    public const USED_IN = [['booking_assignments', 'role_id']];
+    /** Records that point at an item: team roles, and the roles of each freelancer (US-021). */
+    public const USED_IN = [['booking_assignments', 'role_id'], ['freelancer_role_fees', 'role_id']];
 
     protected $fillable = ['name', 'sort', 'is_active'];
 
