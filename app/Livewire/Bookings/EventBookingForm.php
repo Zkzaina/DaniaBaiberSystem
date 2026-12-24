@@ -4,6 +4,7 @@ namespace App\Livewire\Bookings;
 
 use App\Enums\BookingStatus;
 use App\Enums\BookingType;
+use App\Enums\LineType;
 use App\Enums\PaymentMethod;
 use App\Enums\PersonType;
 use App\Enums\Role;
@@ -20,12 +21,15 @@ use App\Models\Customer;
 use App\Models\EventType;
 use App\Models\Freelancer;
 use App\Models\Media;
+use App\Models\Package;
 use App\Models\User;
 use App\Rules\Amount;
 use App\Rules\DateField;
 use App\Rules\TimeField;
 use App\Support\AmmanTime;
 use App\Support\Audit;
+use App\Support\BookingConflicts;
+use App\Support\BookingLines;
 use App\Support\BookingNumbers;
 use App\Support\BookingTeam;
 use App\Support\Money;
@@ -100,6 +104,15 @@ class EventBookingForm extends Component
 
     /** The BKG-09 window over the form: the row index being edited (null for a new one) and its values. */
     public ?array $teamWindow = null;
+
+    /** Step 2 (US-034-a): the lines in their order; a package line is followed by its contents («ضمن الباقة»). */
+    public array $lines = [];
+
+    /** BKG-08 open over the form: ['kind' => service|kosha, 'index' => int|null, 'prefill' => row] or null. */
+    public ?array $lineWindow = null;
+
+    /** «السعر النهائي» was typed by hand: then it no longer follows the suggested price (BR-034). */
+    public bool $finalEdited = false;
 
     /** Field 15 «السعر النهائي» (US-036; follows the suggested price once US-034-a adds the lines). */
     public string $final_price = '';
@@ -179,6 +192,8 @@ class EventBookingForm extends Component
         $this->final_price = (int) $b->final_price_fils > 0 ? Money::forInput((int) $b->final_price_fils) : '';
         $this->cash_branch_id = $this->branch_id;
         $this->team = BookingTeam::rowsOf($b);
+        $this->lines = BookingLines::rowsOf($b);
+        $this->finalEdited = (bool) $b->final_price_edited;
         $this->loadPhotos('photos', $b, Booking::PHOTOS);
     }
 
@@ -304,6 +319,214 @@ class EventBookingForm extends Component
             'عدد البنود' => (string) ($b ? $b->items()->count() : 0),
             'عدد المعيّنين' => (string) ($b ? $b->assignments()->count() : 0),
         ];
+    }
+
+    /* ---------- BKG-03 step 2: the lines, the suggested and the final price (US-034-a) ---------- */
+
+    /** Field 14 «السعر المقترح»: every line at its price (BR-034; team amounts and external payments are costs, A-36). */
+    public function suggested(): int
+    {
+        return BookingLines::suggested($this->lines);
+    }
+
+    /** The event's times as the form has them now (Amman local, the end on the next day after midnight, A-22); [] while incomplete. */
+    public function timing(): array
+    {
+        $date = AmmanTime::parseDate($this->event_date);
+        $start = AmmanTime::parseTime($this->start);
+        $end = AmmanTime::parseTime($this->end);
+        if (! $date || $start === null || $end === null) {
+            return [];
+        }
+        $nextDay = $end <= $start && $this->ends_next_day;
+
+        return [
+            'date' => $date->toDateString(),
+            'start' => $date->setTimeFromTimeString($start)->format('Y-m-d H:i:s'),
+            'end' => $date->addDays($nextDay ? 1 : 0)->setTimeFromTimeString($end)->format('Y-m-d H:i:s'),
+        ];
+    }
+
+    /** Under field 15: «أقل من المقترح بـ {س} د.أ» or «أعلى من المقترح بـ {س} د.أ»; null when equal or empty. */
+    public function finalDiff(): ?string
+    {
+        if (trim($this->final_price) === '') {
+            return null;
+        }
+        $diff = (int) (Money::parse($this->final_price) ?? 0) - $this->suggested();
+
+        return $diff === 0 ? null : msg($diff < 0 ? 'PRICE-LOW' : 'PRICE-HIGH', ['س' => Money::number(abs($diff))]);
+    }
+
+    /** BKG-03 #18 «اعتماد السعر المقترح»: the final price is the suggested one again, and follows it. */
+    public function acceptSuggested(): void
+    {
+        $this->finalEdited = false;
+        $this->syncFinal();
+    }
+
+    /** Typed by hand: from now on the final price no longer follows the suggested price. */
+    public function updatedFinalPrice(): void
+    {
+        $this->finalEdited = true;
+    }
+
+    /** Keeps the final price on the suggested price until it is typed by hand. */
+    private function syncFinal(): void
+    {
+        if (! $this->finalEdited) {
+            $suggested = $this->suggested();
+            $this->final_price = $suggested > 0 ? Money::forInput($suggested) : '';
+        }
+    }
+
+    /**
+     * BKG-03 #7 «اختيار باقة» (after C-101 when lines exist): one package line at its branch price, and its contents under
+     * it («ضمن الباقة», price 0). Lines already there stay. Inactive contents are left out (W-651), and the package's
+     * booking note is copied to the notes.
+     */
+    public function addPackage(int $id): void
+    {
+        $pkg = Package::selectable()->whereKey($id)->first();
+        if (! $pkg) {
+            $this->toast(msg('E-904'), 'e', true);
+
+            return;
+        }
+
+        $head = BookingLines::uid();
+        $rows = [[
+            'uid' => $head, 'id' => null, 'type' => LineType::Package->value, 'ref_id' => $pkg->id, 'name' => $pkg->name,
+            'qty' => 1, 'unit' => (int) ($pkg->priceFor((int) $this->branch_id) ?? 0), 'edited' => false,
+            'options' => null, 'note' => null, 'parent' => null,
+        ]];
+        foreach (Package::resolve($pkg->itemList()) as [$type, $refId, $qty, $item]) {
+            if (! $item || ! $item->is_active || $item->trashed()) {
+                continue;
+            }
+            $rows[] = [
+                'uid' => BookingLines::uid(), 'id' => null, 'type' => $type, 'ref_id' => $refId, 'name' => $item->name,
+                'qty' => $type === LineType::Kosha->value ? 1 : $qty, 'unit' => 0, 'edited' => false,
+                'options' => null, 'note' => null, 'parent' => $head,
+            ];
+        }
+        $this->lines = [...$this->lines, ...$rows];
+
+        $note = trim((string) $pkg->booking_note);
+        if ($note !== '' && ! str_contains($this->notes, $note)) {
+            $this->notes = trim($this->notes === '' ? $note : $this->notes."\n".$note);
+        }
+        if ($inactive = Package::inactiveNames($pkg->itemList())) {
+            $this->toast(msg('W-651', ['الأسماء' => implode('، ', $inactive)]), 'w');
+        }
+        $this->syncFinal();
+    }
+
+    /** BKG-03 #8 and #17 (after C-104): a package takes its contents with it; a content line goes alone. */
+    public function removeLine(int $index): void
+    {
+        $row = $this->lines[$index] ?? null;
+        if ($row === null) {
+            return;
+        }
+        $this->lines = array_values(array_filter(
+            $this->lines,
+            fn (array $r) => $r['uid'] !== $row['uid'] && $r['parent'] !== $row['uid'],
+        ));
+        $this->syncFinal();
+    }
+
+    /** BKG-03 #9 «+ خدمة», #10 «+ كوشة» (no index) and #16 «تعديل» on a line (its index): BKG-08 over the form. */
+    public function openLine(string $kind, ?int $index = null): void
+    {
+        if ($index !== null) {
+            $kind = (string) ($this->lines[$index]['type'] ?? '');
+        }
+        if (! in_array($kind, [LineType::Service->value, LineType::Kosha->value], true)) {
+            return;
+        }
+        $this->lineWindow = [
+            'kind' => $kind,
+            'index' => $index,
+            'prefill' => $index !== null ? $this->lines[$index] : [],
+        ];
+    }
+
+    /** BKG-08 handed back a checked row: a new line is added, a changed one keeps its id and its place. */
+    #[On('line-saved')]
+    public function saveLine(array $row, ?int $index = null): void
+    {
+        if ($index !== null && isset($this->lines[$index])) {
+            $old = $this->lines[$index];
+            $this->lines[$index] = [...$row, 'uid' => $old['uid'], 'id' => $old['id'], 'parent' => $old['parent']];
+        } else {
+            $this->lines[] = [...$row, 'uid' => BookingLines::uid(), 'id' => null, 'parent' => null];
+        }
+        $this->lineWindow = null;
+        $this->syncFinal();
+    }
+
+    #[On('line-closed')]
+    public function closeLine(): void
+    {
+        $this->lineWindow = null;
+    }
+
+    #[On('line-removed')]
+    public function dropLine(?int $index = null): void
+    {
+        if ($index !== null) {
+            $this->removeLine($index);
+        }
+        $this->lineWindow = null;
+    }
+
+    /** Field 1 after C-117 (or with no lines): the branch changes and the catalogue lines are re-priced at its prices. */
+    public function changeBranch(string $id): void
+    {
+        $old = (int) $this->branch_id;
+        $new = (int) $id;
+        if ($new === 0 || $new === $old) {
+            return;
+        }
+        $this->branch_id = (string) $new;
+        if ($this->cash_branch_id === (string) $old) {
+            $this->cash_branch_id = (string) $new;
+        }
+        $this->lines = BookingLines::reprice($this->lines, $new);
+        $this->syncFinal();
+    }
+
+    /** W-101 for a kosha line at the event's time (BKG-03 #13): beside the line, never blocking. */
+    private function clashFor(array $row): ?string
+    {
+        $timing = $this->timing();
+        if ($row['type'] !== LineType::Kosha->value || $timing === []) {
+            return null;
+        }
+        $clash = BookingConflicts::find(LineType::Kosha->value, (int) $row['ref_id'], (int) $row['qty'], 1, $timing, $this->bookingId);
+
+        return $clash ? msg('W-101', ['الغرض' => $row['name'], 'الحجز' => $clash['booking']->number, 'المتاح' => $clash['available']]) : null;
+    }
+
+    /** The lines as the form shows them: each package line with its contents under it. */
+    private function lineTree(): array
+    {
+        $tree = [];
+        $at = [];
+        foreach ($this->lines as $i => $r) {
+            if ($r['parent'] === null) {
+                $at[$r['uid']] = count($tree);
+                $tree[] = ['index' => $i, 'row' => $r, 'warning' => $this->clashFor($r), 'children' => []];
+            }
+        }
+        foreach ($this->lines as $i => $r) {
+            if ($r['parent'] !== null && isset($at[$r['parent']])) {
+                $tree[$at[$r['parent']]]['children'][] = ['index' => $i, 'row' => $r, 'warning' => $this->clashFor($r)];
+            }
+        }
+
+        return $tree;
     }
 
     /* ---------- live behaviour ---------- */
@@ -526,9 +749,11 @@ class EventBookingForm extends Component
 
         try {
             $booking = DB::transaction(function () {
+                $creating = ! $this->bookingId;
                 $b = $this->bookingId ? $this->update() : $this->create();
                 if ($b) {
                     BookingTeam::syncDraft($b, $this->team, auth()->user());   // no message or payable on a draft (BR-033, BKG-09 #1)
+                    BookingLines::syncDraft($b, $this->lines, auth()->user(), $creating);
                 }
 
                 return $b;
@@ -602,11 +827,13 @@ class EventBookingForm extends Component
 
         try {
             $booking = DB::transaction(function () use ($deposit, $method) {
+                $creating = ! $this->bookingId;
                 $booking = $this->bookingId ? $this->update() : $this->create();
                 if (! $booking) {
                     return null;   // E-904 or E-905: the inputs stay
                 }
                 BookingTeam::syncDraft($booking, $this->team, auth()->user());   // the confirmation then sends N-02/N-27 and makes the payables
+                BookingLines::syncDraft($booking, $this->lines, auth()->user(), $creating);
                 PaymentRecorder::record($booking->id, [
                     'amount' => $deposit,
                     'method' => $method,
@@ -676,6 +903,7 @@ class EventBookingForm extends Component
             'address' => $this->address === '' ? null : $this->address,
             'notes' => $this->notes === '' ? null : $this->notes,
             'final_price_fils' => max(0, (int) Money::parse($this->final_price)),
+            'final_price_edited' => $this->finalEdited,
         ];
     }
 
@@ -701,6 +929,9 @@ class EventBookingForm extends Component
         $extra = [];
         if ($this->elements) {
             $extra[] = Audit::row('عناصر الحفل', null, $this->elementsText($this->elements));
+        }
+        if ($this->lines) {
+            $extra[] = Audit::row('البنود', null, BookingLines::itemsText($this->lines));
         }
         if ($count = count($this->photos['photos'] ?? [])) {
             $extra[] = Audit::row('الصور', null, $count.' صور');
@@ -783,6 +1014,12 @@ class EventBookingForm extends Component
 
         return view('livewire.bookings.event-booking-form', [
             'title' => $title,
+            'lineTree' => $this->lineTree(),
+            'suggested' => $this->suggested(),
+            'finalDiff' => $this->finalDiff(),
+            'differs' => trim($this->final_price) !== '' && (int) (Money::parse($this->final_price) ?? 0) !== $this->suggested(),
+            'packages' => Package::selectable()->get(),
+            'timing' => $this->timing(),
             'teamRows' => $teamRows,
             'teamOthers' => $teamOthers,
             'creator' => $b?->creator?->name ?? auth()->user()->name,
