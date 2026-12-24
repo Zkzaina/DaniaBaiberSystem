@@ -6,6 +6,8 @@ use App\Livewire\Account\AccountPage;
 use App\Livewire\Auth\ForgotPasswordPage;
 use App\Livewire\Auth\NewPasswordPage;
 use App\Livewire\Auth\SignInPage;
+use App\Livewire\Customers\CustomerPage;
+use App\Livewire\Customers\CustomersPage;
 use App\Livewire\Notifications\NotificationsPage;
 use App\Livewire\Settings\AuditLogPage;
 use App\Livewire\Settings\BranchesPage;
@@ -43,6 +45,8 @@ Route::middleware('auth')->group(function () use ($soon) {
         'SET-04' => ReferenceListsPage::class,   // US-009
         'SET-03' => BranchesPage::class,   // US-008
         'SET-10' => AuditLogPage::class,   // US-017
+        'GEN-01' => fn () => view('search'),   // US-007: the page opens the search window
+        'CUS-01' => CustomersPage::class,   // US-020
     ];
 
     foreach (Navigation::SCREENS as $id => [$title, $path]) {
@@ -54,6 +58,10 @@ Route::middleware('auth')->group(function () use ($soon) {
     // BKG-07 · تفاصيل الحجز (US-048), opened by notices such as N-14 on its «المستودع» tab (US-006).
     Route::get('/bookings/{booking}', fn () => view('placeholder', ['title' => 'تفاصيل الحجز', 'screen' => 'BKG-07']))
         ->middleware('role:sa,admin,employee')->whereNumber('booking')->name('bkg07');
+
+    // CUS-03 · ملف العميل (US-020), from CUS-01 and from a customer result of the general search (US-007).
+    Route::get('/customers/{customer}', CustomerPage::class)
+        ->middleware('role:sa,admin,employee')->whereNumber('customer')->name('cus03');
 });
 
 // Photos of the internal system open only with a valid session (FSD §7.2).

@@ -152,7 +152,7 @@ it('US-088 every menu entry of every role opens its screen («قيد البنا�
 
     foreach ($ids as $id) {
         $res = $this->actingAs($u)->get(route(Navigation::routeName($id)))->assertOk()->assertSee(Navigation::title($id));
-        if (! in_array($id, ['SET-01', 'AUTH-04', 'SET-04', 'SET-03', 'SET-10'], true)) { // built screens: SET-01 (US-004), AUTH-04 (US-003), SET-04 (US-009), SET-03 (US-008), SET-10 (US-017)
+        if (! in_array($id, ['SET-01', 'AUTH-04', 'SET-04', 'SET-03', 'SET-10', 'CUS-01'], true)) { // built screens: SET-01 (US-004), AUTH-04 (US-003), SET-04 (US-009), SET-03 (US-008), SET-10 (US-017), CUS-01 (US-020)
             $res->assertSee('قيد البناء');
         }
     }
