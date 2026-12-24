@@ -180,6 +180,8 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - The list pages share App\Livewire\Catalogue\Concerns\WithCatalogueList (thumbnail, price columns, status filter «نشط» by default, «تعطيل» C-504, «حذف» E-651) and the row menu partial livewire/catalogue/partials/row-menu. Each model has isUsed() for E-651: US-025 adds package_items to Service::isUsed().
 - «نسخ» opens the form at /…/new?copy={id}; the photos become new files (Photos::copy) when the copy is saved.
 - WebsiteCatalogue::$sources holds 'service' since US-023; tests/Support/FakeCatalogueItem puts the real sources back after each test.
+- Stock «الموقع» (US-026, A-70) is a stock_locations row: each branch's own (US-008) or «المستودع» (branch_id NULL, StockLocation::warehouse()). Pick lists use StockLocation::choices($currentId): active branches in «الترتيب» order, then «المستودع». Items (US-026), products (US-027) and koshas (US-024) store location_id.
+- A stock quantity changes only with a line in inventory_movements (A-69): «opening» when made, «manual» from the form (with its own audit line «تعديل كمية», action adjust_qty), later sale, cancel and receipt. Stock lists say S-504 after «تعطيل»/«تفعيل» and E-501 for a used row (activeMessage(), usedMessage() of WithCatalogueList); their «⋮» has no «تعديل» or «نسخ».
 
 ## Import (US-015-a, 24-12-2026)
 - SET-08 offers only the kinds in App\Support\Imports\Imports::KINDS (customers and freelancers; items and products after US-026 and US-027, Zeina's decision; upcoming bookings with US-015-b). A kind extends ImportKind: columns(), help(), check(row, seen) and commit(row). Freelancer roles are matched by folded name; a new name is added to SET-04 (as FRL-02 does), a disabled one is not given.
