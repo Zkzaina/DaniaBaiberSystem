@@ -33,6 +33,7 @@ class BookingFactory extends Factory
             'status' => BookingStatus::Confirmed,
             'branch_id' => fn () => self::branchId(),
             'customer_id' => Customer::factory(),
+            'event_date' => $start->toDateString(),
             'starts_at' => $start,
             'ends_at' => $start->copy()->addHours(3),
             'venue' => 'قاعة تجريبية',
@@ -89,6 +90,7 @@ class BookingFactory extends Factory
 
             return [
                 'type' => BookingType::Henna,
+                'event_date' => $start->toDateString(),
                 'starts_at' => $start,
                 'ends_at' => $start->copy()->addHour(),
                 'venue' => null,

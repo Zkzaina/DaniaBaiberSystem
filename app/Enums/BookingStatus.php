@@ -12,4 +12,10 @@ enum BookingStatus: string
     case Returned = 'returned';
     case Completed = 'completed';
     case Cancelled = 'cancelled';
+
+    /** The badge text (CMP-13). */
+    public function label(): string
+    {
+        return __('statuses.booking.'.$this->value);
+    }
 }
