@@ -249,3 +249,10 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - The paid amount is a confirmed «رصيد افتتاحي» payment: PaymentKind::Opening and PaymentMethod::Opening, on the booking's branch but outside every box. Box screens (FIN-04, US-068) read Transaction::movesBox(); US-083 gives no points to PaymentKind::Opening (A-108, AC-3 moved there); US-081 leaves is_imported bookings out of COM-01.
 - ConfirmationEffects skips for an imported booking: messages, N-17 (team decision 16), ready products out of stock (the prototype) and the commission. Warehouse tasks and payables are made as usual.
 - Import kinds get the importing user in ImportKind::$user (the import runs in a queued job with no signed-in user).
+
+## Packages (US-025, 30-12-2026)
+- A package's content is package_items (item_type = the LineType value: service, kosha, inventory_item, product; item_id, polymorphic with no foreign key; qty; sort). Package::ITEM_TYPES maps each type to its label and model. A package never holds another package.
+- US-034-a (BKG-03) copies a package through Package::itemList() in its order. It adds the package line at the branch price and the lines under it «ضمن الباقة», and leaves out inactive lines (Package::inactiveNames(), W-651). booking_note is appended to the booking notes.
+- Service, Kosha, InventoryItem and Product::isUsed() count package lines (PackageItem::holds): E-651 in the catalogue, E-501 in the stock lists. Package::isUsed() checks booking lines only.
+- The form offers active items only, plus the inactive ones the package already held (keptItems). Those show faded, with W-651.
+- The `.pline` line row and the `.tg-price` ⚠ badge are shared in dania.css. SUP-05 (US-033) uses `.pline` too.

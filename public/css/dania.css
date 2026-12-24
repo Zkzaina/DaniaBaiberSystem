@@ -494,3 +494,15 @@ h1,h2,h3,p{margin:0}
 .oval{display:flex;gap:6px;align-items:center}
 .oval>.in{flex:1;width:auto;min-width:0}
 .ogrp .drag,.oval .drag{min-height:40px}
+
+/* US-025 package lines (also SUP-05 lines, US-033) and the ⚠ of a package with inactive items (prototype .pline, .tg-price) */
+.pline{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid var(--band)}
+.pline>.in{width:auto;min-width:0}
+.pline>.grow{flex:1 1 180px}
+.pline>select[data-type]{flex:0 0 140px}
+.pline.off{opacity:.55}
+.pline.bad .in{border-color:var(--err)}
+.pline>.ferr{flex-basis:100%}
+.pline.hdr{border-bottom:1px solid var(--line);padding-bottom:4px}
+.tg-price{color:var(--warn);background:var(--warnbg)}
+.tg-price::before{display:none}

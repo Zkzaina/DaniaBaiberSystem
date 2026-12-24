@@ -58,7 +58,8 @@ class Service extends Model
      */
     public function isUsed(): bool
     {
-        return BookingItem::withTrashed()->where('line_type', LineType::Service->value)->where('ref_id', $this->id)->exists();
+        return BookingItem::withTrashed()->where('line_type', LineType::Service->value)->where('ref_id', $this->id)->exists()
+            || PackageItem::holds(LineType::Service->value, $this->id);   // US-025
     }
 
     /** E-014: another service outside the trash with this Arabic name, after the CMP-02 folding. */
