@@ -10,6 +10,7 @@ use App\Models\Branch;
 use App\Models\Freelancer;
 use App\Models\ImportJob;
 use App\Models\MessageTemplate;
+use App\Models\Service;
 use App\Models\Setting;
 use App\Models\TechnicalSetting;
 use App\Models\User;
@@ -45,6 +46,7 @@ final class AuditTrail
             WebsiteContent::class => ['محتوى الموقع', null, fn () => $screen('SET-12')],   // US-018
             ImportJob::class => ['استيراد بيانات', 'file_name', fn () => $screen('SET-08')],   // US-015-a
             Freelancer::class => ['فري لانسر', 'name', fn () => $screen('FRL-01')],   // US-021; FRL-03 comes with US-022
+            Service::class => ['خدمة', 'name', fn ($id) => route('cat02', $id)],   // US-023
         ];
         foreach (ReferenceListsPage::TABS as $tab => [$class, $title]) {
             $types[$class] = [$title, 'name', fn () => $screen('SET-04').'?tab='.$tab];
@@ -72,7 +74,7 @@ final class AuditTrail
             return null;
         }
 
-        return $url();
+        return $url($line->entity_id);
     }
 
     /**

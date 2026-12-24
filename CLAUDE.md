@@ -173,6 +173,14 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - Website photos (US-018 part 2) are media rows owned by a website_content row (hero on «home», photo on «about», gallery on «gallery»), stored on the «website» disk and served to everyone by route('website.photo'); no storage:link. Media::diskFor() picks the disk, so internal photos (bookings, warehouse) never land there (§7.2). Gallery category and caption live in gallery_images (ERD). Public pages read WebsiteContent::photos() and ::gallery().
 - WithPhotos allows 10 photos per field unless the screen overrides photoLimit(); <x-photos :taken="n"> counts photos shown outside the field (the gallery list).
 
+## Catalogue (US-023, 24-12-2026)
+- Branch prices live in price_entries (priceable_type, priceable_id, branch_id, price_fils) through App\Models\Concerns\HasBranchPrices: savePrices() writes only the branches given (a disabled branch keeps its price) and returns one audit row «السعر في {الفرع}» per change. A form passes those rows to the record's one «تعديل» line with withAuditRows() (AuditsExtraRows), which also bumps the version.
+- One price field and one list column per ACTIVE branch. W-802 (App\Support\BranchPrices) shows on every catalogue and stock list while an active row lacks a price for an active branch: US-024 to US-027 add their model to BranchPrices::MODELS.
+- Website settings (FSD 6.7) are the columns show_on_website, price_display (price, from, hide; default from) and display_price_fils, read through HasWebsiteSettings (scopeOnWebsite: switch on and active). With the switch on, the English name (E-001) and one photo (E-506) are required; «السعر المعروض» starts at the lowest branch price.
+- The list pages share App\Livewire\Catalogue\Concerns\WithCatalogueList (thumbnail, price columns, status filter «نشط» by default, «تعطيل» C-504, «حذف» E-651) and the row menu partial livewire/catalogue/partials/row-menu. Each model has isUsed() for E-651: US-025 adds package_items to Service::isUsed().
+- «نسخ» opens the form at /…/new?copy={id}; the photos become new files (Photos::copy) when the copy is saved.
+- WebsiteCatalogue::$sources holds 'service' since US-023; tests/Support/FakeCatalogueItem puts the real sources back after each test.
+
 ## Import (US-015-a, 24-12-2026)
 - SET-08 offers only the kinds in App\Support\Imports\Imports::KINDS (customers and freelancers; items and products after US-026 and US-027, Zeina's decision; upcoming bookings with US-015-b). A kind extends ImportKind: columns(), help(), check(row, seen) and commit(row). Freelancer roles are matched by folded name; a new name is added to SET-04 (as FRL-02 does), a disabled one is not given.
 - The check and the import are queued jobs (CheckImport, RunImport) writing progress to import_jobs; run `php artisan queue:work` beside `artisan serve` (docs/SETUP.md step 10). Tests use the sync queue.
