@@ -271,3 +271,8 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - A cancelled entry stays listed «ملغى» with cancelled_by, cancelled_at and cancel_reason, and is never deleted. RevenueEntries::cancelled() is the one place for a cancellation's effects: today BookingBalance::refresh() and, for a «رصيد العميل» payment, a credit «in» line «إعادة بعد إلغاء دفعة». US-086-a (points, W-127), US-038 (security) and US-039 (fines «من التأمين») add their part there; US-083 adds points on confirmation in RevenueEntries::confirmed().
 - FIN-04 (US-068) opens FIN-01 with ?from=&to=&branch=&status= (Y-m-d dates, branch id, status value); those replace the remembered filters and pick the «الكل» chip.
 - FIN-03 (fin03, US-067) and RPT-04 (rpt04, US-079) are «قيد البناء» routes until those stories.
+
+## Warehouse items list (US-058, 24-12-2026)
+- WH-06 reads App\Support\WarehouseStock::query(): one UNION ALL over inventory_items, products and koshas that are active, not deleted and located in «المستودع», selecting only the photo, the name, the type and the quantity (never a price or a cost, BR-004). App\Models\WarehouseStockRow is its read-only model (like TrashEntry). A story that stores a new kind of thing in the warehouse adds it to WarehouseStock::TYPES.
+- A made-to-order product has no quantity (null, shown «—»); a kosha is 1. The thumbnail opens large through Dania.zoomPhoto(url) (public/js/dania-photos.js); the `.zoomb` button style is shared in dania.css.
+- WH-06 has no export, no bulk action and no audit line: WithList::canExport() returns false, so the server refuses «تصدير» too.

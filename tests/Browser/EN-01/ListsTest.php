@@ -50,6 +50,9 @@ it('EN-01 AC-1 on a phone a list shows 25 cards, then «تحميل المزيد�
 });
 
 it('EN-01e search runs as you type and ignores ة/ه', function () {
+    // the other users get random Arabic names, and about once in 16 runs one of them is another «فاطمة»
+    User::where('role', '!=', Role::AD->value)->update(['name' => 'موظفة']);
+
     $page = visit('/_demo/list');
 
     $page->resize(1280, 900)
