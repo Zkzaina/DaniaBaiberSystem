@@ -20,7 +20,10 @@ class Messenger
     /** The text of a notification with its values filled in (the in-app text; WhatsApp uses the approved template). */
     public static function text(string $code, array $vars): string
     {
-        return self::fill(trans('notifications.'.$code, [], 'ar'), $vars);
+        $text = trans('notifications.'.$code, [], 'ar');
+
+        // a code with one text per event (N-18) given without its event: its first text
+        return self::fill(is_array($text) ? (string) reset($text) : $text, $vars);
     }
 
     /** Puts the values into a text. */

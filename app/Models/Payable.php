@@ -16,7 +16,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 /**
  * An amount owed (FSD §10 payables; FIN-02): to a freelancer, an internal user, a supplier, for an external
  * payment, a purchase or a standalone expense. Payments are outgoing transactions; paid_fils is their total.
- * freelancer_id and supplier_id have their relations (US-021, US-031); purchase_id gets one with US-033.
+ * freelancer_id, supplier_id and purchase_id have their relations (US-021, US-031, US-033).
  */
 class Payable extends Model
 {
@@ -54,6 +54,12 @@ class Payable extends Model
     public function supplier(): BelongsTo
     {
         return $this->belongsTo(Supplier::class)->withTrashed();
+    }
+
+    /** The purchase order it pays the supplier for (type purchase · US-033). */
+    public function purchase(): BelongsTo
+    {
+        return $this->belongsTo(Purchase::class);
     }
 
     /** The internal user it is owed to (type user_assignment). */

@@ -13,6 +13,7 @@ use App\Models\InventoryItem;
 use App\Models\Kosha;
 use App\Models\MessageTemplate;
 use App\Models\Product;
+use App\Models\Purchase;
 use App\Models\Service;
 use App\Models\Setting;
 use App\Models\Supplier;
@@ -55,6 +56,7 @@ final class AuditTrail
             InventoryItem::class => ['غرض', 'name', fn ($id) => route('inv02', $id)],   // US-026
             Product::class => ['منتج', 'name', fn ($id) => route('inv04', $id)],   // US-027
             Kosha::class => ['كوشة', 'name', fn ($id) => route('cat04', $id)],   // US-024
+            Purchase::class => ['أمر شراء', 'number', fn ($id) => route('sup05', $id)],   // US-033
         ];
         foreach (ReferenceListsPage::TABS as $tab => [$class, $title]) {
             $types[$class] = [$title, 'name', fn () => $screen('SET-04').'?tab='.$tab];

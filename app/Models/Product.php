@@ -93,7 +93,8 @@ class Product extends Model
      */
     public function isUsed(): bool
     {
-        return BookingItem::withTrashed()->where('line_type', LineType::Product->value)->where('ref_id', $this->id)->exists();
+        return BookingItem::withTrashed()->where('line_type', LineType::Product->value)->where('ref_id', $this->id)->exists()
+            || PurchaseLine::query()->where('product_id', $this->id)->exists();   // US-033
     }
 
     /** E-014: another product outside the trash with this Arabic name, after the CMP-02 folding. */
