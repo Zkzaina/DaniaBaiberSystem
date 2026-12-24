@@ -55,6 +55,15 @@ return [
             'report' => false,
         ],
 
+        // SET-12 website photos (US-018): open to everyone through route('website.photo'), so no storage:link is needed.
+        'website' => [
+            'driver' => 'local',
+            'root' => storage_path('app/website'),
+            'visibility' => 'public',
+            'throw' => true,
+            'report' => false,
+        ],
+
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),

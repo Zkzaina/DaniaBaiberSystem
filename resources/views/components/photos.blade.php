@@ -2,10 +2,10 @@
      an upload progress bar, a tap opens the photo large, «×» deletes it after C-003.
      For a Livewire component that uses App\Livewire\Concerns\WithPhotos:
      <x-photos field="photos" label="الصور" :items="$this->photoItems('photos')" />
-     max: up to 10 photos per field. HEIC cannot be shown in most browsers, so its thumbnail shows «HEIC». --}}
-@props(['field', 'label', 'items' => [], 'max' => \App\Support\Photos::MAX_PER_FIELD, 'required' => false])
-<div {{ $attributes->class(['f']) }} data-photos="{{ $field }}" data-max="{{ $max }}">
-    <div @class(['lbl', 'req' => $required]) id="{{ $field }}-label">{{ $label }}</div>
+     max: up to 10 photos per field (a screen may allow more, see WithPhotos::photoLimit). taken: photos of the field shown elsewhere, as SET-12's gallery list. HEIC cannot be shown in most browsers, so its thumbnail shows «HEIC». --}}
+@props(['field', 'label', 'items' => [], 'max' => \App\Support\Photos::MAX_PER_FIELD, 'required' => false, 'taken' => 0, 'hint' => null])
+<div {{ $attributes->class(['f']) }} data-photos="{{ $field }}" data-max="{{ $max }}" @if ($taken) data-taken="{{ $taken }}" @endif>
+    <div @class(['lbl', 'req' => $required]) id="{{ $field }}-label">{{ $label }}@if ($hint) <span class="small muted">{{ $hint }}</span>@endif</div>
     <div class="ph6" role="group" aria-labelledby="{{ $field }}-label">
         @foreach ($items as $i => $item)
             <div class="t" data-photo wire:key="{{ $field }}-{{ $i }}-{{ md5((string) $item['url'].$item['label']) }}">
@@ -18,7 +18,7 @@
             </div>
         @endforeach
         <div class="ph-pending" wire:ignore></div>
-        @if (count($items) < $max)
+        @if (count($items) + $taken < $max)
             <label class="add" for="{{ $field }}-camera"><x-icon name="camera" />الكاميرا</label>
             <label class="add" for="{{ $field }}-gallery"><x-icon name="image" />المعرض</label>
         @endif

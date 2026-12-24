@@ -402,3 +402,10 @@ h1,h2,h3,p{margin:0}
 .segw input{position:absolute;opacity:0;pointer-events:none}
 .segw label:has(input:checked){background:var(--wine);border-color:var(--wine);color:#fff}
 .segw label:has(input:focus-visible){outline:3px solid #bd782b;outline-offset:2px}
+/* SET-12 gallery list (US-018): handle, photo, category, caption, delete, as the prototype */
+.glist{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.grow-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.grow-row>.in.grow{flex:1;min-width:160px;width:auto}
+.grow-row>select.in{width:auto}
+.grow-row .gthumb{width:56px;height:56px;border-radius:8px;object-fit:cover;flex:none;display:grid;place-items:center;background:var(--tint);font-size:11px}
+.grow-row>.ferr{flex-basis:100%}

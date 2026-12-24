@@ -14,7 +14,7 @@ class MediaController extends Controller
 {
     public function __invoke(Media $media): Response
     {
-        $disk = Storage::disk('media');
+        $disk = Storage::disk($media->disk());
         abort_unless($disk->exists($media->path), 404);
 
         return $disk->response($media->path, null, [
