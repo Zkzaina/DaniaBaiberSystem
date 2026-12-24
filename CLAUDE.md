@@ -312,3 +312,13 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - W-101 for a stock item or a kosha comes from one place, BookingConflicts::warning(): a stock item's capacity is its quantity less what the other lines of the form hold. It never blocks, and products are not checked (BR-036 names items and koshas).
 - Inactive items and products are not offered (selectable()); a line already saved keeps its name.
 - C-117 (branch change) re-prices stock items and products as well as services and koshas (BookingLines::reprice); package lines keep their price.
+
+## Management dashboard (US-062, 24-12-2026)
+- DSH-01 is App\Livewire\Dashboards\ManagementPage (route dsh01, `/dashboard`), for AD and SA only (EM and WH get E-903 from the role middleware and from boot()). The branch filter («الكل» or a branch) and «تحديث» reload every card: the page bumps `version`, which is part of each card's wire:key.
+- Each card is App\Livewire\Dashboards\ManagementCard, placed with the `lazy` attribute on its tag (not #[Lazy] on the class, which Livewire's test helper cannot render). A card that fails shows its own E-900 with «إعادة المحاولة» and the others keep loading.
+- The figures of all ten cards are in App\Support\ManagementCards::for($key, $branchId): one method per card, with the FSD §9 rules (KPI-05 to KPI-08 count a movement on its box day and leave out the movements outside the boxes; KPI-14 is bookings.remaining_fils; KPI-19 is the counted bookings from tomorrow to 7 days on). Add a card here, not in the view.
+- The cards' «عرض الكل» links open BKG-01 with its chip and filters in the address (?quick=, ?flags[]=, ?type[]=, ?branch=): BookingsPage::mount() reads them, as FIN-04 does for FIN-01.
+- Card 3 and the event rule use BookingsPage::whereNoFreelancer() (the same rule as the «بدون فري لانسر» tag). Card 4 uses SET-07 alert_hours from Settings::int('alert_hours'), never a fixed 48.
+- Message::FAILED is the status «فشلت». Nothing writes it until the provider exists (US-090), so card 8 is empty in practice until then.
+- Card 9 shows each box's status from CashClosing::isClosed(). US-068 (open and close the day) is not built yet, so the status is read only; closing and reopening come with US-068.
+- Still placeholders until their stories: FIN-04 (US-068), INV-06 (US-054), MSG-01 (US-060). The cards link to them anyway, as the spec says.
