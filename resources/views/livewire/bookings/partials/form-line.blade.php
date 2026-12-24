@@ -1,0 +1,33 @@
+{{-- One line of BKG-03 step 2 (US-034-a): a service or a kosha, a package line (its contents follow it) or a content line
+     («ضمن الباقة», price 0 until edited). $row: the form row, $index: its place in the form, $kid: a content line,
+     $warning: W-101 for this line or null. «تعديل» opens BKG-08; the removal asks C-104 (a package takes its contents). --}}
+@php
+    use App\Enums\LineType;
+    use App\Support\BookingLines;
+    use App\Support\Money;
+    $isPackage = $row['type'] === LineType::Package->value;
+    $editable = in_array($row['type'], [LineType::Service->value, LineType::Kosha->value], true);
+@endphp
+<div @class(['ln', 'kid' => $kid]) data-form-line="{{ $index }}" wire:key="fl-{{ $row['uid'] }}">
+    <div>
+        <b>{{ $row['name'] }}</b>
+        <span class="muted small"> · {{ BookingLines::TYPE_LABELS[$row['type']] ?? $row['type'] }}</span>
+        @if ($kid)<span class="bd tg-pkg">ضمن الباقة</span>@endif
+        @if ($row['edited'])<span class="bd tg-price">سعر معدّل</span>@endif
+        @if ($row['options'])<div class="m" data-options>{{ $row['options'] }}</div>@endif
+        @if ($row['note'])<div class="m">{{ $row['note'] }}</div>@endif
+        @unless ($isPackage)
+            <div class="m"><span class="num">{{ $row['qty'] }} × {{ Money::number((int) $row['unit']) }} = <b>{{ Money::format(BookingLines::total($row)) }}</b></span></div>
+        @endunless
+        @if ($warning)
+            <div class="banner w" role="alert" data-w101><x-icon name="alert" /><span>{{ $warning }}</span></div>
+        @endif
+    </div>
+    <div class="row" style="gap:6px">
+        @if ($editable)
+            <button type="button" class="btn sm o" data-act="edit-line" wire:click="openLine('{{ $row['type'] }}', {{ $index }})">تعديل</button>
+        @endif
+        <button type="button" class="btn sm o" style="color:var(--err)" data-act="remove-line"
+                x-on:click="Dania.confirm({ code: 'C-104', danger: true, vars: { 'الاسم': @js($row['name']) }, then: () => $wire.removeLine({{ $index }}) })">{{ $isPackage ? 'إزالة الباقة' : 'حذف' }}</button>
+    </div>
+</div>

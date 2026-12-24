@@ -1,5 +1,6 @@
 {{-- BKG-03 · نموذج حجز مناسبة (US-030), as the prototype: four steps on a phone, one page with a side index on a computer. --}}
 @php
+    use App\Support\Money;
     $bad = $this->stepsWithErrors();
     $choices = $this->elementChoices();
     $left = $choices->except(array_column($elements, 'id'));
@@ -59,10 +60,11 @@
             <section @class(['card', 'bsec', 'on' => $step === 1]) data-s="1" id="sec-1">
                 <h3><span class="n">1</span>الأساسيات</h3>
                 <x-field name="branch_id" label="الفرع" required>
-                    <select id="branch_id" class="in" wire:model="branch_id">
+                    <select id="branch_id" class="in" data-branch aria-label="الفرع"
+                            x-on:change="const v = $el.value, cur = @js((string) $branch_id), name = $el.selectedOptions[0]?.textContent.trim() ?? ''; if ({{ count($lines) }} > 0) { $el.value = cur; Dania.confirm({ code: 'C-117', vars: { 'الفرع': name }, then: () => { $el.value = v; $wire.changeBranch(v) } }) } else { $wire.changeBranch(v) }">
                         <option value="">اختاري…</option>
                         @foreach ($this->branches() as $b)
-                            <option value="{{ $b->id }}">{{ $b->name }}</option>
+                            <option value="{{ $b->id }}" @selected((string) $branch_id === (string) $b->id)>{{ $b->name }}</option>
                         @endforeach
                     </select>
                 </x-field>
@@ -107,10 +109,55 @@
                 <x-photos field="photos" label="صور مرفقة (حتى 10)" :items="$this->photoItems('photos')" />
             </section>
 
-            {{-- 2 · البنود والأسعار: the lines and the suggested price come with US-034-a…d --}}
+            {{-- 2 · البنود والأسعار (US-034-a): the package (12), the lines (13), the suggested price (14), the final price (15);
+                 the elements (16) follow. A package or a kosha added over lines asks C-101 or C-104 first (JS). --}}
             <section @class(['card', 'bsec', 'on' => $step === 2]) data-s="2" id="sec-2">
                 <h3><span class="n">2</span>البنود والأسعار</h3>
+
+                <x-field name="package" label="الباقة">
+                    <select id="package" class="in" data-package aria-label="اختيار باقة"
+                            x-on:change="const id = $el.value; $el.value = ''; if (id === '') { return; } if ({{ count($lines) }} > 0) { Dania.confirm({ code: 'C-101', then: () => $wire.addPackage(id) }) } else { $wire.addPackage(id) }">
+                        <option value="">اختاري باقة…</option>
+                        @foreach ($packages as $p)
+                            <option value="{{ $p->id }}">{{ $p->name }}</option>
+                        @endforeach
+                    </select>
+                </x-field>
+
+                <div class="lgrp" style="border:0;margin:0;padding:0" data-lines>
+                    <div class="hd">
+                        <h4>البنود</h4>
+                        <div class="row" style="gap:6px">
+                            <button type="button" class="btn sm o" data-act="add-service" wire:click="openLine('service')"><x-icon name="plus" /> خدمة</button>
+                            <button type="button" class="btn sm o" data-act="add-kosha" wire:click="openLine('kosha')"><x-icon name="plus" /> كوشة</button>
+                        </div>
+                    </div>
+                    @forelse ($lineTree as $node)
+                        @include('livewire.bookings.partials.form-line', ['row' => $node['row'], 'index' => $node['index'], 'kid' => false, 'warning' => $node['warning']])
+                        @foreach ($node['children'] as $child)
+                            @include('livewire.bookings.partials.form-line', ['row' => $child['row'], 'index' => $child['index'], 'kid' => true, 'warning' => $child['warning']])
+                        @endforeach
+                    @empty
+                        <p class="muted small" data-lines-empty>لا توجد بنود بعد.</p>
+                    @endforelse
+                </div>
+
+                <div class="sep"></div>
+                <dl class="sum" data-amounts>
+                    <dt>السعر المقترح</dt><dd class="num" data-suggested>{{ Money::format($suggested) }}</dd>
+                </dl>
                 <x-amount name="final_price" label="السعر النهائي" required wire:model.live.blur="final_price" />
+                @if ($finalDiff)
+                    <p class="small" data-final-diff>{{ $finalDiff }}</p>
+                @endif
+                @if ($differs)
+                    <button type="button" class="btn sm o" data-act="accept-suggested" wire:click="acceptSuggested">اعتماد السعر المقترح</button>
+                @endif
+
+                @if ($lineWindow !== null)
+                    <livewire:bookings.line-editor :branch-id="(int) $branch_id" :kind="$lineWindow['kind']" :index="$lineWindow['index']" :prefill="$lineWindow['prefill']" :timing="$timing" :key="'line-'.($lineWindow['index'] ?? 'new').'-'.$lineWindow['kind']" />
+                @endif
+
                 <div class="sep"></div>
                 <div class="lgrp" style="border:0;margin:0;padding:0" data-elements>
                     <div class="hd">
