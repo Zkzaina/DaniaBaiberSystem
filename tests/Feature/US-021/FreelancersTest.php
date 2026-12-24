@@ -12,6 +12,7 @@ use App\Enums\PersonType;
 use App\Enums\Role;
 use App\Livewire\Freelancers\FreelancerForm;
 use App\Livewire\Freelancers\FreelancersPage;
+use App\Livewire\Settings\RecycleBinPage;
 use App\Models\AuditLog;
 use App\Models\BookingAssignment;
 use App\Models\Freelancer;
@@ -381,4 +382,28 @@ it('US-021 the general search finds a freelancer by name, number and role, and o
         ->and($find('1234567'))->toBe([$f->id])
         ->and($find('حنه'))->toBe([$f->id])
         ->and($group->url($f))->toBe(route('frl03', $f));
+});
+
+/* ---------- SET-09 · سلة المحذوفات (US-016) ---------- */
+
+it('US-021 a deleted freelancer is in the recycle bin and comes back with his roles', function () {
+    $f = Freelancer::factory()->withRole($this->tabla, 20_000)->create(['name' => 'دعاء محمد', 'whatsapp' => '962791110005']);
+    frlList()->call('delete', $f->id);
+
+    $bin = Livewire::actingAs($this->ad)->test(RecycleBinPage::class)
+        ->assertSeeHtml('data-row="freelancer:'.$f->id.'"')->assertSee('فري لانسر')->assertSee('دعاء محمد');
+    $bin->set('search', '0791110005')->assertSeeHtml('data-row="freelancer:'.$f->id.'"');
+
+    $bin->call('restore', 'freelancer:'.$f->id)->assertDispatched('dania-toast', fn ($e, $p) => $p['text'] === msg('S-808', ['الاسم' => 'دعاء محمد']));
+    expect($f->fresh()->trashed())->toBeFalse()->and($f->fresh()->feeMap())->toBe([$this->tabla->id => 20_000]);
+});
+
+it('US-021 a deleted freelancer whose number now belongs to another is not restored (E-813)', function () {
+    $old = Freelancer::factory()->create(['whatsapp' => '962791110006']);
+    $old->delete();
+    Freelancer::factory()->create(['whatsapp' => '962791110006']);
+
+    Livewire::actingAs($this->ad)->test(RecycleBinPage::class)->call('restore', 'freelancer:'.$old->id)
+        ->assertDispatched('dania-toast', fn ($e, $p) => $p['text'] === msg('E-813', ['القيمة' => '079 111 0006']));
+    expect($old->fresh()->trashed())->toBeTrue();
 });
