@@ -249,3 +249,9 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - The paid amount is a confirmed «رصيد افتتاحي» payment: PaymentKind::Opening and PaymentMethod::Opening, on the booking's branch but outside every box. Box screens (FIN-04, US-068) read Transaction::movesBox(); US-083 gives no points to PaymentKind::Opening (A-108, AC-3 moved there); US-081 leaves is_imported bookings out of COM-01.
 - ConfirmationEffects skips for an imported booking: messages, N-17 (team decision 16), ready products out of stock (the prototype) and the commission. Warehouse tasks and payables are made as usual.
 - Import kinds get the importing user in ImportKind::$user (the import runs in a queued job with no signed-in user).
+
+## Booking details (US-048a, 24-12-2026)
+- BKG-07 is App\Livewire\Bookings\BookingPage at route bkg07; ?tab= opens a tab (summary, lines, team, payments, security, warehouse, messages, log). BookingPage::tabsFor() applies the type and role rules; US-048b fills every tab except «الملخص».
+- What a status allows (FSD 6.1.1) is BookingPage::can($b, action); «المزيد» is BookingPage::moreItems(). Actions of later stories open «قيد البناء» routes bkg13 (US-040), bkg14 (US-041), bkg15 (US-042), bkg16 (US-043), bkg.deliver and bkg.collect (US-046), bkg.delete (US-044-b): the story that builds one replaces its route, and keeps can() as the single rule.
+- A booking's profit (BR-084, #22) comes only from App\Support\BookingProfit::of(); US-034-b/d refine its product and external lines there.
+- Banners use the classes banner e, banner w and banner info. Never use banner i: «i» is also the icon class and shrinks the banner.

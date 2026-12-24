@@ -7,8 +7,10 @@
  */
 
 use App\Enums\Role;
+use App\Livewire\Bookings\BookingPage;
 use App\Livewire\Notifications\Bell;
 use App\Livewire\Notifications\NotificationsPage;
+use App\Models\Booking;
 use App\Models\Notification;
 use App\Models\User;
 use App\Support\AmmanTime;
@@ -42,8 +44,10 @@ it('US-006 AC-1 tapping an unread N-14 marks it read, the counter drops by 1, an
     expect($n->fresh()->read_at)->not->toBeNull()
         ->and(Notification::badge($ad))->toBe('2');
 
-    // BKG-07 is built by US-048: until then its «قيد البناء» page opens
-    $this->actingAs($ad)->get('/bookings/124?tab=warehouse')->assertOk()->assertSee('تفاصيل الحجز')->assertSee('قيد البناء');
+    // BKG-07 (US-048a) opens on «المستودع»
+    $b = Booking::factory()->create();
+    Livewire::withQueryParams(['tab' => 'warehouse'])->actingAs($ad)
+        ->test(BookingPage::class, ['booking' => $b->id])->assertSet('tab', 'warehouse');
 });
 
 it('US-006 AC-1 the same from the full page', function () {

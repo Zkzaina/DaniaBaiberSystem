@@ -262,7 +262,7 @@ class BookingsPage extends Component
     }
 
     /** @return list<'nofl'|'unconf'> */
-    public function tags(Booking $b): array
+    public static function tags(Booking $b): array
     {
         $now = CarbonImmutable::now(AmmanTime::ZONE);
         $tags = [];
