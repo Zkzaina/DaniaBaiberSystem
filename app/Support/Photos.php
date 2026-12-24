@@ -80,6 +80,23 @@ final class Photos
         });
     }
 
+    /** A new file and media row for another owner, from an existing photo («نسخ» in the catalogue, US-023). */
+    public static function copy(Media $media, Model $owner, string $collection, int $sort, int $userId): Media
+    {
+        $dir = Str::slug(class_basename($owner->getMorphClass())).'/'.$owner->getKey();
+        $path = $dir.'/'.Str::uuid().'.'.pathinfo($media->path, PATHINFO_EXTENSION);
+        Storage::disk('media')->copy($media->path, $path);
+
+        return Media::create([
+            'owner_type' => $owner->getMorphClass(),
+            'owner_id' => $owner->getKey(),
+            'collection' => $collection,
+            'path' => $path,
+            'sort' => $sort,
+            'uploaded_by' => $userId,
+        ]);
+    }
+
     public static function delete(Media $media): void
     {
         Storage::disk('media')->delete($media->path);

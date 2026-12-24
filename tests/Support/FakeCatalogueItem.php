@@ -20,6 +20,9 @@ class FakeCatalogueItem extends Model
 
     public $timestamps = false;
 
+    /** The real sources (services since US-023), put back by uninstall(). */
+    private static array $realSources = [];
+
     protected function casts(): array
     {
         return ['show_on_website' => 'boolean'];
@@ -39,11 +42,12 @@ class FakeCatalogueItem extends Model
             $t->string('name_en')->nullable();
             $t->boolean('show_on_website')->default(true);
         });
+        self::$realSources = WebsiteCatalogue::$sources;
         WebsiteCatalogue::$sources = ['service' => ['خدمة', self::class]];
     }
 
     public static function uninstall(): void
     {
-        WebsiteCatalogue::$sources = [];
+        WebsiteCatalogue::$sources = self::$realSources;
     }
 }

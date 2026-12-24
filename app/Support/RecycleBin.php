@@ -11,6 +11,7 @@ use App\Models\EventType;
 use App\Models\Freelancer;
 use App\Models\FreelancerRole;
 use App\Models\OrganizationCategory;
+use App\Models\Service;
 use App\Models\ViolationType;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder as QueryBuilder;
@@ -39,6 +40,7 @@ final class RecycleBin
         'booking' => ['booking', Booking::class],
         'customer' => ['customer', Customer::class],
         'freelancer' => ['freelancer', Freelancer::class],   // US-021
+        'services' => ['service', Service::class],   // US-023
         'event_types' => ['ref', EventType::class],
         'organization_categories' => ['ref', OrganizationCategory::class],
         'costume_colors' => ['ref', CostumeColor::class],
@@ -127,6 +129,8 @@ final class RecycleBin
             'ref' => $record::nameTaken($record->name) ? $record->name : null,
             // US-021: a WhatsApp number belongs to one freelancer outside the trash (A-62)
             'freelancer' => Freelancer::query()->where('whatsapp', $record->whatsapp)->exists() ? Phone::format($record->whatsapp) : null,
+            // US-023: a service name is used once outside the trash, after the CMP-02 folding (E-014)
+            'service' => Service::nameTaken($record->name) ? $record->name : null,
             default => null,
         };
     }

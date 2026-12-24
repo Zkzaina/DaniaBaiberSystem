@@ -402,3 +402,10 @@ h1,h2,h3,p{margin:0}
 .segw input{position:absolute;opacity:0;pointer-events:none}
 .segw label:has(input:checked){background:var(--wine);border-color:var(--wine);color:#fff}
 .segw label:has(input:focus-visible){outline:3px solid #bd782b;outline-offset:2px}
+/* catalogue lists and forms (US-023), as the prototype */
+.tg-pkg{color:#6a3d9a;background:#efe6f7}
+.tg-pkg::before{display:none}
+.thumb{display:block;width:34px;height:34px;border-radius:8px;background:var(--rose) center/20px no-repeat,#f3e3cc;flex:none}
+.thumb.pic{background-size:cover;background-position:center;background-repeat:no-repeat;background-color:#f3e3cc}
+.thumb.big{width:52px;height:52px;border-radius:10px}
+.banner.info{background:var(--infobg);color:var(--info)}
