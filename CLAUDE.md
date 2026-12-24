@@ -192,3 +192,8 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - bookings.event_date holds the date (a draft may have no time); starts_at/ends_at are full date-times, ends_at on the next day after midnight (A-22).
 - Booking is Audited: «إنشاء» lists every value (Audited::auditCreateRows()), «تعديل» one row per field; rows for data kept elsewhere go through withAuditRows().
 - «عناصر الحفل» are booking_contract_elements (element_id, value). BKG-02 passes ?date= and ?customer= to the forms; BKG-04…06 stay «قيد البناء» until US-045…047.
+
+## Bookings list (US-049, 26-12-2026)
+- BKG-01 is App\Livewire\Bookings\BookingsPage (WithList). Quick chips, tags and the red remaining follow the prototype; the chosen chip is kept for the session with the filters.
+- bookings.paid_fils is what the customer paid: US-035 (payments), US-039 (fines) and US-041 (cancellation) must keep it up to date. remaining_fils (GREATEST(final_price_fils - paid_fils, 0)) and list_at (COALESCE(starts_at, delivery_at, event_date)) are stored generated columns used for sorting and the chips; never write them. US-039 adds fines to the remaining_fils expression in its own migration.
+- Row «⋮» items and buttons of later stories open «قيد البناء» routes: bkg.modify (US-087), org01 (US-050), doc01 (US-052), bkg17 (US-044-a), rpt02 (US-077), rpt03 (US-078). The story that builds the screen replaces its route.
