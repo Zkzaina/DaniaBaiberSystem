@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\Kosha;
 use App\Models\Product;
 use App\Models\Service;
 use Illuminate\Database\Eloquent\Model;
@@ -22,6 +23,7 @@ final class WebsiteCatalogue
     public static array $sources = [
         'service' => ['خدمة', Service::class],   // US-023
         'product' => ['منتج', Product::class],   // US-027
+        'kosha' => ['كوشة', Kosha::class],   // US-024
     ];
 
     /** Every item visible on the website: key «service:5» => [kind label, name, name_en]. */

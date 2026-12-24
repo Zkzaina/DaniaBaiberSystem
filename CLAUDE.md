@@ -225,6 +225,13 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - «السعر النهائي» (field 15) is a plain amount field in step 2 until US-034-a adds the lines and the suggested price; it is saved with drafts too. The deposit fields (22–25) are not saved with a draft.
 - US-036b puts the confirmation effects (N-01, N-10, N-17 and warehouse tasks, supplier and external payables, the commission line, ready products out of stock) inside BookingConfirmation::confirm(), so both «حفظ وتأكيد» and a draft's first payment in BKG-10 get them; messages are queued after commit.
 
+## Koshas (US-024, 24-12-2026)
+- A kosha's option groups and options are kosha_option_groups and kosha_option_values, each with «sort». Kosha::saveGroups() replaces them on every save (they are never soft-deleted) and returns the audit rows (Kosha::groupRows: one row per group added, removed or changed, and «ترتيب المجموعات»).
+- BKG-03 (US-034-a) builds a kosha line's option lists from Kosha::optionLists() (group name => options, in order) and saves each choice as text with its group name, so later edits never change old bookings.
+- A kosha's location is location_id on stock_locations, like items and products (A-68, A-70); US-054 puts the «المستودع» koshas in the prep tasks.
+- Kosha::isUsed() checks booking lines; US-025 adds package lines there (E-651).
+- public/js/dania-sortable.js works for a list inside a row of another list: each list moves only its own direct [data-row] children.
+
 ## Confirmation effects (US-036b, 24-12-2026)
 - BookingConfirmation::confirm() runs App\Support\ConfirmationEffects::apply() in the same transaction: warehouse tasks (warehouse_tasks, warehouse_task_items) for lines located in «المستودع» with N-17 to every WH user; ready products of an event booking out of stock («sale» movement, «تعديل كمية» audit); an external_stock payable per supplier line with a cost (booking_items.payable_id); one commissions row for an EM creator of an event booking at Settings::valueAt('commission_rate', now). N-01 and N-10 are sent with DB::afterCommit, so a rollback sends nothing.
 - Due dates live in ConfirmationEffects::prepDueAt() (day before the start or hand-over, team decision 6) and returnDueAt() (event end or rental return). Task numbers are «T-{id}».
