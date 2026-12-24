@@ -1,17 +1,19 @@
-{{-- BKG-07 «الفريق» (US-048b), as the prototype's PANE.team: each assignment with name (a freelancer opens FRL-03),
+{{-- BKG-07 «الفريق» (US-048b, US-037-a), as the prototype's PANE.team: each assignment with name (a freelancer opens FRL-03),
      role, amount, costume colour, message state and confirmation (BR-055); the counter; «المواصلات» (US-037-c);
-     «الموردون» of the external stock lines. «+ تعيين شخص» opens BKG-09 (US-037-a); the row actions are US-037-a/b. --}}
+     «الموردون» of the external stock lines. «+ تعيين شخص» and «تعديل» open BKG-09 over the page (US-037-a);
+     «إلغاء التعيين» asks C-105 and removes the assignment (BKG-07 #29). --}}
 @php
     use App\Enums\ConfirmationStatus;
     use App\Enums\PersonType;
     use App\Livewire\Bookings\BookingPage;
+    use App\Support\Money;
     $live = BookingPage::can($b, 'team');
 @endphp
 <div data-team>
     <div class="row" style="flex-wrap:wrap;margin-bottom:6px">
         <b class="grow" style="min-width:150px" data-team-count>{{ $team->count() }} معيّن، {{ $unconfirmed }} غير مؤكد</b>
         @if ($live)
-            <a class="btn sm" data-act="assign" href="{{ route('bkg09', $b->id) }}"><x-icon name="plus" /> تعيين شخص</a>
+            <button type="button" class="btn sm" data-act="assign" wire:click="assign"><x-icon name="plus" /> تعيين شخص</button>
         @endif
     </div>
 
@@ -19,7 +21,7 @@
         <div class="state" style="padding:20px" data-empty>
             <p class="muted">لم يُعيَّن أحد بعد.</p>
             @if ($live)
-                <a class="btn" data-act="assign-empty" href="{{ route('bkg09', $b->id) }}"><x-icon name="plus" /> تعيين شخص</a>
+                <button type="button" class="btn" data-act="assign-empty" wire:click="assign"><x-icon name="plus" /> تعيين شخص</button>
             @endif
         </div>
     @else
@@ -49,6 +51,13 @@
                     </div>
                     @if ($phone)
                         <div class="row" style="gap:4px;flex-wrap:wrap;margin-top:4px"><x-phone-links :number="$phone" /></div>
+                    @endif
+                    @if ($live)
+                        <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px" x-data>
+                            <button type="button" class="btn sm o" data-act="edit-assign" wire:click="assign({{ $a->id }})">تعديل</button>
+                            <button type="button" class="btn sm o" data-act="remove-assign" style="color:var(--err)"
+                                    x-on:click="Dania.confirm({ code: 'C-105', title: 'إلغاء التعيين', danger: true, vars: { 'الاسم': @js($person?->name ?? ''), 'الدور': @js($a->role?->name ?? '') }, then: () => $wire.removeRow({{ $a->id }}) })">إلغاء التعيين</button>
+                        </div>
                     @endif
                 </div>
             </div>

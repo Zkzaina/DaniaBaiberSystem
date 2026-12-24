@@ -30,6 +30,7 @@ const FOUNDATION_DEPENDENTS = [
     '2026_12_27_100001_add_payment_recording_tables',   // US-035 (booking_payments.reference_no)
     '2026_12_28_100001_create_warehouse_tasks_and_commissions_tables',   // US-036b (foreign keys to bookings)
     '2026_12_29_100001_add_is_imported_to_bookings',   // US-015-b (bookings.is_imported)
+    '2026_12_31_100001_add_note_and_team_key_to_booking_assignments',   // US-037-a (booking_assignments.note, team_key)
 ];
 
 const FOUNDATION_TABLES = [
