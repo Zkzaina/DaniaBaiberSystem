@@ -6,13 +6,13 @@ use App\Enums\BookingStatus;
 use App\Enums\BookingType;
 use App\Enums\LineType;
 use App\Models\Booking;
+use App\Models\User;
 
 /**
  * The one confirmation action of a draft (FSD 6.1.1, BR-032): «حفظ وتأكيد» in BKG-03 (US-036) and the first
  * payment in BKG-10 (US-035) both go through here.
  * - missing(): the fields required to confirm (BKG-03 «حقول التأكيد الإلزامية», BKG-05), named for E-124.
- * - confirm(): the status becomes «مؤكد». US-036 adds the confirmation effects here (messages N-01, N-02, N-10,
- *   warehouse tasks, payables and the commission entry, US-036 AC-4).
+ * - confirm(): the status becomes «مؤكد», then ConfirmationEffects runs «آثار التأكيد» (US-036b).
  */
 final class BookingConfirmation
 {
@@ -59,9 +59,11 @@ final class BookingConfirmation
     }
 
     /** Call inside the transaction that holds the booking row locked. */
-    public static function confirm(Booking $b): void
+    public static function confirm(Booking $b, ?User $actor = null): void
     {
         $b->status = BookingStatus::Confirmed;
         $b->save();   // Audited: «تعديل» الحالة مسودة → مؤكد; Versioned: a new version
+
+        ConfirmationEffects::apply($b, $actor ?? auth()->user());   // US-036b: tasks, stock, payables, commission, messages
     }
 }
