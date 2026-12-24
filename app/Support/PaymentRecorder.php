@@ -157,7 +157,7 @@ final class PaymentRecorder
             ])));
 
             if ($wasDraft) {
-                BookingConfirmation::confirm($b);
+                BookingConfirmation::confirm($b, $actor);
             }
 
             return [$payment, $wasDraft];

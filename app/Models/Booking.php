@@ -160,6 +160,16 @@ class Booking extends Model
         return $this->hasMany(BookingContractElement::class)->orderBy('sort')->orderBy('id');
     }
 
+    public function warehouseTasks(): HasMany
+    {
+        return $this->hasMany(WarehouseTask::class);
+    }
+
+    public function commissions(): HasMany
+    {
+        return $this->hasMany(Commission::class);
+    }
+
     public function assignments(): HasMany
     {
         return $this->hasMany(BookingAssignment::class);
