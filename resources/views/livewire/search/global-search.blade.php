@@ -70,6 +70,9 @@
                                         <span class="grow">{{ $row->customer?->name ?? '—' }}</span>
                                         <span class="small muted num">{{ $row->starts_at && ! $row->postponed_without_date ? AmmanTime::date($row->starts_at) : 'بلا موعد' }}</span>
                                         <x-badge group="booking" :status="$row->status->value" />
+                                    @elseif ($group['key'] === 'freelancer')
+                                        <span class="grow">{{ $row->name }} <span class="small muted">{{ $row->roles->pluck('name')->implode('، ') }}</span></span>
+                                        <span class="num muted" dir="ltr">{{ Phone::format($row->whatsapp) }}</span>
                                     @else
                                         <span class="grow">{{ $row->name }}</span>
                                         <span class="num muted" dir="ltr">{{ $row->phone ? Phone::format($row->phone) : '' }}</span>

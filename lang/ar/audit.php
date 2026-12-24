@@ -28,6 +28,7 @@ return [
         'avatar' => 'تغيير الصورة',
         'logout_all' => 'الخروج من كل الأجهزة',
         'reorder' => 'ترتيب',
+        'add_role' => 'إضافة دور جديد',   // US-021: a role typed in FRL-02
     ],
 
     // Who did it, when it was not a staff member's own action (FSD §4.1, SET-10).

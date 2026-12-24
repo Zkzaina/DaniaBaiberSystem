@@ -8,6 +8,7 @@ use App\Models\ContractElement;
 use App\Models\CostumeColor;
 use App\Models\Customer;
 use App\Models\EventType;
+use App\Models\Freelancer;
 use App\Models\FreelancerRole;
 use App\Models\OrganizationCategory;
 use App\Models\ViolationType;
@@ -37,6 +38,7 @@ final class RecycleBin
     public const SOURCES = [
         'booking' => ['booking', Booking::class],
         'customer' => ['customer', Customer::class],
+        'freelancer' => ['freelancer', Freelancer::class],   // US-021
         'event_types' => ['ref', EventType::class],
         'organization_categories' => ['ref', OrganizationCategory::class],
         'costume_colors' => ['ref', CostumeColor::class],
@@ -66,6 +68,7 @@ final class RecycleBin
             [$label, $number] = match ($kind) {
                 'booking' => ["$table.number", "$table.number"],
                 'customer' => ["$table.name", "$table.phone"],
+                'freelancer' => ["$table.name", "$table.whatsapp"],   // US-021
                 'ref' => ["concat($table.name, ' (', ?, ')')", 'null'],
                 default => ["$table.name", 'null'],
             };
@@ -122,6 +125,8 @@ final class RecycleBin
         return match (self::SOURCES[$source][0]) {
             'customer' => $record->phone && Customer::query()->where('phone', $record->phone)->exists() ? Phone::format($record->phone) : null,
             'ref' => $record::nameTaken($record->name) ? $record->name : null,
+            // US-021: a WhatsApp number belongs to one freelancer outside the trash (A-62)
+            'freelancer' => Freelancer::query()->where('whatsapp', $record->whatsapp)->exists() ? Phone::format($record->whatsapp) : null,
             default => null,
         };
     }

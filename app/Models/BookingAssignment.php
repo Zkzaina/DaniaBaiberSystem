@@ -41,6 +41,12 @@ class BookingAssignment extends Model
         return $this->belongsTo(Booking::class);
     }
 
+    /** The freelancer (person_type freelancer · US-021). */
+    public function freelancer(): BelongsTo
+    {
+        return $this->belongsTo(Freelancer::class)->withTrashed();
+    }
+
     /** The internal user (person_type user). */
     public function user(): BelongsTo
     {
