@@ -537,3 +537,12 @@ button.mbar{cursor:pointer;border:0;background:none;padding:0;width:100%;font:in
 /* US-058 WH-06: the thumbnail is a button that opens the photo large (prototype cursor:zoom-in) */
 .zoomb{display:block;padding:0;border:0;background:none;cursor:zoom-in;border-radius:8px;flex:none}
 .zoomb .thumb{pointer-events:none}
+
+/* DOC-01 and DOC-02 pages (US-053; prototype .docbar, .docs): the buttons and the paper's size above the A4 sheet */
+.docbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.docs{display:grid;justify-items:center;background:#e6dccb;padding:16px 8px;border-radius:12px;overflow:hidden}
+.docs .skel,.docs .pp-sheet{width:100%;max-width:794px}
+.docs .skel{height:420px;margin:0}
+.docs .pp-sheet:not(.on){box-shadow:none}
+.docs .pp-sheet.on{box-shadow:0 8px 24px #0003}
+.docs iframe{width:794px}

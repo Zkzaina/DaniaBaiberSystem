@@ -276,3 +276,9 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - WH-06 reads App\Support\WarehouseStock::query(): one UNION ALL over inventory_items, products and koshas that are active, not deleted and located in «المستودع», selecting only the photo, the name, the type and the quantity (never a price or a cost, BR-004). App\Models\WarehouseStockRow is its read-only model (like TrashEntry). A story that stores a new kind of thing in the warehouse adds it to WarehouseStock::TYPES.
 - A made-to-order product has no quantity (null, shown «—»); a kosha is 1. The thumbnail opens large through Dania.zoomPhoto(url) (public/js/dania-photos.js); the `.zoomb` button style is shared in dania.css.
 - WH-06 has no export, no bulk action and no audit line: WithList::canExport() returns false, so the server refuses «تصدير» too.
+
+## Receipts and document pages (US-053, 24-12-2026)
+- DOC-02 is App\Livewire\Documents\ReceiptPage at route doc02 ({payment} is the booking_payments id): half an A4 sheet, numbered as the payment's revenue entry, with the booking's branch (the prototype). A missing payment, a deleted booking and an outgoing entry say E-904. The security («تأمين») is not a booking payment, so its receipt waits for US-038.
+- «المدفوع حتى هذه الدفعة» is BookingBalance::paidUpTo(): the payments not cancelled, ordered by paid_at then id, the same order as «المتبقي بعدها» in BKG-07.
+- The amount in words is App\Support\MoneyWords::of($fils), ported from the prototype (millions added). Do not write another one.
+- A document with a page of its own (DOC-02 now, DOC-01 in US-052) uses the trait WithDocPage and `<x-doc-page>`: «طباعة», «تنزيل PDF» (the share menu on a phone), S-003, E-701 and the audit actions print_{name} and download_{name} of docAudit(). `letterhead: false` on PrintDocument prints the html as the whole sheet (print/sheet.blade.php), with no shared header, page number or issue time.

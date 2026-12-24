@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Enums\TransactionStatus;
 use App\Models\Booking;
+use App\Models\BookingPayment;
 
 /**
  * A booking's money (BKG-07 rule 2, A-49): total due = final price + active fines; paid = the customer payments
@@ -16,6 +17,19 @@ final class BookingBalance
     {
         return (int) $b->payments()
             ->whereHas('transaction', fn ($t) => $t->where('status', '!=', TransactionStatus::Cancelled->value))
+            ->sum('amount_fils');
+    }
+
+    /**
+     * «المدفوع حتى هذه الدفعة» on a receipt (DOC-02, US-053): the payments not cancelled, in time order (paid_at, then
+     * id), up to and including this one. A cancelled payment does not count itself.
+     */
+    public static function paidUpTo(BookingPayment $p): int
+    {
+        return (int) BookingPayment::query()->where('booking_id', $p->booking_id)
+            ->whereHas('transaction', fn ($t) => $t->where('status', '!=', TransactionStatus::Cancelled->value))
+            ->where(fn ($q) => $q->where('paid_at', '<', $p->paid_at)
+                ->orWhere(fn ($q) => $q->where('paid_at', $p->paid_at)->where('id', '<=', $p->id)))
             ->sum('amount_fils');
     }
 

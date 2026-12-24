@@ -61,7 +61,7 @@ trait WithPrint
     public function logPrint(): void
     {
         $doc = $this->printDocument();
-        Audit::log('print', $doc->entity, [Audit::row('المستند', null, $doc->title)]);
+        $this->auditPrint($doc, 'print', $doc->title);
     }
 
     /** «حفظ PDF» */
@@ -115,13 +115,25 @@ trait WithPrint
             $file = $kind === 'pdf' ? app(Printer::class)->pdf($doc) : app(Printer::class)->png($doc);
         } catch (Throwable $e) {
             report($e);
-            $this->toast(msg('E-900'), 'e');
+            $this->toast(msg($this->printError()), 'e');
 
             return null;
         }
 
-        Audit::log('download', $doc->entity, [Audit::row('المستند', null, $doc->filename.'.'.$kind)]);
+        $this->auditPrint($doc, 'download', $doc->filename.'.'.$kind);
 
         return $file;
+    }
+
+    /** The audit line of a print or a download. A document page writes its own (WithDocPage). */
+    protected function auditPrint(PrintDocument $doc, string $action, string $value): void
+    {
+        Audit::log($action, $doc->entity, [Audit::row('المستند', null, $value)]);
+    }
+
+    /** The message when a file cannot be made. */
+    protected function printError(): string
+    {
+        return 'E-900';
     }
 }

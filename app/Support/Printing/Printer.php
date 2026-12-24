@@ -18,12 +18,18 @@ class Printer
     /** The whole page as HTML. */
     public function html(PrintDocument $doc): string
     {
-        return view('print.page', [
+        return view($doc->letterhead ? 'print.page' : 'print.sheet', [
             'doc' => $doc,
             'branch' => $doc->branch ?? Branch::orderBy('sort')->first(),
-            'logo' => 'data:image/jpeg;base64,'.base64_encode((string) file_get_contents(public_path('img/logo.jpg'))),
+            'logo' => self::logo(),
             'issued' => AmmanTime::dateTime(now()),
         ])->render();
+    }
+
+    /** The logo inside the page itself: Chrome gets the page as text, with no address to load files from. */
+    public static function logo(): string
+    {
+        return 'data:image/jpeg;base64,'.base64_encode((string) file_get_contents(public_path('img/logo.jpg')));
     }
 
     public function pdf(PrintDocument $doc): string
