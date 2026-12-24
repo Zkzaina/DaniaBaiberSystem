@@ -164,3 +164,10 @@ These settle the open decisions referenced in the developer prompts ("follow the
 - «حذفه» is read from the record's last «حذف» line in audit_logs: every delete from the interface must write it (Audited does; a booking delete in US-044-b must log it too).
 - Deleting a draft (US-044-b) soft-deletes its lines with the same deleted_at as the booking: restore brings back only the lines with that exact time.
 - No permanent delete, no Prunable, no scheduled cleanup (A-92).
+
+## Website content (US-018, 24-12-2026)
+- SET-12 is stored in website_content, one row per tab (home, about, contact, seo) with JSON fields; each text is {ar, en}. Public pages read it through App\Support\WebsiteContent: text() gives the Arabic text when the English field is empty (A-94); featured() gives the chosen items still visible on the website; whatsappBranch() always returns an active branch; preview($token) gives the unsaved content of «معاينة الموقع».
+- Featured items come from App\Support\WebsiteCatalogue::$sources, empty until the catalogue exists (Zeina's decision: build US-018 before US-023). US-023 (services), US-024 (koshas), US-025 (packages) and US-027 (products) each add kind => [label, model]; the model needs 
+ame (and 
+ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
+- US-018 is two PRs: first texts, featured items, contact and search engines; then the photos (hero up to 5, about photo, gallery up to 60 with the «المعرض» tab) on the public disk.

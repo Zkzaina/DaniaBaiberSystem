@@ -395,3 +395,10 @@ h1,h2,h3,p{margin:0}
 .rte{min-height:112px;height:auto;line-height:1.7;overflow-wrap:anywhere;white-space:normal}
 .rte p{margin:0}
 .rte ul,.rte ol{margin:0;padding-inline-start:22px}
+
+/* SET-12 (US-018): «عربي» / «English», as the prototype */
+.segw{display:flex;flex-wrap:wrap;gap:6px}
+.segw label{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:4px 14px;border:1px solid var(--line);border-radius:999px;background:#fffaf1;cursor:pointer;font-size:13.5px}
+.segw input{position:absolute;opacity:0;pointer-events:none}
+.segw label:has(input:checked){background:var(--wine);border-color:var(--wine);color:#fff}
+.segw label:has(input:focus-visible){outline:3px solid #bd782b;outline-offset:2px}
