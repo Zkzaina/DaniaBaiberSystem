@@ -184,7 +184,7 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - A stock quantity changes only with a line in inventory_movements (A-69): «opening» when made, «manual» from the form (with its own audit line «تعديل كمية», action adjust_qty), later sale, cancel and receipt. Stock lists say S-504 after «تعطيل»/«تفعيل» and E-501 for a used row (activeMessage(), usedMessage() of WithCatalogueList); their «⋮» has no «تعديل» or «نسخ».
 
 ## Import (US-015-a, 24-12-2026)
-- SET-08 offers only the kinds in App\Support\Imports\Imports::KINDS (customers and freelancers; items and products after US-026 and US-027, Zeina's decision; upcoming bookings with US-015-b). A kind extends ImportKind: columns(), help(), check(row, seen) and commit(row). Freelancer roles are matched by folded name; a new name is added to SET-04 (as FRL-02 does), a disabled one is not given.
+- SET-08 offers only the kinds in App\Support\Imports\Imports::KINDS (customers, freelancers, items and products; upcoming bookings with US-015-b). Items and products extend StockImport: one price column «السعر — {الفرع}» per active branch, so a template downloaded before a branch was added or disabled no longer matches (E-812). A kind extends ImportKind: columns(), help(), check(row, seen) and commit(row). Freelancer roles are matched by folded name; a new name is added to SET-04 (as FRL-02 does), a disabled one is not given.
 - The check and the import are queued jobs (CheckImport, RunImport) writing progress to import_jobs; run `php artisan queue:work` beside `artisan serve` (docs/SETUP.md step 10). Tests use the sync queue.
 - php.ini needs upload_max_filesize 12M and post_max_size 16M on every machine (docs/SETUP.md step 3).
 
@@ -231,3 +231,9 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - A kosha's location is location_id on stock_locations, like items and products (A-68, A-70); US-054 puts the «المستودع» koshas in the prep tasks.
 - Kosha::isUsed() checks booking lines; US-025 adds package lines there (E-651).
 - public/js/dania-sortable.js works for a list inside a row of another list: each list moves only its own direct [data-row] children.
+
+## Confirmation effects (US-036b, 24-12-2026)
+- BookingConfirmation::confirm() runs App\Support\ConfirmationEffects::apply() in the same transaction: warehouse tasks (warehouse_tasks, warehouse_task_items) for lines located in «المستودع» with N-17 to every WH user; ready products of an event booking out of stock («sale» movement, «تعديل كمية» audit); an external_stock payable per supplier line with a cost (booking_items.payable_id); one commissions row for an EM creator of an event booking at Settings::valueAt('commission_rate', now). N-01 and N-10 are sent with DB::afterCommit, so a rollback sends nothing.
+- Due dates live in ConfirmationEffects::prepDueAt() (day before the start or hand-over, team decision 6) and returnDueAt() (event end or rental return). Task numbers are «T-{id}».
+- Messages to customers, freelancers and suppliers go through Messenger::toRecipient(); with no number the line is stored with status Message::NO_NUMBER («لم تُرسل — لا يوجد رقم», A-86) and never resent.
+- Later stories add their part inside ConfirmationEffects: US-037-a (N-02 and freelancer payables), US-034-d (external payment payables), US-024 (koshas in the warehouse tasks). US-040/041/042/046 update the tasks; US-081 reads the commissions.

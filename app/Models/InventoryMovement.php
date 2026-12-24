@@ -16,6 +16,9 @@ class InventoryMovement extends Model
 
     public const MANUAL = 'manual';
 
+    /** A ready product taken out by a confirmed event booking (US-036b, A-51) or a sale (US-047). */
+    public const SALE = 'sale';
+
     /** A shipment received (WH-05 · US-059, through Product::receive). */
     public const RECEIPT = 'receipt';
 

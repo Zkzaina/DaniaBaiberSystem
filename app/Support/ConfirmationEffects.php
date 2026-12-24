@@ -1,0 +1,251 @@
+<?php
+
+namespace App\Support;
+
+use App\Enums\BookingType;
+use App\Enums\CommissionKind;
+use App\Enums\LineType;
+use App\Enums\PayableStatus;
+use App\Enums\PayableType;
+use App\Enums\ProductKind;
+use App\Enums\Role;
+use App\Enums\WarehouseTaskStatus;
+use App\Enums\WarehouseTaskType;
+use App\Messaging\Messenger;
+use App\Models\Booking;
+use App\Models\BookingItem;
+use App\Models\Commission;
+use App\Models\InventoryItem;
+use App\Models\InventoryMovement;
+use App\Models\Payable;
+use App\Models\Product;
+use App\Models\Supplier;
+use App\Models\User;
+use App\Models\WarehouseTask;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * «آثار التأكيد» (FSD 6.1.1, US-036b), run by BookingConfirmation::confirm() inside the transaction that confirms
+ * the booking, so «حفظ وتأكيد» (BKG-03) and a draft's first payment (BKG-10) get the same effects:
+ * - warehouse: one prep and one return task for the lines located in «المستودع», and N-17 to every warehouse user (BR-061);
+ * - ready products of an event booking taken out of stock, with a «sale» movement and an audit line (A-51);
+ * - payables «مستحق» for the external stock cost of each supplier line (BR-127);
+ * - one commission line for the creator when she is a staff member and the booking is an event (BR-150);
+ * - N-01 to the customer and N-10 to each supplier, queued after the commit.
+ * N-02 and the freelancer payables come with US-037-a, the external payments with US-034-d, koshas with US-024.
+ */
+final class ConfirmationEffects
+{
+    public static function apply(Booking $b, ?User $actor = null): void
+    {
+        $now = CarbonImmutable::now(AmmanTime::ZONE);
+        $lines = $b->items()->get();
+
+        self::warehouseTasks($b, $lines);
+        if ($b->type === BookingType::Event) {
+            self::takeReadyProducts($b, $lines, $actor);
+        }
+        $suppliers = self::supplierPayables($b, $lines);
+        self::commission($b, $now);
+
+        // the messages leave only once the booking, its payment and its records are saved
+        $bookingId = $b->id;
+        DB::afterCommit(function () use ($bookingId, $suppliers) {
+            $booking = Booking::query()->with(['customer', 'branch', 'eventType', 'responsible'])->find($bookingId);
+            if ($booking) {
+                self::sendCustomer($booking);
+                self::sendSuppliers($booking, $suppliers);
+            }
+        });
+    }
+
+    /* ---------- warehouse (BR-061) ---------- */
+
+    /** The prep task is due the day before the event, or before the rental hand-over (team decision 6). */
+    public static function prepDueAt(Booking $b): ?CarbonImmutable
+    {
+        $start = $b->type === BookingType::Rental ? $b->delivery_at : ($b->starts_at ?? $b->event_date);
+
+        return $start ? CarbonImmutable::parse($start)->subDay() : null;
+    }
+
+    /** The return task is due at the end of the event, or at the rental's return (FSD 6.7.1). */
+    public static function returnDueAt(Booking $b): ?CarbonImmutable
+    {
+        $end = $b->type === BookingType::Rental ? $b->return_at : ($b->ends_at ?? $b->starts_at ?? $b->event_date);
+
+        return $end ? CarbonImmutable::parse($end) : null;
+    }
+
+    /** @return list<array{type: class-string, id: int, qty: int}> the lines whose item is located in «المستودع» */
+    public static function warehouseLines(Collection $lines): array
+    {
+        $models = [LineType::InventoryItem->value => InventoryItem::class, LineType::Product->value => Product::class];
+        $out = [];
+        foreach ($lines as $line) {
+            $class = $models[$line->line_type instanceof LineType ? $line->line_type->value : $line->line_type] ?? null;
+            if (! $class || ! $line->ref_id) {
+                continue;
+            }
+            $item = $class::query()->with('location')->find($line->ref_id);
+            if ($item && $item->location && $item->location->branch_id === null) {
+                $out[] = ['type' => $class, 'id' => (int) $item->id, 'qty' => (int) $line->qty];
+            }
+        }
+
+        return $out;
+    }
+
+    private static function warehouseTasks(Booking $b, Collection $lines): void
+    {
+        $items = self::warehouseLines($lines);
+        if (! $items || $b->warehouseTasks()->exists()) {
+            return;
+        }
+
+        $prepAt = self::prepDueAt($b);
+        foreach ([[WarehouseTaskType::Prep, WarehouseTaskStatus::New, $prepAt], [WarehouseTaskType::Return, WarehouseTaskStatus::Awaiting, self::returnDueAt($b)]] as [$type, $status, $due]) {
+            $task = WarehouseTask::create(['booking_id' => $b->id, 'type' => $type, 'status' => $status, 'due_at' => $due ?? now()]);
+            $task->update(['number' => 'T-'.$task->id]);
+            foreach ($items as $i) {
+                $task->items()->create(['item_type' => $i['type'], 'item_id' => $i['id'], 'qty' => $i['qty']]);
+            }
+        }
+
+        // N-17 (in-app) to every warehouse user: date, time and count only (BR-004)
+        $warehouse = User::query()->where('role', Role::WH->value)->where('is_active', true)->get();
+        Notices::send($warehouse, 'N-17', [
+            'التاريخ' => $prepAt ? AmmanTime::date($prepAt) : '—',
+            'الوقت' => $prepAt ? AmmanTime::time($prepAt->format('H:i')) : '—',
+            'العدد' => count($items),
+        ], Navigation::SCREENS['WH-01'][1]);
+    }
+
+    /* ---------- stock (A-51) ---------- */
+
+    private static function takeReadyProducts(Booking $b, Collection $lines, ?User $actor): void
+    {
+        foreach ($lines as $line) {
+            if (($line->line_type instanceof LineType ? $line->line_type : LineType::tryFrom((string) $line->line_type)) !== LineType::Product || ! $line->ref_id) {
+                continue;
+            }
+            $product = Product::query()->lockForUpdate()->find($line->ref_id);
+            if (! $product || $product->kind !== ProductKind::Ready) {
+                continue;
+            }
+            $from = (int) $product->quantity;
+            $to = max(0, $from - (int) $line->qty);   // the quantity column cannot go below zero
+            if ($from === $to) {
+                continue;
+            }
+            $product->forceFill(['quantity' => $to])->saveQuietly();
+            $product->recordMovement($to - $from, InventoryMovement::SALE, $actor?->id, $b->number);
+            Audit::log('adjust_qty', $product, [Audit::row('الكمية', (string) $from, (string) $to), Audit::row('الحجز', null, $b->number)]);
+        }
+    }
+
+    /* ---------- payables (BR-127) ---------- */
+
+    /** @return array<int, list<int>> supplier id => the ids of its lines, for N-10 */
+    private static function supplierPayables(Booking $b, Collection $lines): array
+    {
+        $bySupplier = [];
+        $due = ($b->type === BookingType::Rental ? $b->delivery_at : null) ?? $b->event_date ?? now();
+        foreach ($lines as $line) {
+            $type = $line->line_type instanceof LineType ? $line->line_type : LineType::tryFrom((string) $line->line_type);
+            if ($type !== LineType::ExternalItem || ! $line->supplier_id) {
+                continue;
+            }
+            $bySupplier[(int) $line->supplier_id][] = (int) $line->id;
+            if ($line->payable_id || (int) $line->cost_fils <= 0) {
+                continue;
+            }
+            $payable = Payable::create([
+                'type' => PayableType::ExternalStock,
+                'booking_id' => $b->id,
+                'supplier_id' => $line->supplier_id,
+                'description' => $line->name_snapshot.' × '.$line->qty,
+                'amount_fils' => (int) $line->cost_fils,
+                'paid_fils' => 0,
+                'due_date' => CarbonImmutable::parse($due)->toDateString(),
+                'status' => PayableStatus::Due,
+            ]);
+            BookingItem::query()->whereKey($line->id)->update(['payable_id' => $payable->id]);
+        }
+
+        return $bySupplier;
+    }
+
+    /* ---------- commission (BR-150) ---------- */
+
+    /** Event bookings created by a staff member (EM), at the SET-07 rate in force on the confirmation day. */
+    private static function commission(Booking $b, CarbonImmutable $now): void
+    {
+        $creator = $b->creator;
+        if ($b->type !== BookingType::Event || ! $creator || $creator->role !== Role::EM || $b->commissions()->exists()) {
+            return;
+        }
+        $rate = (int) (Settings::valueAt('commission_rate', $now) ?? 0);
+        $base = (int) $b->final_price_fils;
+
+        Commission::create([
+            'user_id' => $creator->id,
+            'month' => $now->format('Y-m'),
+            'kind' => CommissionKind::Commission,
+            'booking_id' => $b->id,
+            'source_date' => $now->toDateString(),
+            'base_fils' => $base,
+            'rate' => $rate,
+            'amount_fils' => intdiv($base * $rate + 5000, 10000),   // rounded to the nearest fils
+        ]);
+    }
+
+    /* ---------- messages ---------- */
+
+    /** N-01 to the customer; with no number it is logged «لم تُرسل — لا يوجد رقم» (A-86). No customer: nothing. */
+    private static function sendCustomer(Booking $b): void
+    {
+        $c = $b->customer;
+        if (! $c) {
+            return;
+        }
+        $start = $b->starts_at ?? $b->delivery_at;
+        app(Messenger::class)->toRecipient('customer', $c->id, $c->whatsapp ?: $c->phone, 'N-01', [
+            'اسم_العميل' => $c->name,
+            'رقم_الحجز' => $b->number,
+            'نوع_المناسبة' => $b->eventType?->name ?? $b->type->label(),
+            'التاريخ' => $b->event_date ? AmmanTime::date($b->event_date) : ($start ? AmmanTime::date($start) : ''),
+            'الوقت' => $start ? AmmanTime::time($start->format('H:i')) : '',
+            'المكان' => (string) $b->venue,
+            'المدفوع' => Money::number((int) $b->paid_fils),
+            'المتبقي' => Money::number(BookingBalance::remaining($b)),
+            'واتساب_الفرع' => Phone::format($b->branch?->whatsapp ?: $b->branch?->phone),
+        ], $b->id);
+    }
+
+    /** N-10 to each supplier of the external stock, with its items and quantities (BR-127). */
+    private static function sendSuppliers(Booking $b, array $bySupplier): void
+    {
+        $staff = $b->responsible;
+        foreach ($bySupplier as $supplierId => $lineIds) {
+            $supplier = Supplier::find($supplierId);
+            if (! $supplier) {
+                continue;
+            }
+            $lines = BookingItem::query()->whereIn('id', $lineIds)->orderBy('sort_order')->orderBy('id')->get();
+            $receive = $lines->pluck('supplier_receive_at')->filter()->min();
+            $return = $lines->pluck('supplier_return_at')->filter()->max();
+            app(Messenger::class)->toRecipient('supplier', $supplier->id, $supplier->whatsapp ?: $supplier->phone, 'N-10', [
+                'اسم_المورد' => $supplier->name,
+                'التاريخ' => $b->event_date ? AmmanTime::date($b->event_date) : '',
+                'الأصناف_والكميات' => $lines->map(fn ($l) => $l->name_snapshot.' × '.$l->qty)->implode('، '),
+                'موعد_الاستلام' => $receive ? AmmanTime::dateTime($receive) : '—',
+                'موعد_الإرجاع' => $return ? AmmanTime::dateTime($return) : '—',
+                'اسم_الموظفة' => (string) $staff?->name,
+                'رقم_الموظفة' => Phone::format($staff?->phone),
+            ], $b->id);
+        }
+    }
+}

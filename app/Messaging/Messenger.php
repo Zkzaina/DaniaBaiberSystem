@@ -35,6 +35,35 @@ class Messenger
     }
 
     /**
+     * A notice to a customer, freelancer or supplier, kept in the message log with its booking.
+     * With no number the message is logged «لم تُرسل — لا يوجد رقم» (Message::NO_NUMBER, A-86) and sent to no one;
+     * such a line cannot be resent.
+     *
+     * @return Message|null null when the template is switched off or rejected: nothing sent, nothing logged (SET-05)
+     */
+    public function toRecipient(string $type, ?int $id, ?string $phone, string $code, array $vars, ?int $bookingId = null): ?Message
+    {
+        $template = MessageTemplates::approved($code);
+        if ($template === null) {
+            return null;
+        }
+        $text = self::fill($template, $vars);
+        $phone = filled($phone) ? $phone : null;
+
+        return Message::create([
+            'template_code' => $code,
+            'recipient_type' => $type,
+            'recipient_id' => $id,
+            'phone' => $phone,
+            'body' => $text,
+            'booking_id' => $bookingId,
+            'status' => $phone ? Message::LOGGED : Message::NO_NUMBER,
+            'attempts' => $phone ? 1 : 0,
+            'provider_message_id' => $phone ? $this->whatsapp->send($phone, $text, $text) : null,
+        ]);
+    }
+
+    /**
      * @param  list<string>  $secret  names of $vars that must never be stored
      * @return Message|null null when the template is switched off or rejected: nothing sent, nothing logged (SET-05)
      *
