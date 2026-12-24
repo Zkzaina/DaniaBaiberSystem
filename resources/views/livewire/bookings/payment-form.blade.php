@@ -1,5 +1,6 @@
 {{-- BKG-10 · تسجيل دفعة (US-035), as the prototype: a window (a drawer on a phone) with «المتبقي», the fields and «تسجيل»;
-     after saving, S-109 with «طباعة الإيصال» and «إغلاق». Until BKG-07 (US-048) it opens over its own page. --}}
+     after saving, S-109 with «طباعة الإيصال» and «إغلاق». Over BKG-07 ($embedded, US-048b) closing tells the page;
+     on its own page it goes back to the booking. --}}
 @php
     use App\Support\Money;
     $done = $this->payment();
@@ -7,7 +8,7 @@
 @endphp
 <div x-data="{
         close() {
-            const go = () => { Dania.markClean(); location.href = @js($back); };
+            const go = () => { Dania.markClean(); @if ($embedded) $wire.close(); @else location.href = @js($back); @endif };
             ! @js((bool) $done) && Dania.isDirty() ? Dania.confirm({ code: 'C-001', title: 'تغييرات غير محفوظة', then: go }) : go();
         },
     }"
@@ -29,10 +30,15 @@
                 </div>
                 <div class="mdl-f">
                     <a class="btn" href="{{ route('doc02', $done->id) }}" data-receipt><x-icon name="print" /> طباعة الإيصال</a>
-                    <a class="btn o" href="{{ $back }}" data-done>إغلاق</a>
+                    @if ($embedded)
+                        <button type="button" class="btn o" wire:click="close" data-done>إغلاق</button>
+                    @else
+                        <a class="btn o" href="{{ $back }}" data-done>إغلاق</a>
+                    @endif
                 </div>
             @else
-                <div class="mdl-b" data-dirty-guard>
+                {{-- a form, so the C-001 guard and the kept inputs (US-089) read its fields; «تسجيل» is the button below --}}
+                <form class="mdl-b" data-dirty-guard x-on:submit.prevent>
                     <div class="infobox"><x-icon name="money" /><span>المتبقي: <b class="num" data-remaining>{{ Money::format($this->remaining()) }}</b></span></div>
                     @error('booking')<div class="ferr" role="alert" data-booking-error>{{ $message }}</div>@enderror
 
@@ -87,7 +93,7 @@
                     <x-field name="note" label="ملاحظة">
                         <input id="note" class="in" wire:model="note" maxlength="255" aria-describedby="note-error">
                     </x-field>
-                </div>
+                </form>
                 <div class="mdl-f">
                     <button type="button" class="btn" wire:click="submit" wire:loading.attr="disabled" data-save data-submit>تسجيل</button>
                     <button type="button" class="btn o" x-on:click="close()" data-cancel>إلغاء</button>

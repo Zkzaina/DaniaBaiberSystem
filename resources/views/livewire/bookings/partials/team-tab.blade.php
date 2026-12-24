@@ -1,0 +1,75 @@
+{{-- BKG-07 «الفريق» (US-048b), as the prototype's PANE.team: each assignment with name (a freelancer opens FRL-03),
+     role, amount, costume colour, message state and confirmation (BR-055); the counter; «المواصلات» (US-037-c);
+     «الموردون» of the external stock lines. «+ تعيين شخص» opens BKG-09 (US-037-a); the row actions are US-037-a/b. --}}
+@php
+    use App\Enums\ConfirmationStatus;
+    use App\Enums\PersonType;
+    use App\Livewire\Bookings\BookingPage;
+    $live = BookingPage::can($b, 'team');
+@endphp
+<div data-team>
+    <div class="row" style="flex-wrap:wrap;margin-bottom:6px">
+        <b class="grow" style="min-width:150px" data-team-count>{{ $team->count() }} معيّن، {{ $unconfirmed }} غير مؤكد</b>
+        @if ($live)
+            <a class="btn sm" data-act="assign" href="{{ route('bkg09', $b->id) }}"><x-icon name="plus" /> تعيين شخص</a>
+        @endif
+    </div>
+
+    @if ($team->isEmpty())
+        <div class="state" style="padding:20px" data-empty>
+            <p class="muted">لم يُعيَّن أحد بعد.</p>
+            @if ($live)
+                <a class="btn" data-act="assign-empty" href="{{ route('bkg09', $b->id) }}"><x-icon name="plus" /> تعيين شخص</a>
+            @endif
+        </div>
+    @else
+        @foreach ($team as $a)
+            @php
+                $isFreelancer = $a->person_type === PersonType::Freelancer;
+                $person = $isFreelancer ? $a->freelancer : $a->user;
+                $phone = $isFreelancer ? $person?->whatsapp : $person?->phone;
+                [$msgLabel, $msgClass] = BookingPage::messageState($messageOf[$a->id] ?? null);
+                $confirmed = $a->confirmation_status === ConfirmationStatus::Confirmed;
+            @endphp
+            <div class="trow" data-assignment="{{ $a->id }}">
+                <div>
+                    <b>
+                        @if ($isFreelancer && $person)
+                            <a href="{{ route('frl03', $person->id) }}" class="lnk" data-freelancer-link>{{ $person->name }}</a>
+                        @else
+                            {{ $person?->name ?? '—' }}
+                        @endif
+                    </b>
+                    <span class="muted">· {{ $a->role?->name ?? '—' }}@if (! $isFreelancer) · مستخدمة @endif</span>
+                    <div class="small">
+                        <span class="num">{{ money((int) $a->amount_fils) }}</span>
+                        @if ($a->costumeColor) · <span class="sw" style="background:{{ $a->costumeColor->color }}"></span> {{ $a->costumeColor->name }} @else · بدون لون @endif
+                        · الرسالة: <b @class([$msgClass === 'st-void' ? 'err-t' : ''])>{{ $msgLabel }}</b>
+                        · <span data-confirmation="{{ $a->confirmation_status->value }}" style="color:var(--{{ $confirmed ? 'ok' : 'warn' }})">{{ $confirmed ? 'مؤكد' : 'غير مؤكد' }}</span>
+                    </div>
+                    @if ($phone)
+                        <div class="row" style="gap:4px;flex-wrap:wrap;margin-top:4px"><x-phone-links :number="$phone" /></div>
+                    @endif
+                </div>
+            </div>
+        @endforeach
+    @endif
+
+    <h4>المواصلات</h4>
+    <div class="row"><span class="grow" data-transport>بدون</span></div>
+
+    <h4>الموردون</h4>
+    @if ($suppliers->isEmpty())
+        <p class="muted small" data-no-suppliers>لا يوجد مخزون خارجي.</p>
+    @else
+        @foreach ($suppliers as $l)
+            <div class="trow" data-supplier-line="{{ $l->id }}">
+                <div>
+                    <b>{{ $l->supplier?->name ?? '—' }}</b> <span class="muted">· {{ $l->name_snapshot }} × {{ $l->qty }}</span>
+                    <div class="small">{{ BookingPage::EXTERNAL_STATUS[$l->supplier_return_status] ?? BookingPage::EXTERNAL_STATUS['ordered'] }} ·
+                        <span style="color:var(--{{ $l->supplier_confirmed_at ? 'ok' : 'warn' }})">{{ $l->supplier_confirmed_at ? 'مؤكد' : 'غير مؤكد' }}</span></div>
+                </div>
+            </div>
+        @endforeach
+    @endif
+</div>

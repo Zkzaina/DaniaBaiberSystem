@@ -120,7 +120,7 @@ test('US-048 the action bar and «المزيد» follow the status (FSD 6.1.1); 
     $draft = bk(['status' => BookingStatus::Draft]);
     $page = Livewire::actingAs($this->em)->test(BookingPage::class, ['booking' => $draft->id]);
     $page->assertSeeHtml('data-act="edit" href="'.route('bkg03', $draft->id).'"')
-        ->assertSeeHtml('data-act="pay" href="'.route('bkg10', $draft->id).'"')
+        ->assertSeeHtml('data-act="pay" wire:click="pay"')   // BKG-10 as a window over the page (US-048b)
         ->assertSeeHtml('data-act="org"');
     expect(array_column(BookingPage::moreItems($draft), 'key'))->toBe(['contract', 'copy', 'transfer', 'delete']);
 
