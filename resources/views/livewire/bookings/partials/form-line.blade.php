@@ -1,12 +1,14 @@
-{{-- One line of BKG-03 step 2 (US-034-a): a service or a kosha, a package line (its contents follow it) or a content line
-     («ضمن الباقة», price 0 until edited). $row: the form row, $index: its place in the form, $kid: a content line,
-     $warning: W-101 for this line or null. «تعديل» opens BKG-08; the removal asks C-104 (a package takes its contents). --}}
+{{-- One line of BKG-03 step 2 (US-034-a, US-034-b): a service, a kosha, a stock item or a product, a package line (its
+     contents follow it) or a content line («ضمن الباقة», price 0 until edited). $row: the form row, $index: its place in the
+     form, $kid: a content line, $warning: W-101 for this line or null. «تعديل» opens BKG-08; the removal asks C-104 (a package
+     takes its contents). A made-to-order product shows its delivery date. --}}
 @php
     use App\Enums\LineType;
     use App\Support\BookingLines;
     use App\Support\Money;
+    use Carbon\CarbonImmutable;
     $isPackage = $row['type'] === LineType::Package->value;
-    $editable = in_array($row['type'], [LineType::Service->value, LineType::Kosha->value], true);
+    $editable = in_array($row['type'], [LineType::Service->value, LineType::Kosha->value, LineType::InventoryItem->value, LineType::Product->value], true);
 @endphp
 <div @class(['ln', 'kid' => $kid]) data-form-line="{{ $index }}" wire:key="fl-{{ $row['uid'] }}">
     <div>
@@ -16,6 +18,7 @@
         @if ($row['edited'])<span class="bd tg-price">سعر معدّل</span>@endif
         @if ($row['options'])<div class="m" data-options>{{ $row['options'] }}</div>@endif
         @if ($row['note'])<div class="m">{{ $row['note'] }}</div>@endif
+        @if (! empty($row['due']))<div class="m" data-due>موعد التسليم: <span class="num">{{ CarbonImmutable::parse($row['due'])->format('d/m/Y') }}</span></div>@endif
         @unless ($isPackage)
             <div class="m"><span class="num">{{ $row['qty'] }} × {{ Money::number((int) $row['unit']) }} = <b>{{ Money::format(BookingLines::total($row)) }}</b></span></div>
         @endunless

@@ -3,8 +3,10 @@
 namespace App\Support;
 
 use App\Enums\BookingStatus;
+use App\Enums\LineType;
 use App\Models\Booking;
 use App\Models\BookingItem;
+use App\Models\InventoryItem;
 use Carbon\CarbonImmutable;
 
 /**
@@ -15,6 +17,29 @@ use Carbon\CarbonImmutable;
  */
 final class BookingConflicts
 {
+    /**
+     * W-101 for a kosha or a stock item line at this time, or null when there is no clash (or the time is not set yet).
+     * A stock item's capacity is its quantity less what the other lines of this form hold (BookingLines::heldElsewhere).
+     * Products are never checked here (BR-036 names items and koshas only).
+     *
+     * @param  array<string, int>  $held
+     */
+    public static function warning(string $lineType, int $refId, string $name, int $qty, array $timing, array $held, ?int $except = null): ?string
+    {
+        if ($lineType === LineType::Kosha->value) {
+            $capacity = 1;
+        } elseif ($lineType === LineType::InventoryItem->value) {
+            $total = (int) InventoryItem::query()->whereKey($refId)->value('quantity');
+            $capacity = max(0, $total - (int) ($held[$lineType.':'.$refId] ?? 0));
+        } else {
+            return null;
+        }
+
+        $clash = self::find($lineType, $refId, max(1, $qty), $capacity, $timing, $except);
+
+        return $clash ? msg('W-101', ['الغرض' => $name, 'الحجز' => $clash['booking']->number, 'المتاح' => $clash['available']]) : null;
+    }
+
     /**
      * The first booking that holds the item at this time, with the quantity still free; null when there is no clash, or
      * when the time is not set on the form yet.

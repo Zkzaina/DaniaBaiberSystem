@@ -305,3 +305,10 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - The booking card is `<x-booking-card :b="$b" />`. Read its bookings with BookingAgenda::withCard(), so a list costs the same number of queries whatever its length. Its tags are BookingsPage::tags(), the same as BKG-01.
 - «إنجازي هذا الشهر» (EM only) is BookingAgenda::monthOf(): the number and the final prices of the counted bookings she created that are dated this month. US-081 adds «العمولة حتى اليوم» as the third figure of the `.mine` card and tests that part of AC-4.
 - The open tab and «حجوزاتي / الكل» are kept for the session; a new day starts on «اليوم».
+## Stock lines (US-034-b, 31-12-2026)
+- BKG-08 (LineEditor) is one window for four line types: service, kosha, stock item («غرض من المخزون», inventory_item) and product. BKG-03 #11 «+ غرض من المخزون» and #13 «+ منتج» open it; the titles and the field-2 label come from LineEditor::TITLES and ITEM_LABELS.
+- Field 9 (delivery date, booking_items.delivery_due_at, row key `due`) is required for a made-to-order product (E-001, E-005). It starts at today plus lead_days (BookingLines::defaultDue, A-72), else at the booking date. A package's made-to-order content gets the same default.
+- E-109 blocks a ready product above its stock, minus what the other lines of the same form already hold (BookingLines::heldElsewhere). Products are checked only at the time the line is added; the sale is taken at confirmation (ConfirmationEffects, A-51).
+- W-101 for a stock item or a kosha comes from one place, BookingConflicts::warning(): a stock item's capacity is its quantity less what the other lines of the form hold. It never blocks, and products are not checked (BR-036 names items and koshas).
+- Inactive items and products are not offered (selectable()); a line already saved keeps its name.
+- C-117 (branch change) re-prices stock items and products as well as services and koshas (BookingLines::reprice); package lines keep their price.

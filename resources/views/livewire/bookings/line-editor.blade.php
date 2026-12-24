@@ -1,7 +1,11 @@
-{{-- BKG-08 · إضافة بند أو تعديله (US-034-a), as the prototype: a window (a sheet on a phone) for a service or a kosha:
-     the item, the kosha's options, the quantity, the unit price (CMP-07, changing it marks «سعر معدّل»), the note.
-     W-101 warns when another booking holds the kosha at this time. «حذف البند» asks C-104 first. --}}
+{{-- BKG-08 · إضافة بند أو تعديله (US-034-a, US-034-b), as the prototype: a window (a sheet on a phone) for a service, a kosha,
+     a stock item or a product: the item, the kosha's options, the quantity, the unit price (CMP-07, changing it marks
+     «سعر معدّل»), the product type and the delivery date of a made-to-order product, the note.
+     W-101 warns when another booking holds a kosha or a stock item at this time; E-109 blocks a ready product above stock.
+     «حذف البند» asks C-104 first. --}}
 @php
+    use App\Models\InventoryItem;
+    use App\Models\Product;
     use App\Support\Money;
     $qtyValue = max(1, (int) $qty);
     $unitValue = Money::parse($unit) ?? 0;
@@ -16,16 +20,20 @@
 
             <form class="mdl-b" data-dirty-guard wire:submit.prevent="save" data-line-form>
                 @if ($editing)
-                    <div class="f"><div class="lbl">البند</div><div><b data-item-name>{{ $item?->name ?? $prefill['name'] ?? '—' }}</b></div></div>
+                    <div class="f"><div class="lbl">البند</div><div><b data-item-name>{{ $itemName }}</b></div></div>
                 @else
-                    <x-field name="item" label="{{ $isKosha ? 'الكوشة' : 'الخدمة' }}" required>
+                    <x-field name="item" label="{{ $itemLabel }}" required>
                         <select id="item" class="in" wire:change="pick($event.target.value)" data-item-select>
                             <option value="">اختاري…</option>
                             @foreach ($items as $it)
-                                <option value="{{ $it->id }}" @selected((string) $itemId === (string) $it->id)>{{ $it->name }}@if ($it->priceFor((int) $branchId) !== null) · {{ Money::format($it->priceFor((int) $branchId)) }}@endif</option>
+                                <option value="{{ $it->id }}" @selected((string) $itemId === (string) $it->id)>{{ $it->name }}@if ($it->priceFor((int) $branchId) !== null) · {{ Money::format($it->priceFor((int) $branchId)) }}@endif @if ($it instanceof Product && ! $it->isReady()) · حسب الطلب @elseif ($it instanceof Product || $it instanceof InventoryItem) · المتوفر {{ $it->quantity }} @endif</option>
                             @endforeach
                         </select>
                     </x-field>
+                @endif
+
+                @if ($isProduct)
+                    <div class="f" data-product-kind><div class="lbl">نوع المنتج</div><div>{{ $item->kind->label() }}</div></div>
                 @endif
 
                 @if ($isKosha && $groups)
@@ -49,6 +57,10 @@
 
                 <x-amount name="unit" label="سعر الوحدة" zero required wire:model="unit" data-unit-input />
 
+                @if ($madeToOrder)
+                    <x-date name="due" label="موعد التسليم" required wire:model="due" />
+                @endif
+
                 <div class="f" data-line-total>
                     <div class="lbl">الإجمالي</div>
                     <div class="num"><b>{{ Money::format($qtyValue * $unitValue) }}</b></div>
@@ -67,7 +79,7 @@
                 <button type="button" class="btn" wire:click="save" wire:loading.attr="disabled" data-save data-ok>{{ $editing ? 'حفظ' : 'إضافة' }}</button>
                 @if ($editing)
                     <button type="button" class="btn o" style="color:var(--err)" data-remove-line
-                            x-on:click="Dania.confirm({ code: 'C-104', danger: true, vars: { 'الاسم': @js($item?->name ?? $prefill['name'] ?? '') }, then: () => $wire.remove() })">حذف البند</button>
+                            x-on:click="Dania.confirm({ code: 'C-104', danger: true, vars: { 'الاسم': @js($itemName) }, then: () => $wire.remove() })">حذف البند</button>
                 @endif
                 <button type="button" class="btn o" wire:click="close" data-cancel>إلغاء</button>
             </div>
