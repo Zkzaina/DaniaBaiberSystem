@@ -16,7 +16,7 @@ use Throwable;
 /**
  * The parts every catalogue list shares (CAT-01, CAT-03, CAT-05, INV-01, INV-03; prototype «shared catalogue
  * list»): the thumbnail, one price column per active branch, «على الموقع», «الحالة» (نشط/معطّل, «نشط» by default),
- * W-802, and the row «⋮» «تعطيل» (C-504), «تفعيل» and «حذف» (E-651 first, then C-002).
+ * W-802, and the row «⋮» «تعطيل» (C-504), «تفعيل» and «حذف» (E-651 or E-501 first, then C-002).
  * The page gives catalogueModel() and uses WithList.
  */
 trait WithCatalogueList
@@ -127,15 +127,27 @@ trait WithCatalogueList
             return;
         }
 
-        $this->toast(msg($active ? 'S-353' : 'S-352', ['الاسم' => $row->name]));
+        $this->toast($this->activeMessage($active, $row));
     }
 
-    /** «⋮» → «حذف», before C-002: E-651 when it is used (A-81), as the prototype. */
+    /** The message after «تعطيل» or «تفعيل»: S-352/S-353 in the catalogue; the stock lists say S-504. */
+    protected function activeMessage(bool $active, Model $row): string
+    {
+        return msg($active ? 'S-353' : 'S-352', ['الاسم' => $row->name]);
+    }
+
+    /** E-651 in the catalogue (bookings or packages); the stock lists say E-501. */
+    protected function usedMessage(): string
+    {
+        return msg('E-651');
+    }
+
+    /** «⋮» → «حذف», before C-002: E-651 (or E-501) when it is used (A-81), as the prototype. */
     public function canDelete(int $id): bool
     {
         $row = $this->findRow($id);
         if ($row && $row->isUsed()) {
-            $this->toast(msg('E-651'), 'e');
+            $this->toast($this->usedMessage(), 'e');
 
             return false;
         }

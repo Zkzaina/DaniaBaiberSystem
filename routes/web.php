@@ -7,6 +7,8 @@ use App\Livewire\Auth\ForgotPasswordPage;
 use App\Livewire\Auth\NewPasswordPage;
 use App\Livewire\Auth\SignInPage;
 use App\Livewire\Bookings\EventBookingForm;
+use App\Livewire\Catalogue\ItemForm;
+use App\Livewire\Catalogue\ItemsPage;
 use App\Livewire\Catalogue\ServiceForm;
 use App\Livewire\Catalogue\ServicesPage;
 use App\Livewire\Customers\CustomerPage;
@@ -78,6 +80,7 @@ Route::middleware('auth')->group(function () use ($soon) {
         'FRL-01' => FreelancersPage::class,   // US-021
         'CAT-01' => ServicesPage::class,   // US-023
         'BKG-02' => fn () => view('bookings.type-picker'),   // US-030
+        'INV-01' => ItemsPage::class,   // US-026
     ];
 
     foreach (Navigation::SCREENS as $id => [$title, $path]) {
@@ -111,6 +114,11 @@ Route::middleware('auth')->group(function () use ($soon) {
     Route::get('/catalogue/services/new', ServiceForm::class)->middleware('role:sa,admin,employee')->name('cat02.new');
     Route::get('/catalogue/services/{service}', ServiceForm::class)
         ->middleware('role:sa,admin,employee')->whereNumber('service')->name('cat02');
+
+    // INV-02 · نموذج غرض (US-026): new and edit, from INV-01; WH has no access.
+    Route::get('/stock/items/new', ItemForm::class)->middleware('role:sa,admin,employee')->name('inv02.new');
+    Route::get('/stock/items/{item}', ItemForm::class)
+        ->middleware('role:sa,admin,employee')->whereNumber('item')->name('inv02');
 
     // SET-11 «تنزيل» (US-013): the encrypted file of a finished backup, SA only, with an audit line.
     Route::get('/settings/technical/backups/{backup}', function (Backup $backup) {

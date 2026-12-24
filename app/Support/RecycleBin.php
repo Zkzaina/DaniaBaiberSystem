@@ -10,6 +10,7 @@ use App\Models\Customer;
 use App\Models\EventType;
 use App\Models\Freelancer;
 use App\Models\FreelancerRole;
+use App\Models\InventoryItem;
 use App\Models\OrganizationCategory;
 use App\Models\Service;
 use App\Models\ViolationType;
@@ -41,6 +42,7 @@ final class RecycleBin
         'customer' => ['customer', Customer::class],
         'freelancer' => ['freelancer', Freelancer::class],   // US-021
         'services' => ['service', Service::class],   // US-023
+        'inventory_items' => ['item', InventoryItem::class],   // US-026
         'event_types' => ['ref', EventType::class],
         'organization_categories' => ['ref', OrganizationCategory::class],
         'costume_colors' => ['ref', CostumeColor::class],
@@ -131,6 +133,8 @@ final class RecycleBin
             'freelancer' => Freelancer::query()->where('whatsapp', $record->whatsapp)->exists() ? Phone::format($record->whatsapp) : null,
             // US-023: a service name is used once outside the trash, after the CMP-02 folding (E-014)
             'service' => Service::nameTaken($record->name) ? $record->name : null,
+            // US-026: an item name is used once outside the trash, after the CMP-02 folding (E-014)
+            'item' => InventoryItem::nameTaken($record->name) ? $record->name : null,
             default => null,
         };
     }

@@ -152,7 +152,7 @@ it('US-088 every menu entry of every role opens its screen («قيد البنا�
 
     foreach ($ids as $id) {
         $res = $this->actingAs($u)->get(route(Navigation::routeName($id)))->assertOk()->assertSee(Navigation::title($id));
-        if (! in_array($id, ['SET-01', 'AUTH-04', 'SET-04', 'SET-03', 'SET-10', 'CUS-01', 'SET-07', 'SET-11', 'SET-05', 'SET-06', 'SET-09', 'SET-12', 'SET-08', 'FRL-01', 'CAT-01', 'BKG-02'], true)) { // built screens: SET-01 (US-004), AUTH-04 (US-003), SET-04 (US-009), SET-03 (US-008), SET-10 (US-017), CUS-01 (US-020), SET-07 (US-010), SET-11 (US-013), SET-05 (US-012), SET-06 (US-014), SET-09 (US-016), SET-12 (US-018), SET-08 (US-015-a), FRL-01 (US-021), CAT-01 (US-023), BKG-02 (US-030)
+        if (! in_array($id, ['SET-01', 'AUTH-04', 'SET-04', 'SET-03', 'SET-10', 'CUS-01', 'SET-07', 'SET-11', 'SET-05', 'SET-06', 'SET-09', 'SET-12', 'SET-08', 'FRL-01', 'CAT-01', 'BKG-02', 'INV-01'], true)) { // built screens: SET-01 (US-004), AUTH-04 (US-003), SET-04 (US-009), SET-03 (US-008), SET-10 (US-017), CUS-01 (US-020), SET-07 (US-010), SET-11 (US-013), SET-05 (US-012), SET-06 (US-014), SET-09 (US-016), SET-12 (US-018), SET-08 (US-015-a), FRL-01 (US-021), CAT-01 (US-023), BKG-02 (US-030), INV-01 (US-026)
             $res->assertSee('قيد البناء');
         }
     }

@@ -60,7 +60,7 @@ it('US-008 AC-1 a new branch with both names, the Arabic address and the phone i
         ]);
 
     // the new branch has its own stock location (prototype, ERD stock_locations)
-    expect($b->stockLocation->name)->toBe('فرع الجامعة')->and(StockLocation::count())->toBe(3);
+    expect($b->stockLocation->name)->toBe('فرع الجامعة')->and(StockLocation::whereNotNull('branch_id')->count())->toBe(3);   // «المستودع» (US-026) has no branch
 
     $line = AuditLog::where('action', 'create')->where('entity_type', $b->getMorphClass())->where('entity_id', $b->id)->first();
     expect($line->changes[0]['to'])->toBe('فرع الجامعة');
