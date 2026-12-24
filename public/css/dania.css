@@ -546,3 +546,26 @@ button.mbar{cursor:pointer;border:0;background:none;padding:0;width:100%;font:in
 .docs .pp-sheet:not(.on){box-shadow:none}
 .docs .pp-sheet.on{box-shadow:0 8px 24px #0003}
 .docs iframe{width:794px}
+
+/* DSH-02 «يومي» (US-063; prototype .greet, .fol, .bk, .bkl, .mine): greeting, follow-up lines, booking cards, her month */
+.greet{display:flex;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.greet h2{font:30px/1.35 "Aref Ruqaa",serif;color:var(--wine)}
+.fol{padding:12px 14px;margin-bottom:14px;border-inline-start:4px solid var(--gold)}
+.fol>b{color:var(--warn)}
+.fol a{display:flex;flex-wrap:wrap;gap:0 8px;align-items:center;padding:6px 0;font-size:13.5px;border-bottom:1px dashed #e6d7bf}
+.fol a:last-child{border:0}
+.fol a .grow{flex:1 1 220px}
+.fol .why{margin-inline-start:32px}
+.dtabs{flex-wrap:wrap;margin-bottom:10px}
+.dtabs .tabs{margin:0;border:0}
+.dtabs .tabs button{padding-inline:11px}
+.bkl{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr))}
+.bk{padding:14px;display:grid;gap:8px;align-content:start;cursor:pointer}
+.bk:hover{border-color:#cfae80}
+.bk .t{font-size:22px;font-weight:700;color:var(--wine);line-height:1.2}
+@media(max-width:600px){.bk .t{width:min-content}.bk>.row{gap:6px}}
+.bk-acts{display:flex;gap:6px;flex-wrap:wrap}
+.mine{padding:14px 16px;margin-top:16px;display:flex;flex-wrap:wrap;gap:8px;text-align:center}
+.mine .h{flex:1 0 100%;text-align:start;font-size:14px}
+.mine>span{flex:1}
+.mine>span>b{display:block;font-size:22px;color:var(--wine)}
