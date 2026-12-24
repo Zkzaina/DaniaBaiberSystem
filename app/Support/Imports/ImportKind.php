@@ -2,12 +2,17 @@
 
 namespace App\Support\Imports;
 
+use App\Models\User;
+
 /**
  * One kind of SET-08 import (US-015-a): the template columns and instructions, the check of one row and the
  * creation of its record. Customers come first; freelancers, items and products add their own kind.
  */
 abstract class ImportKind
 {
+    /** The user who runs the import (set by Importer, which runs in a queued job with no signed-in user). */
+    public ?User $user = null;
+
     abstract public function label(): string;
 
     /** @return list<string> the columns of the template's first sheet, in order */

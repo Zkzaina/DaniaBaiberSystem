@@ -184,7 +184,7 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - A stock quantity changes only with a line in inventory_movements (A-69): «opening» when made, «manual» from the form (with its own audit line «تعديل كمية», action adjust_qty), later sale, cancel and receipt. Stock lists say S-504 after «تعطيل»/«تفعيل» and E-501 for a used row (activeMessage(), usedMessage() of WithCatalogueList); their «⋮» has no «تعديل» or «نسخ».
 
 ## Import (US-015-a, 24-12-2026)
-- SET-08 offers only the kinds in App\Support\Imports\Imports::KINDS (customers, freelancers, items and products; upcoming bookings with US-015-b). Items and products extend StockImport: one price column «السعر — {الفرع}» per active branch, so a template downloaded before a branch was added or disabled no longer matches (E-812). A kind extends ImportKind: columns(), help(), check(row, seen) and commit(row). Freelancer roles are matched by folded name; a new name is added to SET-04 (as FRL-02 does), a disabled one is not given.
+- SET-08 offers only the kinds in App\Support\Imports\Imports::KINDS (customers, freelancers, items, products and upcoming bookings). Items and products extend StockImport: one price column «السعر — {الفرع}» per active branch, so a template downloaded before a branch was added or disabled no longer matches (E-812). A kind extends ImportKind: columns(), help(), check(row, seen) and commit(row). Freelancer roles are matched by folded name; a new name is added to SET-04 (as FRL-02 does), a disabled one is not given.
 - The check and the import are queued jobs (CheckImport, RunImport) writing progress to import_jobs; run `php artisan queue:work` beside `artisan serve` (docs/SETUP.md step 10). Tests use the sync queue.
 - php.ini needs upload_max_filesize 12M and post_max_size 16M on every machine (docs/SETUP.md step 3).
 
@@ -237,8 +237,15 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - Due dates live in ConfirmationEffects::prepDueAt() (day before the start or hand-over, team decision 6) and returnDueAt() (event end or rental return). Task numbers are «T-{id}».
 - Messages to customers, freelancers and suppliers go through Messenger::toRecipient(); with no number the line is stored with status Message::NO_NUMBER («لم تُرسل — لا يوجد رقم», A-86) and never resent.
 - Later stories add their part inside ConfirmationEffects: US-037-a (N-02 and freelancer payables), US-034-d (external payment payables), US-024 (koshas in the warehouse tasks). US-040/041/042/046 update the tasks; US-081 reads the commissions.
+
 ## Purchase orders (US-033, 29-12-2026)
 - A purchase order and its shipment are one row of `purchases` (A-80), with the same number PO-YYYY-NNNN from App\Support\PurchaseNumbers::next() (counter row locked FOR UPDATE). Status is App\Enums\PurchaseStatus: awaiting («منتظر الاستلام» / shipment «منتظرة»), received, cancelled. US-059 (WH-04, WH-05) reads awaiting orders as shipments, writes received_at, received_by, wh_note and the receipt photos, and calls Product::receive() for each line; nothing else changes the average cost.
 - Each order has one payable (type purchase, purchase_id, due on expected_date, A-78) through App\Support\PurchaseOrders (createPayable, updatePayable, cancel). FIN-02 payments (US-066) on it keep paid_fils, which blocks «إلغاء الأمر» (E-602) and a lower total (E-603).
 - Warehouse notices: N-25 on a new order, N-18 when the supplier, date or lines change and on a cancellation, to every active WH user, linking to route('wh05') («قيد البناء» until US-059). N-18 has one text per event in lang/ar/notifications.php ('N-18' => [variant => text]); pass the variant to Notices::send(…, variant:). US-054 adds the task texts there.
 - Supplier::hasMovements() and Product::isUsed() count purchase orders.
+
+## Imported bookings (US-015-b, 24-12-2026)
+- SET-08 «الحجوزات القادمة» uses the prototype's 13 columns (agreed by Zeina). Each row, in one transaction: the customer (by phone, or new), a «مؤكد» booking with bookings.is_imported = true, its lines priced from the branch prices (BookingsImport::CATALOGUE; US-025 adds packages), and ConfirmationEffects::apply().
+- The paid amount is a confirmed «رصيد افتتاحي» payment: PaymentKind::Opening and PaymentMethod::Opening, on the booking's branch but outside every box. Box screens (FIN-04, US-068) read Transaction::movesBox(); US-083 gives no points to PaymentKind::Opening (A-108, AC-3 moved there); US-081 leaves is_imported bookings out of COM-01.
+- ConfirmationEffects skips for an imported booking: messages, N-17 (team decision 16), ready products out of stock (the prototype) and the commission. Warehouse tasks and payables are made as usual.
+- Import kinds get the importing user in ImportKind::$user (the import runs in a queued job with no signed-in user).

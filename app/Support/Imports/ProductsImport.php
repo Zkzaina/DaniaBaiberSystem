@@ -97,7 +97,7 @@ class ProductsImport extends StockImport
                 'is_active' => true,
             ]);
             if ($ready) {
-                $product->recordMovement($quantity, InventoryMovement::OPENING, auth()->id());
+                $product->recordMovement($quantity, InventoryMovement::OPENING, $this->user?->id);
             }
             $product->savePrices($this->prices($row, 6));
         });
