@@ -1,0 +1,167 @@
+{{-- BKG-03 · نموذج حجز مناسبة (US-030), as the prototype: four steps on a phone, one page with a side index on a computer. --}}
+@php
+    $bad = $this->stepsWithErrors();
+    $choices = $this->elementChoices();
+    $left = $choices->except(array_column($elements, 'id'));
+@endphp
+<div x-data="{
+        today: @js(now(\App\Support\AmmanTime::ZONE)->toDateString()),
+        menu: false,
+        close() {
+            const go = () => { Dania.markClean(); location.href = @js($backUrl); };
+            Dania.isDirty() ? Dania.confirm({ code: 'C-001', title: 'تغييرات غير محفوظة', then: go }) : go();
+        },
+        draft() {
+            this.menu = false;
+            $wire.checkDraft().then(ok => ok === true && Dania.confirm({ code: 'C-102', title: 'حفظ كمسودة', then: () => { Dania.markClean(); return $wire.saveDraft(); } }));
+        },
+        pastDate(input) {
+            const d = Dania.parseDate(input.value);
+            if (d && d < this.today) {
+                Dania.confirm({ code: 'C-109', title: 'تاريخ في الماضي', vars: { 'التاريخ': Dania.fmtDate(d) }, onCancel: () => { $wire.set('event_date', ''); input.value = ''; input.focus(); } });
+            }
+        },
+        endCheck(input) {
+            const s = Dania.parseTime($wire.start), e = Dania.parseTime(input.value);
+            if (s && e && e <= s && !$wire.ends_next_day) Dania.askNextDay(input).then(yes => $wire.set('ends_next_day', yes));
+        },
+    }">
+    <div class="fhd">
+        <button type="button" class="ib" data-close aria-label="إغلاق دون حفظ" x-on:click="close()"><x-icon name="close" /></button>
+        <h2>{{ $title }}</h2>
+        <div style="position:relative">
+            <button type="button" class="ib" data-kebab aria-label="المزيد" aria-haspopup="menu" :aria-expanded="menu" x-on:click="menu = !menu"><x-icon name="more" /></button>
+            <div class="menu card" role="menu" x-show="menu" x-cloak x-on:click.outside="menu = false" style="top:46px">
+                <button type="button" role="menuitem" data-menu-draft x-on:click="draft()"><x-icon name="doc" /> حفظ كمسودة</button>
+            </div>
+        </div>
+    </div>
+
+    <nav class="steps" aria-label="الخطوات">
+        @foreach (\App\Livewire\Bookings\EventBookingForm::STEPS as $n => $label)
+            <button type="button" data-step="{{ $n }}" wire:click="goStep({{ $n }})" @class(['err' => in_array($n, $bad, true)]) @if ($step === $n) aria-current="step" @endif><b>{{ $n }}</b>{{ $label }}</button>
+        @endforeach
+    </nav>
+
+    <div class="bfw">
+        <nav class="bidx" aria-label="الأقسام">
+            @foreach (\App\Livewire\Bookings\EventBookingForm::STEPS as $n => $label)
+                <a href="#sec-{{ $n }}" data-goto="{{ $n }}" @class(['err' => in_array($n, $bad, true)])><b>{{ $n }}</b>{{ $label }}</a>
+            @endforeach
+        </nav>
+
+        <form class="bf stepped" wire:submit="next" data-dirty-guard novalidate>
+            {{-- 1 · الأساسيات --}}
+            <section @class(['card', 'bsec', 'on' => $step === 1]) data-s="1" id="sec-1">
+                <h3><span class="n">1</span>الأساسيات</h3>
+                <x-field name="branch_id" label="الفرع" required>
+                    <select id="branch_id" class="in" wire:model="branch_id">
+                        <option value="">اختاري…</option>
+                        @foreach ($this->branches() as $b)
+                            <option value="{{ $b->id }}">{{ $b->name }}</option>
+                        @endforeach
+                    </select>
+                </x-field>
+                <x-field name="event_type_id" label="نوع المناسبة" required>
+                    <select id="event_type_id" class="in" wire:model="event_type_id">
+                        <option value="">اختاري…</option>
+                        @foreach ($this->eventTypes() as $t)
+                            <option value="{{ $t->id }}">{{ $t->name }}</option>
+                        @endforeach
+                    </select>
+                </x-field>
+                <livewire:customers.customer-picker wire:model.live="customer_id" />
+                <div class="g2">
+                    <x-date name="event_date" label="التاريخ" required wire:model="event_date" x-on:change="pastDate($event.target)" />
+                    <x-time name="start" label="وقت البداية" wire:model.live.blur="start" />
+                    <x-time name="end" label="وقت النهاية" wire:model.live.blur="end" x-on:change="endCheck($event.target)" />
+                </div>
+                @if ($ends_next_day)
+                    <p class="hint" data-next-day>تنتهي في اليوم التالي.</p>
+                @endif
+                <x-field name="venue" label="المكان">
+                    <input id="venue" class="in" maxlength="100" list="venues" autocomplete="off" wire:model="venue">
+                    <datalist id="venues">
+                        @foreach ($this->venues() as $v)
+                            <option value="{{ $v }}">
+                        @endforeach
+                    </datalist>
+                </x-field>
+                <x-field name="map_url" label="رابط الخريطة">
+                    <div class="row">
+                        <input id="map_url" class="in" dir="ltr" style="text-align:left" maxlength="500" placeholder="https://" wire:model="map_url">
+                        <button type="button" class="btn o" data-paste
+                                x-on:click="(navigator.clipboard && navigator.clipboard.readText ? navigator.clipboard.readText() : Promise.reject()).then(x => { $wire.set('map_url', x.trim()); if (!/^https:\/\/\S+$/.test(x.trim())) Dania.toast(Dania.msg('E-017'), 'e'); }).catch(() => Dania.toast('لم يُسمح بقراءة الحافظة. الصقي الرابط يدوياً.', 'w'))">لصق</button>
+                    </div>
+                </x-field>
+                <x-field name="address" label="العنوان التفصيلي">
+                    <input id="address" class="in" maxlength="300" wire:model="address">
+                </x-field>
+                <x-field name="notes" label="ملاحظات">
+                    <textarea id="notes" class="in" rows="3" maxlength="1000" wire:model="notes"></textarea>
+                </x-field>
+                <x-photos field="photos" label="صور مرفقة (حتى 10)" :items="$this->photoItems('photos')" />
+            </section>
+
+            {{-- 2 · البنود والأسعار: lines and price come with US-034-a…d --}}
+            <section @class(['card', 'bsec', 'on' => $step === 2]) data-s="2" id="sec-2">
+                <h3><span class="n">2</span>البنود والأسعار</h3>
+                <div class="lgrp" style="border:0;margin:0;padding:0" data-elements>
+                    <div class="hd">
+                        <h4>عناصر الحفل</h4>
+                        <div style="position:relative" x-data="{ open: false }">
+                            <button type="button" class="btn sm o" data-addel x-on:click="open = !open" @disabled($left->isEmpty())><x-icon name="plus" /> عنصر</button>
+                            <div class="menu card" role="menu" x-show="open" x-cloak x-on:click.outside="open = false" style="top:40px">
+                                @foreach ($left as $el)
+                                    <button type="button" role="menuitem" data-add-element="{{ $el->id }}" x-on:click="open = false; $wire.addElement({{ $el->id }})"><x-icon name="plus" /> {{ $el->name }}</button>
+                                @endforeach
+                            </div>
+                        </div>
+                    </div>
+                    <p class="hint">أدخلي المطلوب فقط، والباقي يظهر في العقد «لا ينطبق».</p>
+                    @forelse ($elements as $i => $el)
+                        <div class="org-row" wire:key="el-{{ $el['id'] }}" data-element="{{ $el['id'] }}">
+                            <b>{{ $choices[$el['id']]->name ?? '' }}</b>
+                            <div @class(['f', 'bad' => $errors->has("elements.$i.value") || $errors->has("elements.$i.id")]) style="margin:0">
+                                <input class="in" maxlength="300" placeholder="التفاصيل" aria-label="تفاصيل {{ $choices[$el['id']]->name ?? '' }}" wire:model="elements.{{ $i }}.value">
+                                <div class="ferr" role="alert">{{ $errors->first("elements.$i.value") ?: $errors->first("elements.$i.id") }}</div>
+                            </div>
+                            <button type="button" class="btn sm g" data-remove-element wire:click="removeElement({{ $i }})">حذف</button>
+                        </div>
+                    @empty
+                        <div class="emptyl">لا توجد عناصر مضافة.</div>
+                    @endforelse
+                </div>
+            </section>
+
+            {{-- 3 · الفريق: assignments and transport come with US-037-a --}}
+            <section @class(['card', 'bsec', 'on' => $step === 3]) data-s="3" id="sec-3">
+                <h3><span class="n">3</span>الفريق</h3>
+                <dl class="sum">
+                    <dt>مثبّتة الحجز</dt><dd data-creator>{{ $creator }}</dd>
+                    <dt>المسؤولة عن المتابعة</dt><dd data-follower>{{ $follower }}</dd>
+                </dl>
+            </section>
+
+            {{-- 4 · الدفع والمراجعة: deposit and «حفظ وتأكيد» come with US-036 --}}
+            <section @class(['card', 'bsec', 'on' => $step === 4]) data-s="4" id="sec-4">
+                <h3><span class="n">4</span>الدفع والمراجعة</h3>
+            </section>
+        </form>
+    </div>
+
+    <div class="fbar">
+        <span class="grow"></span>
+        <div class="btns only-mob" data-bm>
+            @if ($step > 1)<button type="button" class="btn o" data-prev wire:click="previous">السابق</button>@endif
+            @if ($step < 4)
+                <button type="button" class="btn" data-next wire:click="next">التالي</button>
+            @else
+                <button type="button" class="btn o" data-save x-on:click="draft()" wire:loading.attr="disabled">حفظ كمسودة</button>
+            @endif
+        </div>
+        <div class="btns only-desk" data-bd>
+            <button type="button" class="btn o" data-save x-on:click="draft()" wire:loading.attr="disabled">حفظ كمسودة</button>
+        </div>
+    </div>
+</div>

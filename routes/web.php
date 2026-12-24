@@ -6,6 +6,7 @@ use App\Livewire\Account\AccountPage;
 use App\Livewire\Auth\ForgotPasswordPage;
 use App\Livewire\Auth\NewPasswordPage;
 use App\Livewire\Auth\SignInPage;
+use App\Livewire\Bookings\EventBookingForm;
 use App\Livewire\Catalogue\ItemForm;
 use App\Livewire\Catalogue\ItemsPage;
 use App\Livewire\Catalogue\ServiceForm;
@@ -26,6 +27,7 @@ use App\Livewire\Settings\TemplatesPage;
 use App\Livewire\Settings\UsersPage;
 use App\Livewire\Settings\WebsiteContentPage;
 use App\Models\Backup;
+use App\Models\Booking;
 use App\Models\ImportJob;
 use App\Models\Media;
 use App\Support\Audit;
@@ -77,6 +79,7 @@ Route::middleware('auth')->group(function () use ($soon) {
         'CUS-01' => CustomersPage::class,   // US-020
         'FRL-01' => FreelancersPage::class,   // US-021
         'CAT-01' => ServicesPage::class,   // US-023
+        'BKG-02' => fn () => view('bookings.type-picker'),   // US-030
         'INV-01' => ItemsPage::class,   // US-026
     ];
 
@@ -86,8 +89,17 @@ Route::middleware('auth')->group(function () use ($soon) {
             ->name(Navigation::routeName($id));
     }
 
-    // BKG-07 · تفاصيل الحجز (US-048), opened by notices such as N-14 on its «المستودع» tab (US-006).
-    Route::get('/bookings/{booking}', fn () => view('placeholder', ['title' => 'تفاصيل الحجز', 'screen' => 'BKG-07']))
+    // BKG-03 · نموذج حجز مناسبة (US-030): new (?date= from BKG-02) and «تعديل مسودة». BKG-04, BKG-05 and BKG-06 are built
+    // in US-045, US-046 and US-047: «قيد البناء» until then.
+    Route::get('/bookings/new/event', EventBookingForm::class)->middleware('role:sa,admin,employee')->name('bkg03.new');
+    Route::get('/bookings/{booking}/edit', EventBookingForm::class)->middleware('role:sa,admin,employee')->whereNumber('booking')->name('bkg03');
+    Route::get('/bookings/new/henna', $soon('نموذج حجز رسم حنة', 'BKG-04'))->middleware('role:sa,admin,employee')->name('bkg04.new');
+    Route::get('/bookings/new/rental', $soon('نموذج حجز تأجير', 'BKG-05'))->middleware('role:sa,admin,employee')->name('bkg05.new');
+    Route::get('/bookings/new/sale', $soon('نموذج حجز بيع', 'BKG-06'))->middleware('role:sa,admin,employee')->name('bkg06.new');
+
+    // BKG-07 · تفاصيل الحجز (US-048), opened by notices such as N-14 on its «المستودع» tab (US-006) and after saving
+    // BKG-03: «قيد البناء» with the booking number as its title until then (US-030 review).
+    Route::get('/bookings/{booking}', fn (int $booking) => view('placeholder', ['title' => Booking::whereKey($booking)->value('number') ?? 'تفاصيل الحجز', 'screen' => 'BKG-07']))
         ->middleware('role:sa,admin,employee')->whereNumber('booking')->name('bkg07');
 
     // CUS-03 · ملف العميل (US-020), from CUS-01 and from a customer result of the general search (US-007).

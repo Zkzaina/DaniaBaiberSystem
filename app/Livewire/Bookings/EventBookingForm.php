@@ -1,0 +1,500 @@
+<?php
+
+namespace App\Livewire\Bookings;
+
+use App\Enums\BookingStatus;
+use App\Enums\BookingType;
+use App\Enums\Role;
+use App\Livewire\Concerns\WithFormFeedback;
+use App\Livewire\Concerns\WithPhotos;
+use App\Livewire\Concerns\WithVersion;
+use App\Models\Booking;
+use App\Models\BookingContractElement;
+use App\Models\Branch;
+use App\Models\ContractElement;
+use App\Models\Customer;
+use App\Models\EventType;
+use App\Models\Media;
+use App\Rules\DateField;
+use App\Rules\TimeField;
+use App\Support\AmmanTime;
+use App\Support\Audit;
+use App\Support\BookingNumbers;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Locked;
+use Livewire\Component;
+use Throwable;
+
+/**
+ * BKG-03 · نموذج حجز مناسبة (US-030), in create mode and in draft edit mode («تعديل مسودة (كالإنشاء)»).
+ *
+ * Built here: step 1 (fields 1–11), «عناصر الحفل» (field 16, #19, #20), the read-only creator and follower (20, 21),
+ * the step indicator with «التالي»/«السابق» (format checks only) and «حفظ كمسودة» (#28, C-102, S-101), in step 4 and
+ * in the header «⋮». Lines and price (US-034-a…d), team (US-037-a), deposit and «حفظ وتأكيد» (US-036) and the
+ * security section (US-038) are added to the same form by those stories.
+ *
+ * On a phone the four steps show one at a time with a red dot on a step with an error; on a computer they are
+ * sections of one page with a side index (FSD BKG-03 layout).
+ */
+class EventBookingForm extends Component
+{
+    use WithFormFeedback, WithPhotos, WithVersion;
+
+    public const STEPS = [1 => 'الأساسيات', 2 => 'البنود والأسعار', 3 => 'الفريق', 4 => 'الدفع والمراجعة'];
+
+    /** End time = start + 3 hours when the start is chosen (BKG-03 field 6). */
+    public const DEFAULT_HOURS = 3;
+
+    #[Locked]
+    public ?int $bookingId = null;
+
+    /** Where «×» goes back to (the previous screen). */
+    #[Locked]
+    public string $backUrl = '';
+
+    public int $step = 1;
+
+    public string $branch_id = '';
+
+    public string $event_type_id = '';
+
+    public ?int $customer_id = null;
+
+    public string $event_date = '';
+
+    public string $start = '';
+
+    public string $end = '';
+
+    /** «نعم، في اليوم التالي» to C-004 (A-22). */
+    public bool $ends_next_day = false;
+
+    public string $venue = '';
+
+    public string $map_url = '';
+
+    public string $address = '';
+
+    public string $notes = '';
+
+    /** @var list<array{id: int, value: string}> «عناصر الحفل» chosen, in order */
+    public array $elements = [];
+
+    public function boot(): void
+    {
+        abort_if(! auth()->check() || auth()->user()->role === Role::WH, 403);
+    }
+
+    public function mount(?Booking $booking = null)
+    {
+        $this->backUrl = $this->previousUrl();
+
+        if ($booking?->exists) {
+            if (in_array($booking->status, [BookingStatus::Cancelled, BookingStatus::Completed], true)) {
+                session()->flash('toast', ['text' => msg('E-118'), 'kind' => 'e']);
+
+                return $this->redirectRoute('bkg07', $booking, navigate: false);
+            }
+            // Editing confirmed and postponed bookings is US-087; other booking types have their own forms.
+            if ($booking->status !== BookingStatus::Draft || $booking->type !== BookingType::Event) {
+                return $this->redirectRoute('bkg07', $booking, navigate: false);
+            }
+            $this->fillFrom($booking);
+
+            return null;
+        }
+
+        $this->branch_id = (string) (Branch::choices()->firstWhere('id', auth()->user()->branch_id)?->id ?? '');
+        // BKG-02 opened from a calendar day (CAL-02): ?date=yyyy-mm-dd
+        if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', (string) request()->query('date'), $m) && checkdate((int) $m[2], (int) $m[3], (int) $m[1])) {
+            $this->event_date = $m[3].'/'.$m[2].'/'.$m[1];
+        }
+        // «+ حجز جديد» from a customer (CUS-01 «⋮», CUS-03)
+        $customer = request()->query('customer');
+        if (ctype_digit((string) $customer) && Customer::whereKey((int) $customer)->exists()) {
+            $this->customer_id = (int) $customer;
+        }
+        $this->photos['photos'] = [];
+
+        return null;
+    }
+
+    private function previousUrl(): string
+    {
+        $prev = url()->previous();
+
+        return $prev && $prev !== url()->current() && str_starts_with($prev, url('/')) ? $prev : route('bkg01');
+    }
+
+    private function fillFrom(Booking $b): void
+    {
+        $this->bookingId = $b->id;
+        $this->keepVersion($b);
+        $this->branch_id = (string) $b->branch_id;
+        $this->event_type_id = (string) ($b->event_type_id ?? '');
+        $this->customer_id = $b->customer_id;
+        $this->event_date = $b->event_date ? AmmanTime::date($b->event_date) : '';
+        $this->start = $b->starts_at ? AmmanTime::time($b->starts_at->format('H:i')) : '';
+        $this->end = $b->ends_at ? AmmanTime::time($b->ends_at->format('H:i')) : '';
+        $this->ends_next_day = $b->ends_at && $b->event_date && $b->ends_at->toDateString() > $b->event_date->toDateString();
+        $this->venue = (string) $b->venue;
+        $this->map_url = (string) $b->map_url;
+        $this->address = (string) $b->address;
+        $this->notes = (string) $b->notes;
+        $this->elements = $b->contractElements->map(fn ($e) => ['id' => (int) $e->element_id, 'value' => (string) $e->value])->all();
+        $this->loadPhotos('photos', $b, Booking::PHOTOS);
+    }
+
+    public function booking(): ?Booking
+    {
+        return $this->bookingId ? Booking::find($this->bookingId) : null;
+    }
+
+    /* ---------- pick lists ---------- */
+
+    public function branches(): Collection
+    {
+        return Branch::choices($this->booking()?->branch_id);
+    }
+
+    public function eventTypes(): Collection
+    {
+        return EventType::choices($this->booking()?->event_type_id);
+    }
+
+    /** SET-04 «عناصر الحفل»: the active ones, plus those this booking already holds (A-58). */
+    public function elementChoices(): Collection
+    {
+        $held = $this->booking()?->contractElements()->pluck('element_id')->all() ?? [];
+
+        return ContractElement::choices()->concat(ContractElement::whereIn('id', $held)->where('is_active', false)->get())->keyBy('id');
+    }
+
+    /** Venue suggestions while typing: the venues used before (BKG-03 field 7). */
+    public function venues(): Collection
+    {
+        return Booking::query()->whereNotNull('venue')->where('venue', '!=', '')
+            ->orderByDesc('id')->limit(300)->pluck('venue')->unique()->take(50)->values();
+    }
+
+    /* ---------- live behaviour ---------- */
+
+    /** Start chosen with no end: the end is start + 3 hours (and the next day after midnight). */
+    public function updatedStart(): void
+    {
+        $start = AmmanTime::parseTime($this->start);
+        if ($start === null || trim($this->end) !== '') {
+            return;
+        }
+        $end = CarbonImmutable::createFromFormat('H:i', $start, AmmanTime::ZONE)->addHours(self::DEFAULT_HOURS)->format('H:i');
+        $this->end = AmmanTime::time($end);
+        $this->ends_next_day = $end <= $start;
+    }
+
+    public function updatedEnd(): void
+    {
+        $start = AmmanTime::parseTime($this->start);
+        $end = AmmanTime::parseTime($this->end);
+        if ($start !== null && $end !== null && $end > $start) {
+            $this->ends_next_day = false;
+        }
+    }
+
+    /** «+ عنصر» (#19): the element is added once (E-014). */
+    public function addElement(int $id): void
+    {
+        if (in_array($id, array_column($this->elements, 'id'), true)) {
+            $this->toast(msg('E-014'), 'e');
+
+            return;
+        }
+        if (! $this->elementChoices()->has($id)) {
+            $this->toast(msg('E-904'), 'e');
+
+            return;
+        }
+        $this->elements[] = ['id' => $id, 'value' => ''];
+    }
+
+    /** «حذف» on an element (#20): it prints «لا ينطبق» again. */
+    public function removeElement(int $index): void
+    {
+        unset($this->elements[$index]);
+        $this->elements = array_values($this->elements);
+    }
+
+    /** «التالي» (#3): checks the format of the step's fields, not whether they are filled. */
+    public function next(): void
+    {
+        $this->checkStep();
+        $this->step = min(4, $this->step + 1);
+    }
+
+    public function previous(): void
+    {
+        $this->step = max(1, $this->step - 1);
+    }
+
+    /** The step indicator (#2): to any step without losing the input; forward checks the current step first. */
+    public function goStep(int $n): void
+    {
+        $n = max(1, min(4, $n));
+        if ($n > $this->step) {
+            $this->checkStep();
+        }
+        $this->step = $n;
+    }
+
+    /** The formats of the current step's fields (steps 3 and 4 have none here). */
+    private function checkStep(): void
+    {
+        $this->resetErrorBag();
+        if ($rules = $this->fieldRules($this->step, false)) {
+            $this->validateForm($rules, $this->messages());
+        }
+    }
+
+    /* ---------- rules ---------- */
+
+    /** The steps whose fields have an error: their dot turns red. */
+    public function stepsWithErrors(): array
+    {
+        $bad = [];
+        foreach ($this->getErrorBag()->keys() as $key) {
+            $bad[str_starts_with($key, 'elements') ? 2 : 1] = true;
+        }
+
+        return array_keys($bad);
+    }
+
+    /**
+     * $step null = every field; $required = the draft's required fields (branch, type, date: A-35).
+     */
+    private function fieldRules(?int $step = null, bool $required = true): array
+    {
+        $req = fn () => $required ? 'required' : 'nullable';
+        $rules = [];
+
+        if ($step === null || $step === 1) {
+            $rules += [
+                'branch_id' => [$req(), 'in:'.$this->branches()->pluck('id')->implode(',')],
+                'event_type_id' => [$req(), 'in:'.$this->eventTypes()->pluck('id')->implode(',')],
+                'customer_id' => ['nullable', 'integer', 'exists:customers,id'],
+                'event_date' => [$req(), new DateField],
+                'start' => ['nullable', new TimeField],
+                'end' => ['nullable', new TimeField, function ($a, $v, $fail) {
+                    $s = AmmanTime::parseTime($this->start);
+                    $e = AmmanTime::parseTime($v);
+                    if ($s !== null && $e !== null && AmmanTime::checkEnd($s, $e, $this->ends_next_day)) {
+                        $fail(msg('E-007'));
+                    }
+                }],
+                'venue' => ['nullable', 'string', 'max:100'],
+                'map_url' => ['nullable', 'string', 'max:500', 'regex:#^https://\S+$#'],
+                'address' => ['nullable', 'string', 'max:300'],
+                'notes' => ['nullable', 'string', 'max:1000'],
+            ];
+        }
+
+        if ($step === null || $step === 2) {
+            $rules += [
+                'elements' => ['array'],
+                'elements.*.id' => ['required', 'integer', 'distinct', 'in:'.$this->elementChoices()->keys()->implode(',')],
+                'elements.*.value' => ['nullable', 'string', 'max:300'],
+            ];
+        }
+
+        return $rules;
+    }
+
+    protected function messages(): array
+    {
+        return [
+            'branch_id.required' => msg('E-001'), 'event_type_id.required' => msg('E-001'), 'event_date.required' => msg('E-001'),
+            'branch_id.in' => msg('E-001'), 'event_type_id.in' => msg('E-001'), 'customer_id.exists' => msg('E-904'),
+            'venue.max' => msg('E-009', ['الحد' => 100]), 'address.max' => msg('E-009', ['الحد' => 300]),
+            'notes.max' => msg('E-009', ['الحد' => 1000]), 'map_url.regex' => msg('E-017'), 'map_url.max' => msg('E-017'),
+            'elements.*.id.distinct' => msg('E-014'), 'elements.*.id.in' => msg('E-904'),
+            'elements.*.value.max' => msg('E-009', ['الحد' => 300]),
+        ];
+    }
+
+    private function trimInputs(): void
+    {
+        foreach (['venue', 'map_url', 'address', 'event_date', 'start', 'end'] as $f) {
+            $this->{$f} = trim($this->{$f});
+        }
+        $this->notes = trim($this->notes);
+        foreach ($this->elements as $i => $e) {
+            $this->elements[$i]['value'] = trim((string) $e['value']);
+        }
+    }
+
+    /* ---------- «حفظ كمسودة» (#28) ---------- */
+
+    /** Before C-102: checks branch, type and date only (A-35) and every format. */
+    public function checkDraft(): bool
+    {
+        $this->trimInputs();
+        $this->resetErrorBag();
+        try {
+            $this->validateForm($this->fieldRules(), $this->messages());
+        } catch (ValidationException $e) {
+            // on a phone, the first step with an error opens
+            $this->step = str_starts_with((string) array_key_first($e->errors()), 'elements') ? 2 : 1;
+            throw $e;
+        }
+
+        return true;
+    }
+
+    /** After C-102: saved as Draft with no message, task, payable or commission (A-25); then BKG-07 with S-101. */
+    public function saveDraft()
+    {
+        $this->checkDraft();
+        if (! $this->bookingId && ! $this->once('saveDraft', $this->values())) {
+            return null;
+        }
+
+        try {
+            $booking = DB::transaction(fn () => $this->bookingId ? $this->update() : $this->create());
+        } catch (Throwable $e) {
+            report($e);
+            $this->toast(msg('E-900'), 'e', true);
+
+            return null;
+        }
+        if (! $booking) {
+            return null;   // E-904 or E-905: the inputs stay
+        }
+
+        $this->formSaved();
+        session()->flash('toast', ['text' => msg('S-101', ['الرقم' => $booking->number]), 'kind' => 's']);
+
+        return $this->redirectRoute('bkg07', $booking, navigate: false);
+    }
+
+    /** The columns, with the event start and end as full date-times (the end may be the next day, A-22). */
+    private function values(): array
+    {
+        $date = AmmanTime::parseDate($this->event_date);
+        $start = AmmanTime::parseTime($this->start);
+        $end = AmmanTime::parseTime($this->end);
+        $at = fn (?string $hm, bool $nextDay = false) => $date && $hm !== null
+            ? $date->addDays($nextDay ? 1 : 0)->setTimeFromTimeString($hm) : null;
+        $nextDay = $start !== null && $end !== null && $end <= $start && $this->ends_next_day;
+
+        return [
+            'branch_id' => (int) $this->branch_id,
+            'event_type_id' => (int) $this->event_type_id,
+            'customer_id' => $this->customer_id,
+            'event_date' => $date?->toDateString(),
+            'starts_at' => $at($start),
+            'ends_at' => $at($end, $nextDay),
+            'venue' => $this->venue === '' ? null : $this->venue,
+            'map_url' => $this->map_url === '' ? null : $this->map_url,
+            'address' => $this->address === '' ? null : $this->address,
+            'notes' => $this->notes === '' ? null : $this->notes,
+        ];
+    }
+
+    private function elementsText(array $rows): string
+    {
+        $names = $this->elementChoices();
+
+        return collect($rows)->map(fn ($e) => ($names[$e['id']]->name ?? $e['id']).($e['value'] !== '' ? ': '.$e['value'] : ''))
+            ->implode('، ') ?: Audit::NONE;
+    }
+
+    private function create(): Booking
+    {
+        $user = auth()->user();
+        $booking = new Booking([
+            ...$this->values(),
+            'number' => BookingNumbers::next(),
+            'type' => BookingType::Event,
+            'status' => BookingStatus::Draft,
+            'created_by' => $user->id,            // «مثبّتة الحجز» (BR-039)
+            'responsible_user_id' => $user->id,   // «المسؤولة عن المتابعة»
+        ]);
+        $extra = [];
+        if ($this->elements) {
+            $extra[] = Audit::row('عناصر الحفل', null, $this->elementsText($this->elements));
+        }
+        if ($count = count($this->photos['photos'] ?? [])) {
+            $extra[] = Audit::row('الصور', null, $count.' صور');
+        }
+        $booking->extraAuditRows = $extra;
+        $booking->save();
+
+        $this->saveElements($booking);
+        $this->savePhotos('photos', $booking, Booking::PHOTOS);
+
+        return $booking;
+    }
+
+    private function update(): ?Booking
+    {
+        $b = Booking::lockForUpdate()->find($this->bookingId);
+        if (! $b) {
+            $this->toast(msg('E-904'), 'e', true);
+
+            return null;
+        }
+        if ($b->status !== BookingStatus::Draft) {
+            $this->toast(msg('E-905'), 'e', true);
+
+            return null;
+        }
+
+        $before = $b->contractElements->map(fn ($e) => ['id' => (int) $e->element_id, 'value' => (string) $e->value])->all();
+        $photosBefore = Media::of($b, Booking::PHOTOS)->pluck('id')->all();
+        $photosAfter = array_column($this->photos['photos'] ?? [], 'id');
+
+        $b->fill($this->values());
+        $rows = [];
+        if ($before !== array_values($this->elements)) {
+            $rows[] = Audit::row('عناصر الحفل', $this->elementsText($before), $this->elementsText($this->elements));
+        }
+        if ($photosBefore !== $photosAfter) {
+            $rows[] = Audit::row('الصور', count($photosBefore).' صور', count($this->photos['photos'] ?? []).' صور');
+        }
+        $b->withAuditRows($rows);
+        if (! $b->isDirty() && $b->extraAuditRows === []) {
+            return $b;   // nothing changed
+        }
+        if (! $this->saveVersioned($b)) {
+            return null;
+        }
+        $this->saveElements($b);
+        $this->savePhotos('photos', $b, Booking::PHOTOS);
+
+        return $b;
+    }
+
+    private function saveElements(Booking $booking): void
+    {
+        BookingContractElement::where('booking_id', $booking->id)->delete();
+        foreach (array_values($this->elements) as $i => $e) {
+            BookingContractElement::create([
+                'booking_id' => $booking->id, 'element_id' => $e['id'],
+                'value' => $e['value'] === '' ? null : $e['value'], 'sort' => $i + 1,
+            ]);
+        }
+    }
+
+    public function render()
+    {
+        $b = $this->booking();
+        $title = $b ? 'تعديل الحجز '.$b->number : 'حجز مناسبة جديد';
+
+        return view('livewire.bookings.event-booking-form', [
+            'title' => $title,
+            'creator' => $b?->creator?->name ?? auth()->user()->name,
+            'follower' => $b?->responsible?->name ?? auth()->user()->name,
+        ])->layout('components.layouts.app', ['title' => $title, 'screen' => 'BKG-03']);
+    }
+}

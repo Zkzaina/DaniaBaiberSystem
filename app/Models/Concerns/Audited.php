@@ -40,7 +40,10 @@ trait Audited
 
     public static function bootAudited(): void
     {
-        static::created(fn (self $m) => Audit::log(Audit::CREATE, $m, [Audit::row(Audit::NONE, null, $m->auditTitle())]));
+        // A model may list more than its title on creation (for example «إنشاء حجز» with every value): auditCreateRows().
+        static::created(fn (self $m) => Audit::log(Audit::CREATE, $m, method_exists($m, 'auditCreateRows')
+            ? $m->auditCreateRows()
+            : [Audit::row(Audit::NONE, null, $m->auditTitle())]));
 
         static::updated(function (self $m) {
             $rows = $m->auditChangedRows();
