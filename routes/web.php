@@ -8,6 +8,7 @@ use App\Livewire\Auth\NewPasswordPage;
 use App\Livewire\Auth\SignInPage;
 use App\Livewire\Customers\CustomerPage;
 use App\Livewire\Customers\CustomersPage;
+use App\Livewire\Freelancers\FreelancersPage;
 use App\Livewire\Notifications\NotificationsPage;
 use App\Livewire\Settings\AuditLogPage;
 use App\Livewire\Settings\BranchesPage;
@@ -59,6 +60,7 @@ Route::middleware('auth')->group(function () use ($soon) {
         'SET-10' => AuditLogPage::class,   // US-017
         'GEN-01' => fn () => view('search'),   // US-007: the page opens the search window
         'CUS-01' => CustomersPage::class,   // US-020
+        'FRL-01' => FreelancersPage::class,   // US-021
     ];
 
     foreach (Navigation::SCREENS as $id => [$title, $path]) {
@@ -74,6 +76,10 @@ Route::middleware('auth')->group(function () use ($soon) {
     // CUS-03 · ملف العميل (US-020), from CUS-01 and from a customer result of the general search (US-007).
     Route::get('/customers/{customer}', CustomerPage::class)
         ->middleware('role:sa,admin,employee')->whereNumber('customer')->name('cus03');
+
+    // FRL-03 · ملف الفري لانسر (US-022), from a FRL-01 row and a freelancer result of the general search: «قيد البناء» until then.
+    Route::get('/freelancers/{freelancer}', fn () => view('placeholder', ['title' => 'ملف الفري لانسر', 'screen' => 'FRL-03']))
+        ->middleware('role:sa,admin,employee')->whereNumber('freelancer')->name('frl03');
 
     // SET-11 «تنزيل» (US-013): the encrypted file of a finished backup, SA only, with an audit line.
     Route::get('/settings/technical/backups/{backup}', function (Backup $backup) {
