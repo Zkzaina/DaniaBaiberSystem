@@ -8,11 +8,14 @@ use App\Livewire\Auth\NewPasswordPage;
 use App\Livewire\Auth\SignInPage;
 use App\Livewire\Bookings\BookingsPage;
 use App\Livewire\Bookings\EventBookingForm;
+use App\Livewire\Catalogue\ItemForm;
+use App\Livewire\Catalogue\ItemsPage;
 use App\Livewire\Catalogue\ServiceForm;
 use App\Livewire\Catalogue\ServicesPage;
 use App\Livewire\Customers\CustomerPage;
 use App\Livewire\Customers\CustomersPage;
 use App\Livewire\Freelancers\FreelancersPage;
+use App\Livewire\Suppliers\SuppliersPage;
 use App\Livewire\Notifications\NotificationsPage;
 use App\Livewire\Settings\AuditLogPage;
 use App\Livewire\Settings\BranchesPage;
@@ -77,9 +80,11 @@ Route::middleware('auth')->group(function () use ($soon) {
         'GEN-01' => fn () => view('search'),   // US-007: the page opens the search window
         'CUS-01' => CustomersPage::class,   // US-020
         'FRL-01' => FreelancersPage::class,   // US-021
+        'SUP-01' => SuppliersPage::class,   // US-031
         'CAT-01' => ServicesPage::class,   // US-023
         'BKG-02' => fn () => view('bookings.type-picker'),   // US-030
         'BKG-01' => BookingsPage::class,   // US-049
+        'INV-01' => ItemsPage::class,   // US-026
     ];
 
     foreach (Navigation::SCREENS as $id => [$title, $path]) {
@@ -118,10 +123,19 @@ Route::middleware('auth')->group(function () use ($soon) {
     Route::get('/freelancers/{freelancer}', fn () => view('placeholder', ['title' => 'ملف الفري لانسر', 'screen' => 'FRL-03']))
         ->middleware('role:sa,admin,employee')->whereNumber('freelancer')->name('frl03');
 
+    // SUP-03 · كشف المورد (US-032), from a SUP-01 row and a supplier result of the general search: «قيد البناء» until then.
+    Route::get('/suppliers/{supplier}', fn () => view('placeholder', ['title' => 'كشف المورد', 'screen' => 'SUP-03']))
+        ->middleware('role:sa,admin,employee')->whereNumber('supplier')->name('sup03');
+
     // CAT-02 · نموذج خدمة (US-023): new (?copy= for «نسخ») and edit, from CAT-01.
     Route::get('/catalogue/services/new', ServiceForm::class)->middleware('role:sa,admin,employee')->name('cat02.new');
     Route::get('/catalogue/services/{service}', ServiceForm::class)
         ->middleware('role:sa,admin,employee')->whereNumber('service')->name('cat02');
+
+    // INV-02 · نموذج غرض (US-026): new and edit, from INV-01; WH has no access.
+    Route::get('/stock/items/new', ItemForm::class)->middleware('role:sa,admin,employee')->name('inv02.new');
+    Route::get('/stock/items/{item}', ItemForm::class)
+        ->middleware('role:sa,admin,employee')->whereNumber('item')->name('inv02');
 
     // SET-11 «تنزيل» (US-013): the encrypted file of a finished backup, SA only, with an audit line.
     Route::get('/settings/technical/backups/{backup}', function (Backup $backup) {

@@ -7,6 +7,7 @@ use App\Support\Navigation;
 use App\Support\Search\BookingGroup;
 use App\Support\Search\CustomerGroup;
 use App\Support\Search\FreelancerGroup;
+use App\Support\Search\SupplierGroup;
 use App\Support\Search\SearchGroup;
 use Livewire\Attributes\Computed;
 use Livewire\Component;
@@ -26,7 +27,7 @@ class GlobalSearch extends Component
     public const MAX = 100;
 
     /** In the order the prototype lists them. */
-    public const GROUPS = [BookingGroup::class, CustomerGroup::class, FreelancerGroup::class];
+    public const GROUPS = [BookingGroup::class, CustomerGroup::class, FreelancerGroup::class, SupplierGroup::class];
 
     private const RECENT = 'search.recent';
 

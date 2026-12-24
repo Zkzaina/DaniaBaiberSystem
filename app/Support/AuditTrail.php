@@ -8,7 +8,9 @@ use App\Models\Backup;
 use App\Models\Booking;
 use App\Models\Branch;
 use App\Models\Freelancer;
+use App\Models\Supplier;
 use App\Models\ImportJob;
+use App\Models\InventoryItem;
 use App\Models\MessageTemplate;
 use App\Models\Service;
 use App\Models\Setting;
@@ -46,7 +48,9 @@ final class AuditTrail
             WebsiteContent::class => ['محتوى الموقع', null, fn () => $screen('SET-12')],   // US-018
             ImportJob::class => ['استيراد بيانات', 'file_name', fn () => $screen('SET-08')],   // US-015-a
             Freelancer::class => ['فري لانسر', 'name', fn () => $screen('FRL-01')],   // US-021; FRL-03 comes with US-022
+            Supplier::class => ['مورد', 'name', fn () => $screen('SUP-01')],   // US-031; SUP-03 comes with US-032
             Service::class => ['خدمة', 'name', fn ($id) => route('cat02', $id)],   // US-023
+            InventoryItem::class => ['غرض', 'name', fn ($id) => route('inv02', $id)],   // US-026
         ];
         foreach (ReferenceListsPage::TABS as $tab => [$class, $title]) {
             $types[$class] = [$title, 'name', fn () => $screen('SET-04').'?tab='.$tab];

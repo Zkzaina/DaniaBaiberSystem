@@ -180,6 +180,8 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - The list pages share App\Livewire\Catalogue\Concerns\WithCatalogueList (thumbnail, price columns, status filter «نشط» by default, «تعطيل» C-504, «حذف» E-651) and the row menu partial livewire/catalogue/partials/row-menu. Each model has isUsed() for E-651: US-025 adds package_items to Service::isUsed().
 - «نسخ» opens the form at /…/new?copy={id}; the photos become new files (Photos::copy) when the copy is saved.
 - WebsiteCatalogue::$sources holds 'service' since US-023; tests/Support/FakeCatalogueItem puts the real sources back after each test.
+- Stock «الموقع» (US-026, A-70) is a stock_locations row: each branch's own (US-008) or «المستودع» (branch_id NULL, StockLocation::warehouse()). Pick lists use StockLocation::choices($currentId): active branches in «الترتيب» order, then «المستودع». Items (US-026), products (US-027) and koshas (US-024) store location_id.
+- A stock quantity changes only with a line in inventory_movements (A-69): «opening» when made, «manual» from the form (with its own audit line «تعديل كمية», action adjust_qty), later sale, cancel and receipt. Stock lists say S-504 after «تعطيل»/«تفعيل» and E-501 for a used row (activeMessage(), usedMessage() of WithCatalogueList); their «⋮» has no «تعديل» or «نسخ».
 
 ## Import (US-015-a, 24-12-2026)
 - SET-08 offers only the kinds in App\Support\Imports\Imports::KINDS (customers and freelancers; items and products after US-026 and US-027, Zeina's decision; upcoming bookings with US-015-b). A kind extends ImportKind: columns(), help(), check(row, seen) and commit(row). Freelancer roles are matched by folded name; a new name is added to SET-04 (as FRL-02 does), a disabled one is not given.
@@ -197,3 +199,9 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - BKG-01 is App\Livewire\Bookings\BookingsPage (WithList). Quick chips, tags and the red remaining follow the prototype; the chosen chip is kept for the session with the filters.
 - bookings.paid_fils is what the customer paid: US-035 (payments), US-039 (fines) and US-041 (cancellation) must keep it up to date. remaining_fils (GREATEST(final_price_fils - paid_fils, 0)) and list_at (COALESCE(starts_at, delivery_at, event_date)) are stored generated columns used for sorting and the chips; never write them. US-039 adds fines to the remaining_fils expression in its own migration.
 - Row «⋮» items and buttons of later stories open «قيد البناء» routes: bkg.modify (US-087), org01 (US-050), doc01 (US-052), bkg17 (US-044-a), rpt02 (US-077), rpt03 (US-078). The story that builds the screen replaces its route.
+## Suppliers (US-031, 24-12-2026)
+- Every supplier pick list (BKG-08 in US-034-c, SUP-05 in US-033) uses `Supplier::active()`: a disabled supplier keeps his balance, history, booking lines and orders, and is only left out of new selections (C-603).
+- «حذف» is refused with E-601 when `Supplier::hasMovements()` is true: booking lines and payables today; US-033 adds purchase orders there.
+- The balance (SUP-01 «المتبقي المستحق له», «له متبقٍ», the export totals, SUP-03) reads `Supplier::withBalance()` / `balance()`: non-cancelled payables of type external stock and purchase, minus paid_fils.
+- SUP-02 is App\Livewire\Suppliers\SupplierForm, opened with the browser event «open-supplier-form» {id?, short?, picker?}; the short mode (name and phone) answers «supplier-saved» {id, picker} with the new supplier.
+- A screen can add a totals row to its export by overriding WithList::listExportRows().

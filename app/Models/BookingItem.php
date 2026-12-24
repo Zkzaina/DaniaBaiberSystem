@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
  * A line of a booking (FSD §10 booking_items). ref_id is the catalogue row of line_type (no relation yet:
- * the catalogue tables come with US-023 to US-027); supplier_id gets its relation with US-031.
+ * the catalogue tables come with US-023 to US-027); supplier_id has its relation since US-031.
  * Prices are a snapshot in fils, never recomputed from the catalogue.
  */
 class BookingItem extends Model
@@ -64,5 +64,11 @@ class BookingItem extends Model
     public function payable(): BelongsTo
     {
         return $this->belongsTo(Payable::class);
+    }
+
+    /** The supplier of an external stock line (US-031; the lines come with US-034-c). */
+    public function supplier(): BelongsTo
+    {
+        return $this->belongsTo(Supplier::class)->withTrashed();
     }
 }
