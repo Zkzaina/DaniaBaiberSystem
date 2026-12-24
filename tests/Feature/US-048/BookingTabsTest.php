@@ -125,15 +125,15 @@ test('US-048 «الفريق»: each assignment with name, role, amount, colour, 
         ->assertSee('مصوّرة')->assertSee(money(75_000))->assertSeeHtml('class="sw" style="background:#d4af37"')->assertSee('ذهبي')
         ->assertSee('الرسالة: <b class="">أُرسلت</b>', false)->assertSeeHtml('data-confirmation="confirmed"')->assertSeeHtml('wa.me')
         ->assertSeeHtml('data-assignment="'.$a2->id.'"')->assertSee('المديرة')->assertSee('· مستخدمة')->assertSee('بدون لون')->assertSee('لم تُرسل بعد')->assertSeeHtml('data-confirmation="unconfirmed"')
-        ->assertSeeHtml('data-act="assign" href="'.route('bkg09', $b->id).'"')
+        ->assertSeeHtml('data-act="assign" wire:click="assign"')
         ->assertSee('المواصلات')->assertSeeHtml('data-transport>بدون<')
         ->assertSee('الموردون')->assertSeeHtml('data-supplier-line')->assertSee('زهور الشمال')->assertSee('كراسي × 10')->assertSee('مطلوب')
         ->assertDontSee('لم يُعيَّن أحد بعد.');
-    $this->actingAs($this->em)->get(route('bkg09', $b->id))->assertOk()->assertSee('قيد البناء');
+    $this->actingAs($this->em)->get(route('bkg09', $b->id))->assertOk()->assertSee('تعيين شخص في الفريق');
 });
 
 test('US-048 «الفريق»: the empty text with «+ تعيين شخص» while the status allows team changes', function () {
-    openTab(tabBooking(), 'team')->assertSee('لم يُعيَّن أحد بعد.')->assertSeeHtml('data-act="assign-empty" href="'.route('bkg09', Booking::first()->id).'"')
+    openTab(tabBooking(), 'team')->assertSee('لم يُعيَّن أحد بعد.')->assertSeeHtml('data-act="assign-empty" wire:click="assign"')
         ->assertSee('لا يوجد مخزون خارجي.');
     openTab(tabBooking(['status' => BookingStatus::Cancelled]), 'team')->assertSee('لم يُعيَّن أحد بعد.')->assertDontSeeHtml('data-act="assign');
 });

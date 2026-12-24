@@ -272,6 +272,14 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - FIN-04 (US-068) opens FIN-01 with ?from=&to=&branch=&status= (Y-m-d dates, branch id, status value); those replace the remembered filters and pick the «الكل» chip.
 - FIN-03 (fin03, US-067) and RPT-04 (rpt04, US-079) are «قيد البناء» routes until those stories.
 
+## Booking team (US-037-a, 31-12-2026)
+- App\Support\BookingTeam is the one place for team rules: check() (person, role, amount, colour, note; E-113 on the same person and role, E-123 when a paid amount changes), save(), remove(), syncDraft() (the BKG-03 rows, saved with the booking in one transaction), announceAll() (N-02 and N-27 on confirmation, through ConfirmationEffects) and rowsOf().
+- BKG-09 is App\Livewire\Bookings\TeamAssignment (bkg09, route /bookings/{booking}/assign). Over BKG-07 it saves at once; over BKG-03 (EventBookingForm step 3) it hands the row back, and the form saves the team with the booking.
+- booking_assignments.team_key is a generated column (booking, kind, person, role; NULL when removed) with a unique index: the database keeps E-113 too, and a removed row does not block a new one. Never write it.
+- A role typed in BKG-09 is matched by folded name and created in SET-04 when new (BR-054); the freelancer's usual fee for the role is added with syncWithoutDetaching.
+- Messages: N-02 (freelancer) and N-27 (internal user) go out on a new assignment of a confirmed or postponed booking, and on confirmation of a draft (after commit, never for imported bookings). Editing an assignment sends nothing (team decision 8). Removing an assignment sends N-04 only when its N-02 was sent. The texts are the SET-05 templates (their placeholders); N-02's note line is not in the template yet.
+- Payables: a freelancer assignment makes a Freelancer payable due on the event day (A-18), only above 0 (A-39). An internal user has amount 0 and no payable. Removing cancels an unpaid payable; a partly paid one is kept (open: see the PR).
+- The migration 2026_12_31_100001 is listed in tests/Feature/FOUNDATION/MigrationsTest.php, so the round trip covers it.
 ## Warehouse items list (US-058, 24-12-2026)
 - WH-06 reads App\Support\WarehouseStock::query(): one UNION ALL over inventory_items, products and koshas that are active, not deleted and located in «المستودع», selecting only the photo, the name, the type and the quantity (never a price or a cost, BR-004). App\Models\WarehouseStockRow is its read-only model (like TrashEntry). A story that stores a new kind of thing in the warehouse adds it to WarehouseStock::TYPES.
 - A made-to-order product has no quantity (null, shown «—»); a kosha is 1. The thumbnail opens large through Dania.zoomPhoto(url) (public/js/dania-photos.js); the `.zoomb` button style is shared in dania.css.

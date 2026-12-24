@@ -107,5 +107,8 @@
         @if ($paying)
             <livewire:bookings.payment-form :booking="$b" :embedded="true" :key="'pay-'.$b->id" />
         @endif
+        @if ($assigning)
+            <livewire:bookings.team-assignment :booking-id="$b->id" :assignment-id="$assignmentId" :key="'team-'.($assignmentId ?? 'new')" />
+        @endif
     @endif
 </div>
