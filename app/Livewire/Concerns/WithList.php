@@ -305,7 +305,7 @@ trait WithList
         $name = $this->listName();
         $file = $name.'_'.CarbonImmutable::now(AmmanTime::ZONE)->format('Y-m-d').'.xlsx';
         $path = tempnam(sys_get_temp_dir(), 'dania-xlsx');
-        Xlsx::write($path, $name, $this->listExportColumns(), $query->lazy(500));
+        Xlsx::write($path, $name, $this->listExportColumns(), $this->listExportRows($query));
 
         Audit::log(Audit::EXPORT, null, [
             'list' => $name,
@@ -319,6 +319,12 @@ trait WithList
             readfile($path);
             @unlink($path);
         }, $file, ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']);
+    }
+
+    /** The exported rows: every matching row; a screen may add a totals row after them (SUP-01, US-031). */
+    protected function listExportRows(Builder $query): iterable
+    {
+        return $query->lazy(500);
     }
 
     /* ---------- the query ---------- */

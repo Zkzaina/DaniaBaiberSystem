@@ -194,3 +194,10 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - bookings.event_date holds the date (a draft may have no time); starts_at/ends_at are full date-times, ends_at on the next day after midnight (A-22).
 - Booking is Audited: «إنشاء» lists every value (Audited::auditCreateRows()), «تعديل» one row per field; rows for data kept elsewhere go through withAuditRows().
 - «عناصر الحفل» are booking_contract_elements (element_id, value). BKG-02 passes ?date= and ?customer= to the forms; BKG-04…06 stay «قيد البناء» until US-045…047.
+
+## Suppliers (US-031, 24-12-2026)
+- Every supplier pick list (BKG-08 in US-034-c, SUP-05 in US-033) uses `Supplier::active()`: a disabled supplier keeps his balance, history, booking lines and orders, and is only left out of new selections (C-603).
+- «حذف» is refused with E-601 when `Supplier::hasMovements()` is true: booking lines and payables today; US-033 adds purchase orders there.
+- The balance (SUP-01 «المتبقي المستحق له», «له متبقٍ», the export totals, SUP-03) reads `Supplier::withBalance()` / `balance()`: non-cancelled payables of type external stock and purchase, minus paid_fils.
+- SUP-02 is App\Livewire\Suppliers\SupplierForm, opened with the browser event «open-supplier-form» {id?, short?, picker?}; the short mode (name and phone) answers «supplier-saved» {id, picker} with the new supplier.
+- A screen can add a totals row to its export by overriding WithList::listExportRows().
