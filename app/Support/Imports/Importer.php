@@ -31,6 +31,7 @@ final class Importer
     private static function scan(ImportJob $job, bool $commit): void
     {
         $kind = Imports::make($job->type);
+        $kind->user = $job->user;
         try {
             $rows = ImportFile::read(Storage::disk(self::DISK)->path($job->path), Imports::MAX_ROWS + 2);   // the header and one row too many
         } catch (Throwable) {

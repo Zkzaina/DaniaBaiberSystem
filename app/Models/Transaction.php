@@ -7,6 +7,7 @@ use App\Enums\PaymentMethod;
 use App\Enums\TransactionDirection;
 use App\Enums\TransactionStatus;
 use App\Models\Concerns\Versioned;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -43,6 +44,15 @@ class Transaction extends Model
     }
 
     /** The branch box. */
+    /**
+     * Entries that move a box (cash, CliQ, bank): the boxes and the day's movement (FIN-04) read only these, so
+     * «رصيد العميل» and the imported «رصيد افتتاحي» (A-91) stay out.
+     */
+    public function scopeMovesBox(Builder $q): void
+    {
+        $q->whereIn('method', array_map(fn (PaymentMethod $m) => $m->value, array_filter(PaymentMethod::cases(), fn (PaymentMethod $m) => $m->movesBox())));
+    }
+
     public function branch(): BelongsTo
     {
         return $this->belongsTo(Branch::class);

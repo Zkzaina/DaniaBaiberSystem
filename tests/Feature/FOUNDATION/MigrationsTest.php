@@ -29,6 +29,7 @@ const FOUNDATION_DEPENDENTS = [
     '2026_12_26_100001_add_list_columns_to_bookings',   // US-049 (generated columns over final_price_fils and delivery_at)
     '2026_12_27_100001_add_payment_recording_tables',   // US-035 (booking_payments.reference_no)
     '2026_12_28_100001_create_warehouse_tasks_and_commissions_tables',   // US-036b (foreign keys to bookings)
+    '2026_12_29_100001_add_is_imported_to_bookings',   // US-015-b (bookings.is_imported)
 ];
 
 const FOUNDATION_TABLES = [

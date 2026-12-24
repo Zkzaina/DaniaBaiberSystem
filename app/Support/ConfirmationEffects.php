@@ -43,6 +43,15 @@ final class ConfirmationEffects
         $now = CarbonImmutable::now(AmmanTime::ZONE);
         $lines = $b->items()->get();
 
+        // An imported booking (US-015-b, A-91) gets its tasks and payables only: no N-17 (team decision 16), no
+        // stock taken (the prototype), no commission (review change, US-081) and no message.
+        if ($b->is_imported) {
+            self::warehouseTasks($b, $lines, notify: false);
+            self::supplierPayables($b, $lines);
+
+            return;
+        }
+
         self::warehouseTasks($b, $lines);
         if ($b->type === BookingType::Event) {
             self::takeReadyProducts($b, $lines, $actor);
@@ -98,7 +107,7 @@ final class ConfirmationEffects
         return $out;
     }
 
-    private static function warehouseTasks(Booking $b, Collection $lines): void
+    private static function warehouseTasks(Booking $b, Collection $lines, bool $notify = true): void
     {
         $items = self::warehouseLines($lines);
         if (! $items || $b->warehouseTasks()->exists()) {
@@ -112,6 +121,10 @@ final class ConfirmationEffects
             foreach ($items as $i) {
                 $task->items()->create(['item_type' => $i['type'], 'item_id' => $i['id'], 'qty' => $i['qty']]);
             }
+        }
+
+        if (! $notify) {
+            return;
         }
 
         // N-17 (in-app) to every warehouse user: date, time and count only (BR-004)

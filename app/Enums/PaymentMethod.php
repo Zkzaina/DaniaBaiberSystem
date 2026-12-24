@@ -12,6 +12,9 @@ enum PaymentMethod: string
     case LoyaltyPoints = 'loyalty_points';
     case FromSecurity = 'from_security';
 
+    /** «رصيد افتتاحي»: paid before the system, on an imported booking (US-015-b, A-91); outside the boxes. */
+    case Opening = 'opening';
+
     public function label(): string
     {
         return match ($this) {
@@ -21,6 +24,7 @@ enum PaymentMethod: string
             self::CustomerCredit => 'رصيد العميل',
             self::LoyaltyPoints => 'نقاط الولاء',
             self::FromSecurity => 'من التأمين',
+            self::Opening => 'رصيد افتتاحي',
         };
     }
 

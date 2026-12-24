@@ -264,7 +264,7 @@ it('FOUNDATION enums hold the FSD values only', function () {
         ->and(array_keys(trans('statuses.payable')))->toBe(array_column(PayableStatus::cases(), 'value'))
         ->and(array_column(LineType::cases(), 'value'))->toBe(['package', 'service', 'kosha', 'inventory_item', 'product', 'external_item', 'other_request'])
         ->and(array_column(PaymentKind::cases(), 'value'))->toBe(['deposit', 'payment', 'completion', 'fine', 'henna', 'sale', 'opening'])
-        ->and(array_column(PaymentMethod::cases(), 'value'))->toBe(['cash', 'cliq', 'bank', 'customer_credit', 'loyalty_points', 'from_security'])
+        ->and(array_column(PaymentMethod::cases(), 'value'))->toBe(['cash', 'cliq', 'bank', 'customer_credit', 'loyalty_points', 'from_security', 'opening'])   // opening: US-015-b (A-91)
         ->and(array_column(PayableType::cases(), 'value'))->toBe(['freelancer', 'user_assignment', 'external_payment', 'external_stock', 'purchase', 'standalone'])
         ->and(array_column(PersonType::cases(), 'value'))->toBe(['freelancer', 'user']);
 });
