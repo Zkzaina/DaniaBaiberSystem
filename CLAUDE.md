@@ -153,3 +153,8 @@ These settle the open decisions referenced in the developer prompts ("follow the
 - audit_logs lines cannot be changed or deleted, in MySQL too: triggers raise SQLSTATE 45000 on UPDATE and DELETE. Never write a prune job or a test that deletes lines (create the record with `Model::withoutEvents()` instead).
 - The triggers need `log_bin_trust_function_creators=1` on every MySQL server (each machine and the test server); see docs/SETUP.md step 5. Without it `php artisan migrate` fails with error 1419.
 - SET-10 names records through App\Support\AuditTrail::types() (record type, the column that names it, the screen that opens it). A story that audits a new kind of record adds it there; the booking link waits for BKG-07 (US-048).
+
+## Contract terms (US-014, 24-12-2026)
+- The five SET-06 terms and the footer note are settings (terms_cancellation, terms_deposit, terms_security, terms_fines, terms_other, footer_note), seeded empty until the team approves a starting text.
+- Every contract shows them through `<x-contract-terms />`: with no attribute it reads the terms saved now; `:terms="..."` shows other text. US-052 passes the booking's snapshot there (team decision 2) and keeps the same block.
+- Term HTML keeps only b/strong, ul, ol, li, p and br: always pass it through App\Support\ContractTerms::clean() before saving or showing it. Limits count visible characters (ContractTerms::length).
