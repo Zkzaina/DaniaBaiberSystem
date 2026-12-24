@@ -39,6 +39,13 @@ final class Settings
         'points_earn_amount' => '10000',
         'points_min_redeem' => '10',
         'points_per_jod' => '10',
+        // SET-06 contract terms (US-014): empty until the team approves the starting text (FSD «النص الذي يصيغه المزوّد»)
+        'terms_cancellation' => '',
+        'terms_deposit' => '',
+        'terms_security' => '',
+        'terms_fines' => '',
+        'terms_other' => '',
+        'footer_note' => '',
     ];
 
     /** Keys whose changes are kept with the time they take effect, and asked C-806 before saving (fields 3 to 5 and 10 to 12). */

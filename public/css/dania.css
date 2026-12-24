@@ -382,3 +382,8 @@ h1,h2,h3,p{margin:0}
 .fsec h3{margin-bottom:10px}
 /* US-011: a unit after a field that stays on one line («نقطة = 1 د.أ») */
 .nowrap{white-space:nowrap}
+
+/* SET-06 contract terms (US-014): the editor of a term (bold and lists) */
+.rte{min-height:112px;height:auto;line-height:1.7;overflow-wrap:anywhere;white-space:normal}
+.rte p{margin:0}
+.rte ul,.rte ol{margin:0;padding-inline-start:22px}
