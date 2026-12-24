@@ -11,6 +11,8 @@ use App\Livewire\Bookings\EventBookingForm;
 use App\Livewire\Bookings\PaymentForm;
 use App\Livewire\Catalogue\ItemForm;
 use App\Livewire\Catalogue\ItemsPage;
+use App\Livewire\Catalogue\ProductForm;
+use App\Livewire\Catalogue\ProductsPage;
 use App\Livewire\Catalogue\ServiceForm;
 use App\Livewire\Catalogue\ServicesPage;
 use App\Livewire\Customers\CustomerPage;
@@ -86,6 +88,7 @@ Route::middleware('auth')->group(function () use ($soon) {
         'BKG-02' => fn () => view('bookings.type-picker'),   // US-030
         'BKG-01' => BookingsPage::class,   // US-049
         'INV-01' => ItemsPage::class,   // US-026
+        'INV-03' => ProductsPage::class,   // US-027
     ];
 
     foreach (Navigation::SCREENS as $id => [$title, $path]) {
@@ -140,6 +143,15 @@ Route::middleware('auth')->group(function () use ($soon) {
     Route::get('/stock/items/new', ItemForm::class)->middleware('role:sa,admin,employee')->name('inv02.new');
     Route::get('/stock/items/{item}', ItemForm::class)
         ->middleware('role:sa,admin,employee')->whereNumber('item')->name('inv02');
+
+    // INV-04 · نموذج منتج (US-027): new and edit, from INV-03; WH has no access.
+    Route::get('/stock/products/new', ProductForm::class)->middleware('role:sa,admin,employee')->name('inv04.new');
+    Route::get('/stock/products/{product}', ProductForm::class)
+        ->middleware('role:sa,admin,employee')->whereNumber('product')->name('inv04');
+
+    // SUP-05 · نموذج أمر شراء (US-033), from INV-03 «+ أمر شراء» with ?product=: «قيد البناء» until then.
+    Route::get('/purchases/new', fn () => view('placeholder', ['title' => 'أمر شراء جديد', 'screen' => 'SUP-05']))
+        ->middleware('role:sa,admin,employee')->name('sup05.new');
 
     // SET-11 «تنزيل» (US-013): the encrypted file of a finished backup, SA only, with an audit line.
     Route::get('/settings/technical/backups/{backup}', function (Backup $backup) {

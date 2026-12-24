@@ -213,3 +213,9 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - Closed box days: cash_closings (ERD); CashClosing::isClosed(branch, day) gives E-401. US-068 writes and reopens the rows.
 - Only cash, CliQ and bank move a box (PaymentMethod::movesBox()). A «رصيد العميل» payment stores the booking's branch but is outside the boxes.
 - BKG-10 opens from route bkg10 until BKG-07 (US-048) shows it as a window; DOC-02 (doc02, US-053) is «قيد البناء».
+
+## Products (US-027, 24-12-2026)
+- Product::kind is App\Enums\ProductKind (ready, made_to_order). One quantity per product whatever the branch; the location is for display, the filter and WH-06. «حسب الطلب» keeps the old quantity, unused.
+- The average cost has one formula: App\Support\AverageCost::after() (integer fils, rounded half up), called through Product::receive(qty, unitCostFils, userId, reference), which also writes the «receipt» movement and last_purchase_cost_fils. US-059 (WH-05) receives through it; nothing else changes avg_cost_fils. The opening cost is typed at creation only and starts the average (A-71).
+- INV-03 «+ أمر شراء» opens route('sup05.new', ['product' => id]), «قيد البناء» until US-033. The shared row menu shows it when given $purchase.
+- Product::isUsed() checks booking lines; US-033 adds purchase lines and US-025 package lines there.

@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\Product;
 use App\Models\Service;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
@@ -20,6 +21,7 @@ final class WebsiteCatalogue
     /** @var array<string, array{0: string, 1: class-string<Model>}> */
     public static array $sources = [
         'service' => ['خدمة', Service::class],   // US-023
+        'product' => ['منتج', Product::class],   // US-027
     ];
 
     /** Every item visible on the website: key «service:5» => [kind label, name, name_en]. */

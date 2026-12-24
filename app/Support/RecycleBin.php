@@ -12,6 +12,7 @@ use App\Models\Freelancer;
 use App\Models\FreelancerRole;
 use App\Models\InventoryItem;
 use App\Models\OrganizationCategory;
+use App\Models\Product;
 use App\Models\Service;
 use App\Models\Supplier;
 use App\Models\ViolationType;
@@ -45,6 +46,7 @@ final class RecycleBin
         'suppliers' => ['supplier', Supplier::class],   // US-031
         'services' => ['service', Service::class],   // US-023
         'inventory_items' => ['item', InventoryItem::class],   // US-026
+        'products' => ['product', Product::class],   // US-027
         'event_types' => ['ref', EventType::class],
         'organization_categories' => ['ref', OrganizationCategory::class],
         'costume_colors' => ['ref', CostumeColor::class],
@@ -140,6 +142,7 @@ final class RecycleBin
             'service' => Service::nameTaken($record->name) ? $record->name : null,
             // US-026: an item name is used once outside the trash, after the CMP-02 folding (E-014)
             'item' => InventoryItem::nameTaken($record->name) ? $record->name : null,
+            'product' => Product::nameTaken($record->name) ? $record->name : null,   // US-027
             default => null,
         };
     }
