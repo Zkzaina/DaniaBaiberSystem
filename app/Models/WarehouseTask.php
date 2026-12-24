@@ -33,4 +33,10 @@ class WarehouseTask extends Model
     {
         return $this->hasMany(WarehouseTaskItem::class, 'task_id');
     }
+
+    /** The warehouse user who confirmed the task (US-048b reads it; US-054/055 write it). */
+    public function confirmer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'confirmed_by');
+    }
 }

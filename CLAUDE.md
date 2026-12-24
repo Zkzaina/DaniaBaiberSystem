@@ -250,11 +250,14 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - ConfirmationEffects skips for an imported booking: messages, N-17 (team decision 16), ready products out of stock (the prototype) and the commission. Warehouse tasks and payables are made as usual.
 - Import kinds get the importing user in ImportKind::$user (the import runs in a queued job with no signed-in user).
 
-## Booking details (US-048a, 24-12-2026)
+## Booking details (US-048a and US-048b, 24-12-2026)
 - BKG-07 is App\Livewire\Bookings\BookingPage at route bkg07; ?tab= opens a tab (summary, lines, team, payments, security, warehouse, messages, log). BookingPage::tabsFor() applies the type and role rules; US-048b fills every tab except «الملخص».
 - What a status allows (FSD 6.1.1) is BookingPage::can($b, action); «المزيد» is BookingPage::moreItems(). Actions of later stories open «قيد البناء» routes bkg13 (US-040), bkg14 (US-041), bkg15 (US-042), bkg16 (US-043), bkg.deliver and bkg.collect (US-046), bkg.delete (US-044-b): the story that builds one replaces its route, and keeps can() as the single rule.
 - A booking's profit (BR-084, #22) comes only from App\Support\BookingProfit::of(); US-034-b/d refine its product and external lines there.
 - Banners use the classes banner e, banner w and banner info. Never use banner i: «i» is also the icon class and shrinks the banner.
+- US-048b: each tab is a partial livewire/bookings/partials/{tab}-tab (lines, team, payments, security, warehouse, messages; «السجل» is `<x-history :for="$b" />`), and render() reads only the open tab's data (NFR-01) through BookingPage::linesData/teamData/paymentsData/warehouseData/messagesData. A story that fills a tab (US-034 lines, US-037 team, US-038/039 security and fines, US-046 hand-over, US-054/055 task photos) edits that partial and its data method; the FSD empty texts stay in the partials.
+- BKG-10 is a window over BKG-07: BookingPage embeds PaymentForm with `embedded` and listens for «payment-closed»; `pay()` opens it and route bkg10 opens the page with the window open (mount $pay). Never link to a payment page: use `wire:click="pay"` or route('bkg10'). BKG-09, BKG-11 and BKG-12 are «قيد البناء» routes bkg09, bkg11, bkg12 until US-037-a, US-038 and US-039 build them.
+- Message states shown on the page come from BookingPage::MESSAGE_STATUS (messages.status; «logged» shows as «أُرسلت» while the log driver sends nothing) and the external stock line status from BookingPage::EXTERNAL_STATUS (supplier_return_status: ordered, received, returned; US-034-c writes it).
 
 ## Packages (US-025, 30-12-2026)
 - A package's content is package_items (item_type = the LineType value: service, kosha, inventory_item, product; item_id, polymorphic with no foreign key; qty; sort). Package::ITEM_TYPES maps each type to its label and model. A package never holds another package.

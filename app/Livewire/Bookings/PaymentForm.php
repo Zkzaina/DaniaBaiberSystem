@@ -27,8 +27,8 @@ use Livewire\Component;
 use Throwable;
 
 /**
- * BKG-10 · تسجيل دفعة (US-035). A window over the booking; until BKG-07 exists (US-048) it opens from a route of its
- * own (bkg10) and goes back to the booking. SA, AD and EM; never WH (checked on every request).
+ * BKG-10 · تسجيل دفعة (US-035). A window over BKG-07 (US-048b): BookingPage embeds it ($embedded) and listens for
+ * «payment-closed»; route bkg10 opens BKG-07 with the window open. SA, AD and EM; never WH (checked on every request).
  * The amount may not pass the remaining (E-102); a draft must have its confirmation fields (E-124) and is confirmed
  * by the payment after C-103; a closed box day refuses it (E-401). After saving the window shows S-109 with
  * «طباعة الإيصال» (DOC-02, US-053) and «إغلاق». «نقاط الولاء» comes with US-084.
@@ -63,14 +63,19 @@ class PaymentForm extends Component
     #[Locked]
     public bool $confirmedNow = false;
 
+    /** Inside BKG-07 (US-048b): closing says «payment-closed» to the page instead of leaving it. */
+    #[Locked]
+    public bool $embedded = false;
+
     public function boot(): void
     {
         abort_if(! auth()->check() || auth()->user()->role === Role::WH, 403);
     }
 
-    public function mount(Booking $booking)
+    public function mount(Booking $booking, bool $embedded = false)
     {
-        if (! self::canPay($booking)) {
+        $this->embedded = $embedded;
+        if (! self::canPay($booking) && ! $embedded) {
             return $this->redirectRoute('bkg07', $booking, navigate: false);
         }
 
@@ -216,6 +221,12 @@ class PaymentForm extends Component
         $this->confirmedNow = $confirmed;
         $this->formSaved();
         $this->toast(msg('S-109', ['المبلغ' => Money::number($payment->amount_fils)]));
+    }
+
+    /** «إغلاق», «إلغاء» or Escape inside BKG-07: the page closes the window and reads the booking again. */
+    public function close(): void
+    {
+        $this->dispatch('payment-closed', saved: $this->paymentId !== null);
     }
 
     public function payment(): ?BookingPayment

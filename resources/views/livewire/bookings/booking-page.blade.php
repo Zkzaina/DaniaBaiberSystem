@@ -1,5 +1,5 @@
-{{-- BKG-07 · تفاصيل الحجز (US-048a), as the prototype: header card, financial strip (opens «الدفعات»), action bar with
-     «المزيد», tabs by type and role, and «الملخص». The other tabs are US-048b. --}}
+{{-- BKG-07 · تفاصيل الحجز (US-048), as the prototype: header card, financial strip (opens «الدفعات»), action bar with
+     «المزيد», tabs by type and role (US-048a), the eight tabs and BKG-10 «تسجيل دفعة» as a window over the page (US-048b). --}}
 @php
     use App\Enums\BookingStatus;
     use App\Enums\BookingType;
@@ -69,7 +69,7 @@
             @if (BookingPage::showsComplete($b))
                 <a class="btn" data-act="complete" href="{{ route('bkg15', $b->id) }}"><x-icon name="check" /> تأكيد الانتهاء</a>
             @elseif (BookingPage::can($b, 'payments'))
-                <a class="btn" data-act="pay" href="{{ route('bkg10', $b->id) }}"><x-icon name="money" /> تسجيل دفعة</a>
+                <button type="button" class="btn" data-act="pay" wire:click="pay"><x-icon name="money" /> تسجيل دفعة</button>
             @endif
             @if ($isEvent)
                 <a class="btn o" data-act="org" href="{{ route('org01', $b->id) }}"><x-icon name="list" /> التنظيمات</a>
@@ -95,12 +95,17 @@
         </div>
 
         <section class="card tpane" role="tabpanel" data-pane="{{ $tab }}" wire:loading.class="busy" wire:target="show">
-            @if ($tab === 'summary')
-                @include('livewire.bookings.partials.summary-tab')
+            @if ($tab === 'log')
+                {{-- CMP-15: SA and AD only; the component reads nothing for anyone else --}}
+                <x-history :for="$b" />
             @else
-                {{-- US-048b fills these tabs --}}
-                <p class="muted" data-soon>قيد البناء</p>
+                @include('livewire.bookings.partials.'.$tab.'-tab')
             @endif
         </section>
+
+        {{-- BKG-10 «تسجيل دفعة» (US-035) as a window over the page; it says «payment-closed» when it closes --}}
+        @if ($paying)
+            <livewire:bookings.payment-form :booking="$b" :embedded="true" :key="'pay-'.$b->id" />
+        @endif
     @endif
 </div>

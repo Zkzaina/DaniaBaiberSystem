@@ -7,28 +7,41 @@ use App\Enums\BookingType;
 use App\Enums\ConfirmationStatus;
 use App\Enums\CreditDirection;
 use App\Enums\LineType;
+use App\Enums\PayableType;
+use App\Enums\PaymentMethod;
+use App\Enums\PersonType;
 use App\Enums\Role;
 use App\Enums\TransactionStatus;
 use App\Models\AuditLog;
 use App\Models\Booking;
+use App\Models\BookingAssignment;
+use App\Models\BookingItem;
 use App\Models\CreditEntry;
+use App\Models\Customer;
+use App\Models\Freelancer;
 use App\Models\Media;
+use App\Models\Message;
+use App\Models\Supplier;
+use App\Models\User;
 use App\Support\AmmanTime;
 use App\Support\AuditHistory;
 use App\Support\BookingBalance;
 use App\Support\BookingProfit;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 
 /**
- * BKG-07 · تفاصيل الحجز, first PR of US-048 (review split, US-048a): the header card, the financial strip, the action
- * bar with «المزيد», the tab bar with its rules for the booking type and the role, and the «الملخص» tab.
- * The other tabs are filled by US-048b. SA, AD and EM; never WH (BR-004). A missing or deleted booking shows E-904.
+ * BKG-07 · تفاصيل الحجز (US-048): the header card, the financial strip, the action bar with «المزيد», the tab bar
+ * with its rules for the booking type and the role (US-048a), and the eight tabs (US-048b). Only the open tab's data
+ * is read (NFR-01). SA, AD and EM; never WH (BR-004). A missing or deleted booking shows E-904.
  *
- * Buttons of stories not built yet open their «قيد البناء» route (review change). Actions follow the status table of
- * FSD 6.1.1, as the prototype's BK.can().
+ * BKG-10 «تسجيل دفعة» opens as a window over the page (PaymentForm embedded); route bkg10 opens the page with the
+ * window already open. Buttons of stories not built yet open their «قيد البناء» route (review change). Actions follow
+ * the status table of FSD 6.1.1, as the prototype's BK.can().
  */
 class BookingPage extends Component
 {
@@ -37,11 +50,45 @@ class BookingPage extends Component
         'security' => 'التأمين والغرامات', 'warehouse' => 'المستودع', 'messages' => 'الرسائل', 'log' => 'السجل',
     ];
 
+    /** «البنود والأسعار»: the line groups of BKG-03 field 13, in the prototype's order per booking type (BK.GROUPS, BK.KIND). */
+    public const LINE_GROUPS = [
+        'package' => 'الباقة', 'service' => 'الخدمات', 'kosha' => 'الكوشة', 'inventory_item' => 'أغراض المخزون',
+        'external_item' => 'المخزون الخارجي', 'product' => 'المنتجات', 'other_request' => 'طلبات أخرى',
+    ];
+
+    public const GROUPS_BY_TYPE = [
+        'event' => ['package', 'service', 'kosha', 'inventory_item', 'external_item', 'product', 'other_request'],
+        'rental' => ['inventory_item', 'external_item', 'other_request'],
+        'sale' => ['product', 'other_request'],
+        'henna' => [],
+    ];
+
+    /** booking_items.supplier_return_status of an external stock line (BR-068; BKG-08 in US-034-c). */
+    public const EXTERNAL_STATUS = ['ordered' => 'مطلوب', 'received' => 'مستلم من المورد', 'returned' => 'مُرجَع للمورد'];
+
+    /** messages.status as the tabs show it: [label, badge class]. «logged» is the log driver (nothing sent until US-090). */
+    public const MESSAGE_STATUS = [
+        Message::LOGGED => ['أُرسلت', 'st-ok'],
+        'sent' => ['أُرسلت', 'st-ok'],
+        'queued' => ['قيد الإرسال', 'st-pending'],
+        'failed' => ['فشلت', 'st-void'],
+        Message::NO_NUMBER => ['لم تُرسل — لا يوجد رقم', 'st-draft'],
+    ];
+
+    public const RECIPIENT_TYPES = ['customer' => 'عميل', 'freelancer' => 'فري لانسر', 'user' => 'مستخدمة', 'supplier' => 'مورد'];
+
+    /** warehouse_tasks.status badge classes (prototype IX.stCls). */
+    public const TASK_BADGE = ['new' => 'st-confirmed', 'ready' => 'st-ok', 'awaiting' => 'st-pending', 'returned' => 'st-ok', 'suspended' => 'st-pending', 'cancelled' => 'st-void'];
+
     #[Locked]
     public int $bookingId;
 
     #[Url]
     public string $tab = 'summary';
+
+    /** BKG-10 open as a window over the page. */
+    #[Locked]
+    public bool $paying = false;
 
     /** Every request, Livewire's included: never for WH (BR-004). */
     public function boot(): void
@@ -49,9 +96,13 @@ class BookingPage extends Component
         abort_if(! auth()->check() || auth()->user()->role === Role::WH, 403);
     }
 
-    public function mount(int $booking): void
+    /** $pay comes from route bkg10: the page with the «تسجيل دفعة» window open. */
+    public function mount(int $booking, bool $pay = false): void
     {
         $this->bookingId = $booking;
+        if ($pay && ($b = Booking::find($booking)) && PaymentForm::canPay($b)) {
+            $this->paying = true;
+        }
     }
 
     /**
@@ -76,6 +127,22 @@ class BookingPage extends Component
         $this->tab = $tab;
     }
 
+    /** «تسجيل دفعة» (BKG-07 #7): BKG-10 as a window over the page. */
+    public function pay(): void
+    {
+        $b = Booking::find($this->bookingId);
+        if ($b && PaymentForm::canPay($b)) {
+            $this->paying = true;
+        }
+    }
+
+    /** The window closed («إغلاق», «إلغاء» or Escape): the page reads the booking again, so the strip and the tabs follow a new payment. */
+    #[On('payment-closed')]
+    public function closePayment(): void
+    {
+        $this->paying = false;
+    }
+
     /** FSD 6.1.1: what the booking's status allows (the prototype's BK.can). */
     public static function can(Booking $b, string $action): bool
     {
@@ -93,6 +160,10 @@ class BookingPage extends Component
             'collect' => $t === BookingType::Rental && $s === BookingStatus::Delivered,
             'transfer' => ! in_array($s, [BookingStatus::Completed, BookingStatus::Cancelled], true),
             'delete' => $s === BookingStatus::Draft,
+            // the tabs (US-048b): team changes, a security deposit (US-038) and a fine (US-039)
+            'team' => ! in_array($s, [BookingStatus::Completed, BookingStatus::Cancelled], true),
+            'security' => $eventOrRental && ! in_array($s, [BookingStatus::Draft, BookingStatus::Completed, BookingStatus::Cancelled], true),
+            'fine' => $eventOrRental && ! in_array($s, [BookingStatus::Draft, BookingStatus::Cancelled], true),
             default => false,
         };
     }
@@ -156,6 +227,132 @@ class BookingPage extends Component
             ?->created_at;
     }
 
+    /* ---------- the tabs (US-048b) ---------- */
+
+    /**
+     * «البنود والأسعار»: the top lines in their groups (BKG-03 field 13), each package with its lines «ضمن الباقة»,
+     * then the external payments (payables of type external_payment, US-034-d) with their FIN-02 status.
+     *
+     * @return array{groups: list<array{key: string, label: string, lines: Collection<int, BookingItem>}>, children: Collection, externalPayments: Collection}
+     */
+    public static function linesData(Booking $b): array
+    {
+        $lines = $b->items()->with('supplier:id,name')->orderBy('sort_order')->orderBy('id')->get();
+        $top = $lines->whereNull('parent_line_id');
+        $keys = self::GROUPS_BY_TYPE[$b->type->value] ?? [];
+        // a line of a kind outside the type's groups is still shown, after them: nothing is ever hidden
+        foreach ($top as $l) {
+            if (! in_array($l->line_type->value, $keys, true)) {
+                $keys[] = $l->line_type->value;
+            }
+        }
+        $groups = [];
+        foreach ($keys as $key) {
+            $of = $top->filter(fn (BookingItem $l) => $l->line_type->value === $key)->values();
+            if ($of->isNotEmpty()) {
+                $groups[] = ['key' => $key, 'label' => self::LINE_GROUPS[$key] ?? $key, 'lines' => $of];
+            }
+        }
+
+        return [
+            'groups' => $groups,
+            'children' => $lines->whereNotNull('parent_line_id')->groupBy('parent_line_id'),
+            'externalPayments' => $b->payables()->where('type', PayableType::ExternalPayment->value)->orderBy('id')->get(),
+        ];
+    }
+
+    /**
+     * «الفريق»: the assignments with their person, role, colour, message state and confirmation (BR-055), and the
+     * suppliers of the external stock lines with their confirmation.
+     *
+     * @return array{team: Collection<int, BookingAssignment>, unconfirmed: int, messageOf: array<int, ?Message>, suppliers: Collection<int, BookingItem>}
+     */
+    public static function teamData(Booking $b): array
+    {
+        $team = $b->assignments()->with(['freelancer:id,name,whatsapp', 'user:id,name,phone', 'role:id,name', 'costumeColor:id,name,color'])
+            ->orderBy('group_no')->orderBy('id')->get();
+        // the last message of the booking to each person: N-02 (freelancer) or N-27 (user); none yet in a draft
+        $messages = Message::query()->where('booking_id', $b->id)
+            ->whereIn('recipient_type', [PersonType::Freelancer->value, PersonType::User->value])
+            ->orderBy('id')->get()->keyBy(fn (Message $m) => $m->recipient_type.':'.$m->recipient_id);
+        $messageOf = [];
+        foreach ($team as $a) {
+            $messageOf[$a->id] = $messages->get($a->person_type->value.':'.($a->person_type === PersonType::Freelancer ? $a->freelancer_id : $a->user_id));
+        }
+
+        return [
+            'team' => $team,
+            'unconfirmed' => $team->where('confirmation_status', ConfirmationStatus::Unconfirmed)->count(),
+            'messageOf' => $messageOf,
+            'suppliers' => $b->items()->with('supplier:id,name')->where('line_type', LineType::ExternalItem->value)->orderBy('id')->get(),
+        ];
+    }
+
+    /** The team row's message state (prototype MSGST): «لم تُرسل بعد» with no message. */
+    public static function messageState(?Message $m): array
+    {
+        return $m ? (self::MESSAGE_STATUS[$m->status] ?? [$m->status, 'st-draft']) : ['لم تُرسل بعد', 'st-draft'];
+    }
+
+    /**
+     * «الدفعات» (BR-086): every payment in time order with the remaining after it (cancelled ones struck through and
+     * skipped in the running total), then the credit uses and the loyalty-point uses (amount and method only, BR-195).
+     *
+     * @return array{payments: Collection, remainingAfter: array<int, int>, creditUses: Collection, pointUses: Collection}
+     */
+    public static function paymentsData(Booking $b, int $due): array
+    {
+        $payments = $b->payments()->with(['branch:id,name', 'receiver:id,name', 'transaction'])->orderBy('paid_at')->orderBy('id')->get();
+        $run = 0;
+        $after = [];
+        foreach ($payments as $p) {
+            if ($p->transaction?->status !== TransactionStatus::Cancelled) {
+                $run += $p->amount_fils;
+            }
+            $after[$p->id] = max(0, $due - $run);
+        }
+
+        return [
+            'payments' => $payments,
+            'remainingAfter' => $after,
+            'creditUses' => CreditEntry::query()->where('booking_id', $b->id)->where('direction', CreditDirection::Out->value)->orderBy('id')->get(),
+            'pointUses' => $payments->filter(fn ($p) => $p->method === PaymentMethod::LoyaltyPoints && $p->transaction?->status !== TransactionStatus::Cancelled)->values(),
+        ];
+    }
+
+    /** «المستودع» (FSD 6.7): the prep and return tasks of the booking with their items; read only. */
+    public static function warehouseData(Booking $b): Collection
+    {
+        return $b->warehouseTasks()->with(['items.item', 'confirmer:id,name'])->orderBy('due_at')->orderBy('id')->get();
+    }
+
+    /**
+     * «الرسائل» (FSD 6.11): the booking's messages, newest first, with the recipient's name.
+     *
+     * @return array{messages: Collection<int, Message>, names: array<string, string>}
+     */
+    public static function messagesData(Booking $b): array
+    {
+        $messages = Message::query()->where('booking_id', $b->id)->orderByDesc('id')->get();
+        $names = [];
+        $byType = $messages->whereNotNull('recipient_id')->groupBy('recipient_type');
+        foreach ($byType as $type => $of) {
+            $ids = $of->pluck('recipient_id')->unique()->all();
+            $found = match ($type) {
+                'customer' => Customer::withTrashed()->whereKey($ids)->get()->mapWithKeys(fn (Customer $c) => [$c->id => $c->displayName()]),
+                'freelancer' => Freelancer::withTrashed()->whereKey($ids)->pluck('name', 'id'),
+                'user' => User::query()->whereKey($ids)->pluck('name', 'id'),
+                'supplier' => Supplier::withTrashed()->whereKey($ids)->pluck('name', 'id'),
+                default => collect(),
+            };
+            foreach ($found as $id => $name) {
+                $names[$type.':'.$id] = $name;
+            }
+        }
+
+        return ['messages' => $messages, 'names' => $names];
+    }
+
     public function render()
     {
         $b = Booking::query()
@@ -184,8 +381,9 @@ class BookingPage extends Component
             'remaining' => BookingBalance::remaining($b),
         ];
 
-        if ($this->tab === 'summary') {
-            $data += [
+        // only the open tab's data is read (NFR-01)
+        $data += match ($this->tab) {
+            'summary' => [
                 'profit' => BookingProfit::of($b),
                 'suggested' => (int) $b->items()->whereNull('parent_line_id')->sum('total_fils'),
                 'photos' => Media::query()->of($b, Booking::PHOTOS)->orderBy('id')->get(),
@@ -196,8 +394,17 @@ class BookingPage extends Component
                 // the cancelled banner: what moved to the customer's credit (US-041 writes it)
                 'creditMoved' => $b->status === BookingStatus::Cancelled
                     ? (int) CreditEntry::query()->where('booking_id', $b->id)->where('direction', CreditDirection::In->value)->sum('amount_fils') : 0,
-            ];
-        }
+            ],
+            'lines' => self::linesData($b) + [
+                'profit' => BookingProfit::of($b),
+                'suggested' => (int) $b->items()->whereNull('parent_line_id')->sum('total_fils'),
+            ],
+            'team' => self::teamData($b),
+            'payments' => self::paymentsData($b, $data['due']),
+            'warehouse' => ['tasks' => self::warehouseData($b)],
+            'messages' => self::messagesData($b),
+            default => [],
+        };
 
         return view('livewire.bookings.booking-page', $data)->layout('components.layouts.app', ['title' => $b->number, 'screen' => 'BKG-07']);
     }

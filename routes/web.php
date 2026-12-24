@@ -9,20 +9,19 @@ use App\Livewire\Auth\SignInPage;
 use App\Livewire\Bookings\BookingPage;
 use App\Livewire\Bookings\BookingsPage;
 use App\Livewire\Bookings\EventBookingForm;
-use App\Livewire\Bookings\PaymentForm;
 use App\Livewire\Catalogue\ItemForm;
 use App\Livewire\Catalogue\ItemsPage;
 use App\Livewire\Catalogue\KoshaForm;
 use App\Livewire\Catalogue\KoshasPage;
 use App\Livewire\Catalogue\PackageForm;
 use App\Livewire\Catalogue\PackagesPage;
-use App\Livewire\Finance\RevenuePage;
 use App\Livewire\Catalogue\ProductForm;
 use App\Livewire\Catalogue\ProductsPage;
 use App\Livewire\Catalogue\ServiceForm;
 use App\Livewire\Catalogue\ServicesPage;
 use App\Livewire\Customers\CustomerPage;
 use App\Livewire\Customers\CustomersPage;
+use App\Livewire\Finance\RevenuePage;
 use App\Livewire\Freelancers\FreelancersPage;
 use App\Livewire\Notifications\NotificationsPage;
 use App\Livewire\Purchases\PurchaseForm;
@@ -135,8 +134,13 @@ Route::middleware('auth')->group(function () use ($soon) {
         Route::get('/bookings/{booking}/collect', $soon('استلام الأغراض من العميل', 'BKG-07'))->whereNumber('booking')->name('bkg.collect');   // US-046
         Route::get('/bookings/{booking}/delete', $soon('حذف المسودة', 'BKG-07'))->whereNumber('booking')->name('bkg.delete');   // US-044-b
         Route::get('/reports/day', $soon('تقرير اليوم', 'RPT-02'))->name('rpt02');   // US-077
-        // BKG-10 · تسجيل دفعة (US-035): its own page until BKG-07 (US-048) opens it as a window; DOC-02 «إيصال» is US-053.
-        Route::get('/bookings/{booking}/payment', PaymentForm::class)->whereNumber('booking')->name('bkg10');
+        // BKG-07 tabs (US-048b): windows of later stories open «قيد البناء» until they are built.
+        Route::get('/bookings/{booking}/assign', $soon('تعيين شخص للفريق', 'BKG-09'))->whereNumber('booking')->name('bkg09');   // US-037-a
+        Route::get('/bookings/{booking}/security', $soon('التأمين وإرجاعه', 'BKG-11'))->whereNumber('booking')->name('bkg11');   // US-038
+        Route::get('/bookings/{booking}/fine', $soon('إضافة غرامة', 'BKG-12'))->whereNumber('booking')->name('bkg12');   // US-039
+        // BKG-10 · تسجيل دفعة (US-035): since US-048b a window over BKG-07; this route opens the page with the window open
+        // (BKG-01 and the other screens that record a payment). DOC-02 «إيصال» is US-053.
+        Route::get('/bookings/{booking}/payment', BookingPage::class)->whereNumber('booking')->defaults('pay', true)->name('bkg10');
         Route::get('/payments/{payment}/receipt', fn (int $payment) => view('placeholder', ['title' => 'إيصال قبض', 'screen' => 'DOC-02']))->whereNumber('payment')->name('doc02');
         Route::get('/reports/period', $soon('تقرير لفترة', 'RPT-03'))->name('rpt03');   // US-078
     });
