@@ -3,6 +3,7 @@
 namespace Tests\Support;
 
 use App\Contracts\WhatsApp;
+use App\Messaging\WhatsAppConnectionFailed;
 
 /** Keeps the WhatsApp messages a test sent, full text included, and sends nothing. */
 class FakeWhatsApp implements WhatsApp
@@ -23,6 +24,24 @@ class FakeWhatsApp implements WhatsApp
         $this->sent[] = compact('phone', 'text', 'masked');
 
         return null;
+    }
+
+    /** «اختبار الاتصال»: the calls made, and the reason it fails with when set. */
+    public array $tests = [];
+
+    public ?string $failWith = null;
+
+    /** @var array<string, string> */
+    public array $statuses = [];
+
+    public function testConnection(string $provider, string $accountId, string $apiKey, string $sender): array
+    {
+        $this->tests[] = compact('provider', 'accountId', 'apiKey', 'sender');
+        if ($this->failWith !== null) {
+            throw new WhatsAppConnectionFailed($this->failWith);
+        }
+
+        return $this->statuses;
     }
 
     /** The code in the last N-31 text. */

@@ -13,9 +13,14 @@ use App\Livewire\Settings\AuditLogPage;
 use App\Livewire\Settings\BranchesPage;
 use App\Livewire\Settings\GeneralSettingsPage;
 use App\Livewire\Settings\ReferenceListsPage;
+use App\Livewire\Settings\TechnicalSettingsPage;
 use App\Livewire\Settings\UsersPage;
+use App\Models\Backup;
+use App\Support\Audit;
+use App\Support\Backups\BackupRunner;
 use App\Support\Navigation;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
 
 // The address of the system: the role's home page, or AUTH-01 without a session
 Route::get('/', fn () => redirect()->route(auth()->user()->homeRoute()))->middleware('auth');
@@ -46,6 +51,7 @@ Route::middleware('auth')->group(function () use ($soon) {
         'SET-04' => ReferenceListsPage::class,   // US-009
         'SET-03' => BranchesPage::class,   // US-008
         'SET-07' => GeneralSettingsPage::class,   // US-010
+        'SET-11' => TechnicalSettingsPage::class,   // US-013
         'SET-10' => AuditLogPage::class,   // US-017
         'GEN-01' => fn () => view('search'),   // US-007: the page opens the search window
         'CUS-01' => CustomersPage::class,   // US-020
@@ -64,6 +70,14 @@ Route::middleware('auth')->group(function () use ($soon) {
     // CUS-03 · ملف العميل (US-020), from CUS-01 and from a customer result of the general search (US-007).
     Route::get('/customers/{customer}', CustomerPage::class)
         ->middleware('role:sa,admin,employee')->whereNumber('customer')->name('cus03');
+
+    // SET-11 «تنزيل» (US-013): the encrypted file of a finished backup, SA only, with an audit line.
+    Route::get('/settings/technical/backups/{backup}', function (Backup $backup) {
+        abort_unless($backup->status === Backup::DONE && $backup->path, 404);
+        Audit::log('download', $backup, [Audit::row('نسخة احتياطية', null, $backup->path)]);
+
+        return Storage::disk(BackupRunner::DISK)->download($backup->path, null, ['Content-Type' => 'application/octet-stream']);
+    })->middleware('role:sa')->whereNumber('backup')->name('set11download');
 });
 
 // Photos of the internal system open only with a valid session (FSD §7.2).
