@@ -12,6 +12,7 @@ use App\Enums\PaymentMethod;
 use App\Enums\PersonType;
 use App\Enums\Role;
 use App\Enums\TransactionStatus;
+use App\Livewire\Concerns\WithFormFeedback;
 use App\Models\AuditLog;
 use App\Models\Booking;
 use App\Models\BookingAssignment;
@@ -27,6 +28,7 @@ use App\Support\AmmanTime;
 use App\Support\AuditHistory;
 use App\Support\BookingBalance;
 use App\Support\BookingProfit;
+use App\Support\BookingTeam;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Locked;
@@ -45,6 +47,8 @@ use Livewire\Component;
  */
 class BookingPage extends Component
 {
+    use WithFormFeedback;
+
     public const TABS = [
         'summary' => 'الملخص', 'lines' => 'البنود والأسعار', 'team' => 'الفريق', 'payments' => 'الدفعات',
         'security' => 'التأمين والغرامات', 'warehouse' => 'المستودع', 'messages' => 'الرسائل', 'log' => 'السجل',
@@ -90,18 +94,28 @@ class BookingPage extends Component
     #[Locked]
     public bool $paying = false;
 
+    /** BKG-09 open as a window («تعيين شخص», «تعديل» on a team row) and the assignment it edits (null for a new one). */
+    #[Locked]
+    public bool $assigning = false;
+
+    #[Locked]
+    public ?int $assignmentId = null;
+
     /** Every request, Livewire's included: never for WH (BR-004). */
     public function boot(): void
     {
         abort_if(! auth()->check() || auth()->user()->role === Role::WH, 403);
     }
 
-    /** $pay comes from route bkg10: the page with the «تسجيل دفعة» window open. */
-    public function mount(int $booking, bool $pay = false): void
+    /** $pay comes from route bkg10, $assign from route bkg09: the page with the window open. */
+    public function mount(int $booking, bool $pay = false, bool $assign = false): void
     {
         $this->bookingId = $booking;
         if ($pay && ($b = Booking::find($booking)) && PaymentForm::canPay($b)) {
             $this->paying = true;
+        }
+        if ($assign) {
+            $this->assign();
         }
     }
 
@@ -133,6 +147,35 @@ class BookingPage extends Component
         $b = Booking::find($this->bookingId);
         if ($b && PaymentForm::canPay($b)) {
             $this->paying = true;
+        }
+    }
+
+    /** «تعيين شخص» (BKG-07 #27) or «تعديل» on a team row (#28): BKG-09 as a window over the page. */
+    public function assign(?int $id = null): void
+    {
+        $b = Booking::find($this->bookingId);
+        if ($b && self::can($b, 'team')) {
+            $this->assignmentId = $id;
+            $this->assigning = true;
+        }
+    }
+
+    /** BKG-09 closed after it saved, or with «إلغاء»: the page reads the team again. */
+    #[On('team-closed')]
+    public function closeAssign(): void
+    {
+        $this->assigning = false;
+        $this->assignmentId = null;
+    }
+
+    /** «إلغاء التعيين» (#29) on a team row, after C-105. */
+    public function removeRow(int $id): void
+    {
+        $b = Booking::find($this->bookingId);
+        $a = BookingAssignment::query()->where('booking_id', $this->bookingId)->find($id);
+        if ($b && $a && self::can($b, 'team')) {
+            BookingTeam::remove($b, $a, auth()->user());
+            $this->toast(msg('S-108'));
         }
     }
 

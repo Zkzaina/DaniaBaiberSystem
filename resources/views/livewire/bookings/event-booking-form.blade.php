@@ -140,13 +140,35 @@
                 </div>
             </section>
 
-            {{-- 3 · الفريق: assignments and transport come with US-037-a --}}
+            {{-- 3 · الفريق (US-037-a): the team is kept here and saved with the booking; BKG-09 opens over the form --}}
             <section @class(['card', 'bsec', 'on' => $step === 3]) data-s="3" id="sec-3">
                 <h3><span class="n">3</span>الفريق</h3>
                 <dl class="sum">
                     <dt>مثبّتة الحجز</dt><dd data-creator>{{ $creator }}</dd>
                     <dt>المسؤولة عن المتابعة</dt><dd data-follower>{{ $follower }}</dd>
                 </dl>
+
+                <div class="row" style="margin:8px 0">
+                    <button type="button" class="btn sm" data-act="assign-form" wire:click="openTeam()"><x-icon name="plus" /> تعيين شخص</button>
+                </div>
+                @forelse ($teamRows as $i => $r)
+                    <div class="trow" data-form-assignment="{{ $i }}">
+                        <div>
+                            <b>{{ $r['name'] }}</b> <span class="muted">· {{ $r['role'] }}</span>
+                            <div class="small"><span class="num">{{ $r['amount'] }}</span>@if ($r['color']) · {{ $r['color'] }}@endif @if ($r['note']) · {{ $r['note'] }}@endif</div>
+                        </div>
+                        <div class="row" style="gap:6px">
+                            <button type="button" class="btn sm o" data-act="edit-form" wire:click="openTeam({{ $i }})">تعديل</button>
+                            <button type="button" class="btn sm o" data-act="remove-form" style="color:var(--err)" wire:click="removeTeamRow({{ $i }})">إزالة</button>
+                        </div>
+                    </div>
+                @empty
+                    <p class="muted small" data-team-empty>لم يُعيَّن أحد بعد.</p>
+                @endforelse
+
+                @if ($teamWindow !== null)
+                    <livewire:bookings.team-assignment :index="$teamWindow['index']" :prefill="$teamWindow['prefill']" :others="$teamOthers" :key="'team-form-'.($teamWindow['index'] ?? 'new')" />
+                @endif
             </section>
 
             {{-- 4 · الدفع والمراجعة (US-036): the deposit and the summary; the security section comes with US-038 --}}

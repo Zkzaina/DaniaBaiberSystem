@@ -22,7 +22,7 @@ class BookingAssignment extends Model
 
     protected $fillable = [
         'booking_id', 'person_type', 'freelancer_id', 'user_id', 'role_id', 'amount_fils', 'costume_color_id',
-        'group_no', 'confirmation_status', 'confirmed_by', 'confirmed_at', 'payable_id',
+        'group_no', 'confirmation_status', 'confirmed_by', 'confirmed_at', 'payable_id', 'note',
     ];
 
     protected function casts(): array

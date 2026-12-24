@@ -34,7 +34,8 @@ use Illuminate\Support\Facades\DB;
  * - payables «مستحق» for the external stock cost of each supplier line (BR-127);
  * - one commission line for the creator when she is a staff member and the booking is an event (BR-150);
  * - N-01 to the customer and N-10 to each supplier, queued after the commit.
- * N-02 and the freelancer payables come with US-037-a, the external payments with US-034-d, koshas with US-024.
+ * The team (US-037-a): a payable per amount and N-02/N-27 to each person, through BookingTeam::announceAll().
+ * The external payments come with US-034-d, koshas with US-024.
  */
 final class ConfirmationEffects
 {
@@ -42,6 +43,9 @@ final class ConfirmationEffects
     {
         $now = CarbonImmutable::now(AmmanTime::ZONE);
         $lines = $b->items()->get();
+
+        // The team: a payable for each amount and N-02/N-27 to each person, but no message for an imported booking.
+        BookingTeam::announceAll($b, ! $b->is_imported);
 
         // An imported booking (US-015-b, A-91) gets its tasks and payables only: no N-17 (team decision 16), no
         // stock taken (the prototype), no commission (review change, US-081) and no message.

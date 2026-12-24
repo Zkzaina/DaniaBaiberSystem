@@ -5,6 +5,7 @@ namespace App\Livewire\Bookings;
 use App\Enums\BookingStatus;
 use App\Enums\BookingType;
 use App\Enums\PaymentMethod;
+use App\Enums\PersonType;
 use App\Enums\Role;
 use App\Livewire\Concerns\WithFormFeedback;
 use App\Livewire\Concerns\WithPhotos;
@@ -14,15 +15,19 @@ use App\Models\BookingContractElement;
 use App\Models\Branch;
 use App\Models\CashClosing;
 use App\Models\ContractElement;
+use App\Models\CostumeColor;
 use App\Models\Customer;
 use App\Models\EventType;
+use App\Models\Freelancer;
 use App\Models\Media;
+use App\Models\User;
 use App\Rules\Amount;
 use App\Rules\DateField;
 use App\Rules\TimeField;
 use App\Support\AmmanTime;
 use App\Support\Audit;
 use App\Support\BookingNumbers;
+use App\Support\BookingTeam;
 use App\Support\Money;
 use App\Support\PaymentRecorder;
 use Carbon\CarbonImmutable;
@@ -30,6 +35,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
 use Livewire\Component;
 use Throwable;
 
@@ -88,6 +94,12 @@ class EventBookingForm extends Component
 
     /** @var list<array{id: int, value: string}> «عناصر الحفل» chosen, in order */
     public array $elements = [];
+
+    /** BKG-03 step 3: the team, as BKG-09 hands it back (id of the assignment when it exists, kind, person_id, role, amount, color_id, note). Saved with the booking. */
+    public array $team = [];
+
+    /** The BKG-09 window over the form: the row index being edited (null for a new one) and its values. */
+    public ?array $teamWindow = null;
 
     /** Field 15 «السعر النهائي» (US-036; follows the suggested price once US-034-a adds the lines). */
     public string $final_price = '';
@@ -166,7 +178,51 @@ class EventBookingForm extends Component
         $this->elements = $b->contractElements->map(fn ($e) => ['id' => (int) $e->element_id, 'value' => (string) $e->value])->all();
         $this->final_price = (int) $b->final_price_fils > 0 ? Money::forInput((int) $b->final_price_fils) : '';
         $this->cash_branch_id = $this->branch_id;
+        $this->team = BookingTeam::rowsOf($b);
         $this->loadPhotos('photos', $b, Booking::PHOTOS);
+    }
+
+    /** BKG-03 #21 «+ تعيين شخص» (no index) and #22 «تعديل» on a row: BKG-09 over the form. */
+    public function openTeam(?int $index = null): void
+    {
+        $this->teamWindow = [
+            'index' => $index,
+            'prefill' => $index !== null && isset($this->team[$index]) ? $this->team[$index] : [],
+        ];
+    }
+
+    /** BKG-09 handed back a checked row: it stays with the form until the booking is saved. */
+    #[On('team-row-saved')]
+    public function saveTeamRow(array $row, ?int $index = null): void
+    {
+        if ($index !== null && isset($this->team[$index])) {
+            $this->team[$index] = $row;
+        } else {
+            $this->team[] = $row;
+        }
+        $this->teamWindow = null;
+    }
+
+    #[On('team-closed')]
+    public function closeTeam(): void
+    {
+        $this->teamWindow = null;
+    }
+
+    #[On('team-row-removed')]
+    public function dropTeamRow(?int $index = null): void
+    {
+        if ($index !== null) {
+            $this->removeTeamRow($index);
+        }
+        $this->teamWindow = null;
+    }
+
+    /** BKG-03 #23 «إزالة»: the row leaves the form; nothing is sent (the booking is a draft, BR-055). */
+    public function removeTeamRow(int $index): void
+    {
+        unset($this->team[$index]);
+        $this->team = array_values($this->team);
     }
 
     public function booking(): ?Booking
@@ -469,7 +525,14 @@ class EventBookingForm extends Component
         }
 
         try {
-            $booking = DB::transaction(fn () => $this->bookingId ? $this->update() : $this->create());
+            $booking = DB::transaction(function () {
+                $b = $this->bookingId ? $this->update() : $this->create();
+                if ($b) {
+                    BookingTeam::syncDraft($b, $this->team, auth()->user());   // no message or payable on a draft (BR-033, BKG-09 #1)
+                }
+
+                return $b;
+            });
         } catch (Throwable $e) {
             report($e);
             $this->toast(msg('E-900'), 'e', true);
@@ -543,6 +606,7 @@ class EventBookingForm extends Component
                 if (! $booking) {
                     return null;   // E-904 or E-905: the inputs stay
                 }
+                BookingTeam::syncDraft($booking, $this->team, auth()->user());   // the confirmation then sends N-02/N-27 and makes the payables
                 PaymentRecorder::record($booking->id, [
                     'amount' => $deposit,
                     'method' => $method,
@@ -705,8 +769,22 @@ class EventBookingForm extends Component
         $b = $this->booking();
         $title = $b ? 'تعديل الحجز '.$b->number : 'حجز مناسبة جديد';
 
+        $teamRows = collect($this->team)->map(fn (array $r) => [
+            'name' => (string) ($r['kind'] === PersonType::Freelancer->value ? Freelancer::withTrashed()->find($r['person_id'])?->name : User::find($r['person_id'])?->name),
+            'role' => (string) $r['role'],
+            'amount' => Money::format((int) (Money::parse((string) ($r['amount'] ?? '')) ?? 0)),
+            'color' => (string) CostumeColor::find((int) ($r['color_id'] ?? 0))?->name,
+            'note' => (string) ($r['note'] ?? ''),
+        ])->all();
+        $editing = $this->teamWindow['index'] ?? null;
+        $teamOthers = collect($this->team)->reject(fn (array $r, int $i) => $i === $editing)
+            ->map(fn (array $r) => ['kind' => $r['kind'], 'person_id' => (int) $r['person_id'], 'role' => (string) $r['role']])
+            ->values()->all();
+
         return view('livewire.bookings.event-booking-form', [
             'title' => $title,
+            'teamRows' => $teamRows,
+            'teamOthers' => $teamOthers,
             'creator' => $b?->creator?->name ?? auth()->user()->name,
             'follower' => $b?->responsible?->name ?? auth()->user()->name,
         ])->layout('components.layouts.app', ['title' => $title, 'screen' => 'BKG-03']);
