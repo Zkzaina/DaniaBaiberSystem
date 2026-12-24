@@ -416,3 +416,18 @@ h1,h2,h3,p{margin:0}
 .thumb.pic{background-size:cover;background-position:center;background-repeat:no-repeat;background-color:#f3e3cc}
 .thumb.big{width:52px;height:52px;border-radius:10px}
 .banner.info{background:var(--infobg);color:var(--info)}
+/* SET-08 import (US-015-a): steps, counts, progress, as the prototype */
+.stepper{display:flex;gap:6px;list-style:none;padding:0;margin:0 0 12px;flex-wrap:wrap}
+.stepper li{display:flex;gap:6px;align-items:center;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:#fffaf1;font-size:13px;color:var(--sub)}
+.stepper li span{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--band);font-size:12px}
+.stepper li.on{border-color:var(--wine);color:var(--wine);font-weight:600}
+.stepper li.on span{background:var(--wine);color:#fff}
+.stepper li.done span{background:var(--okbg);color:var(--ok)}
+.kpis{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));margin-bottom:12px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.kpi small{display:block;color:var(--sub);font-size:12px}
+.kpi b{font-size:18px;color:var(--wine)}
+.okc{color:var(--ok)}
+.banner.i{background:var(--infobg);color:var(--info)}
+.prog{height:8px;background:var(--band);border-radius:8px;overflow:hidden;margin-top:8px}
+.prog i{display:block;height:100%;background:var(--gold);transition:width .3s}

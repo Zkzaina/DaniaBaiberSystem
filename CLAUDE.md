@@ -180,3 +180,8 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - The list pages share App\Livewire\Catalogue\Concerns\WithCatalogueList (thumbnail, price columns, status filter «نشط» by default, «تعطيل» C-504, «حذف» E-651) and the row menu partial livewire/catalogue/partials/row-menu. Each model has isUsed() for E-651: US-025 adds package_items to Service::isUsed().
 - «نسخ» opens the form at /…/new?copy={id}; the photos become new files (Photos::copy) when the copy is saved.
 - WebsiteCatalogue::$sources holds 'service' since US-023; tests/Support/FakeCatalogueItem puts the real sources back after each test.
+
+## Import (US-015-a, 24-12-2026)
+- SET-08 offers only the kinds in App\Support\Imports\Imports::KINDS (customers and freelancers; items and products after US-026 and US-027, Zeina's decision; upcoming bookings with US-015-b). A kind extends ImportKind: columns(), help(), check(row, seen) and commit(row). Freelancer roles are matched by folded name; a new name is added to SET-04 (as FRL-02 does), a disabled one is not given.
+- The check and the import are queued jobs (CheckImport, RunImport) writing progress to import_jobs; run `php artisan queue:work` beside `artisan serve` (docs/SETUP.md step 10). Tests use the sync queue.
+- php.ini needs upload_max_filesize 12M and post_max_size 16M on every machine (docs/SETUP.md step 3).
