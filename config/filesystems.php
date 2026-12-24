@@ -55,6 +55,15 @@ return [
             'report' => false,
         ],
 
+        // SET-08 imports (US-015-a): the uploaded Excel files, kept until the import finishes.
+        'imports' => [
+            'driver' => 'local',
+            'root' => storage_path('app/private/imports'),
+            'visibility' => 'private',
+            'throw' => true,
+            'report' => false,
+        ],
+
         // SET-12 website photos (US-018): open to everyone through route('website.photo'), so no storage:link is needed.
         'website' => [
             'driver' => 'local',
