@@ -213,3 +213,7 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - Closed box days: cash_closings (ERD); CashClosing::isClosed(branch, day) gives E-401. US-068 writes and reopens the rows.
 - Only cash, CliQ and bank move a box (PaymentMethod::movesBox()). A «رصيد العميل» payment stores the booking's branch but is outside the boxes.
 - BKG-10 opens from route bkg10 until BKG-07 (US-048) shows it as a window; DOC-02 (doc02, US-053) is «قيد البناء».
+## Save and confirm (US-036a, 24-12-2026)
+- BKG-03 «حفظ وتأكيد» (#27): checkConfirm() checks every confirmation field (BKG-03 rule 1) plus E-101, E-102, E-103 and E-401 and returns the deposit for C-103; saveConfirm() saves the booking (new or the draft) and calls PaymentRecorder::record() in the same transaction, so the deposit, its pending revenue entry and the confirmation (BookingConfirmation::confirm) roll back together.
+- «السعر النهائي» (field 15) is a plain amount field in step 2 until US-034-a adds the lines and the suggested price; it is saved with drafts too. The deposit fields (22–25) are not saved with a draft.
+- US-036b puts the confirmation effects (N-01, N-10, N-17 and warehouse tasks, supplier and external payables, the commission line, ready products out of stock) inside BookingConfirmation::confirm(), so both «حفظ وتأكيد» and a draft's first payment in BKG-10 get them; messages are queued after commit.
