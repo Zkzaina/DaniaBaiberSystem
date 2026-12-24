@@ -468,3 +468,11 @@ h1,h2,h3,p{margin:0}
 .steps{display:none}}
 .fbar .btns.only-desk{display:none}
 @media(min-width:1024px){.fbar .btns.only-desk{display:flex}.fbar .btns.only-mob{display:none}}
+
+/* BKG-01 · الحجوزات (US-049) */
+.qchips{margin-bottom:10px;align-items:center}
+.tico{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.tico i{width:9px;height:9px;border-radius:2px;transform:rotate(45deg);flex:none}
+.tico.t-event i{background:var(--t-event)}.tico.t-henna i{background:var(--t-henna)}.tico.t-rental i{background:var(--t-rental)}.tico.t-sale i{background:var(--t-sale)}
+.red{color:#b3262f!important;font-weight:600}
+.bsort{margin-bottom:8px}.bsort .sel{min-height:36px;font-size:13px;width:auto}.qchips .rbtns{display:flex;gap:8px;flex-wrap:wrap}

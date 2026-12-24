@@ -6,6 +6,7 @@ use App\Livewire\Account\AccountPage;
 use App\Livewire\Auth\ForgotPasswordPage;
 use App\Livewire\Auth\NewPasswordPage;
 use App\Livewire\Auth\SignInPage;
+use App\Livewire\Bookings\BookingsPage;
 use App\Livewire\Bookings\EventBookingForm;
 use App\Livewire\Catalogue\ItemForm;
 use App\Livewire\Catalogue\ItemsPage;
@@ -84,6 +85,7 @@ Route::middleware('auth')->group(function () use ($soon) {
         'SUP-01' => SuppliersPage::class,   // US-031
         'CAT-01' => ServicesPage::class,   // US-023
         'BKG-02' => fn () => view('bookings.type-picker'),   // US-030
+        'BKG-01' => BookingsPage::class,   // US-049
         'INV-01' => ItemsPage::class,   // US-026
         'INV-03' => ProductsPage::class,   // US-027
     ];
@@ -107,6 +109,15 @@ Route::middleware('auth')->group(function () use ($soon) {
     Route::get('/bookings/{booking}', fn (int $booking) => view('placeholder', ['title' => Booking::whereKey($booking)->value('number') ?? 'تفاصيل الحجز', 'screen' => 'BKG-07']))
         ->middleware('role:sa,admin,employee')->whereNumber('booking')->name('bkg07');
 
+    // BKG-01 row «⋮» and buttons owned by later stories (US-049 review): «قيد البناء» until they are built.
+    Route::middleware('role:sa,admin,employee')->group(function () use ($soon) {
+        Route::get('/bookings/{booking}/modify', $soon('تعديل الحجز', 'BKG-03'))->whereNumber('booking')->name('bkg.modify');   // US-087
+        Route::get('/bookings/{booking}/organisation', $soon('التنظيمات', 'ORG-01'))->whereNumber('booking')->name('org01');   // US-050
+        Route::get('/bookings/{booking}/contract', $soon('العقد', 'DOC-01'))->whereNumber('booking')->name('doc01');   // US-052
+        Route::get('/bookings/{booking}/copy', $soon('نسخ الحجز', 'BKG-17'))->whereNumber('booking')->name('bkg17');   // US-044-a
+        Route::get('/reports/day', $soon('تقرير اليوم', 'RPT-02'))->name('rpt02');   // US-077
+        Route::get('/reports/period', $soon('تقرير لفترة', 'RPT-03'))->name('rpt03');   // US-078
+    });
     // CUS-03 · ملف العميل (US-020), from CUS-01 and from a customer result of the general search (US-007).
     Route::get('/customers/{customer}', CustomerPage::class)
         ->middleware('role:sa,admin,employee')->whereNumber('customer')->name('cus03');
