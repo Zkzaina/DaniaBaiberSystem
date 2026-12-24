@@ -5,7 +5,7 @@
      create button in the «empty» slot). Nothing matching: «لا توجد نتائج مطابقة.».
      For a Livewire component that uses App\Livewire\Concerns\WithList:
      <x-list :list="$this->listView()" placeholder="الاسم أو الرقم" empty-title="لا يوجد عملاء" empty-text="…"> … </x-list> --}}
-@props(['list', 'placeholder' => 'بحث', 'emptyTitle' => null, 'emptyText' => null])
+@props(['list', 'placeholder' => 'بحث', 'emptyTitle' => null, 'emptyText' => null, 'noResultsText' => null])
 @php
     /** @var \Illuminate\Contracts\Pagination\LengthAwarePaginator $rows */
     $rows = $list['rows'];
@@ -45,7 +45,7 @@
 
     @if ($list['total'] === 0)
         @if ($list['narrowed'])
-            <x-state kind="noresults">
+            <x-state kind="noresults" :text="$noResultsText">
                 <button type="button" class="btn o" wire:click="clearSearchAndFilters">مسح البحث والفلاتر</button>
             </x-state>
         @else

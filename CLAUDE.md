@@ -148,3 +148,8 @@ These settle the open decisions referenced in the developer prompts ("follow the
 - Branch pick lists and branch price columns use `Branch::choices($currentId)`: active branches in «الترتيب» order, plus the branch an existing record already has. A disabled branch stays on older records.
 - E-806 (disabling a busy branch) lives in App\Support\BranchDeactivationGuard. Stories that add other "busy" records (for example revenue entries) extend it there.
 - Every branch has its own stock location (stock_locations.branch_id), created with the branch. The warehouse location «المستودع» and the price table (ERD price_entries) come with the stock and catalogue stories, together with W-802.
+
+## Audit trail (US-017, 23-12-2026)
+- audit_logs lines cannot be changed or deleted, in MySQL too: triggers raise SQLSTATE 45000 on UPDATE and DELETE. Never write a prune job or a test that deletes lines (create the record with `Model::withoutEvents()` instead).
+- The triggers need `log_bin_trust_function_creators=1` on every MySQL server (each machine and the test server); see docs/SETUP.md step 5. Without it `php artisan migrate` fails with error 1419.
+- SET-10 names records through App\Support\AuditTrail::types() (record type, the column that names it, the screen that opens it). A story that audits a new kind of record adds it there; the booking link waits for BKG-07 (US-048).

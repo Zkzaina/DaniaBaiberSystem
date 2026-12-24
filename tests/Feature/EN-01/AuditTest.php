@@ -125,8 +125,7 @@ it('EN-01f the «السجل» tab lists the changes newest first with date and t
 });
 
 it('EN-01f a record with no changes shows «لا توجد تغييرات مسجلة.»', function () {
-    $u = User::factory()->create();
-    AuditLog::query()->toBase()->delete(); // a record from before the log existed
+    $u = User::withoutEvents(fn () => User::factory()->create()); // a record from before the log existed (lines cannot be deleted, US-017)
 
     $this->actingAs($this->manager)->get("/_demo/history/{$u->id}")
         ->assertOk()->assertSee('لا توجد تغييرات مسجلة.')->assertDontSee('القيمة السابقة');

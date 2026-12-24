@@ -34,5 +34,6 @@ return [
     'actors' => [
         'sa' => 'دعم بياناتي',
         'system' => 'النظام',
+        'customer' => 'العميل عبر الرابط',   // US-017; written by the public review page (US-071)
     ],
 ];
