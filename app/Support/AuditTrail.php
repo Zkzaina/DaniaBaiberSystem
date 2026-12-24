@@ -43,7 +43,7 @@ final class AuditTrail
     {
         $screen = fn (string $id) => url(Navigation::SCREENS[$id][1]);
         $types = [
-            Booking::class => ['حجز', 'number', null],   // BKG-07 comes with US-048
+            Booking::class => ['حجز', 'number', fn ($id) => route('bkg07', $id)],   // BKG-07 (US-048a)
             User::class => ['مستخدم', 'name', fn () => $screen('SET-01')],
             Branch::class => ['فرع', 'name', fn () => $screen('SET-03')],
             Setting::class => ['الإعدادات العامة', null, fn () => $screen('SET-07')],   // US-010: the line names the field
