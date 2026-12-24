@@ -299,3 +299,11 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - «المدفوع حتى هذه الدفعة» is BookingBalance::paidUpTo(): the payments not cancelled, ordered by paid_at then id, the same order as «المتبقي بعدها» in BKG-07.
 - The amount in words is App\Support\MoneyWords::of($fils), ported from the prototype (millions added). Do not write another one.
 - A document with a page of its own (DOC-02 now, DOC-01 in US-052) uses the trait WithDocPage and `<x-doc-page>`: «طباعة», «تنزيل PDF» (the share menu on a phone), S-003, E-701 and the audit actions print_{name} and download_{name} of docAudit(). `letterhead: false` on PrintDocument prints the html as the whole sheet (print/sheet.blade.php), with no shared header, page number or issue time.
+
+## Stock lines (US-034-b, 31-12-2026)
+- BKG-08 (LineEditor) is one window for four line types: service, kosha, stock item («غرض من المخزون», inventory_item) and product. BKG-03 #11 «+ غرض من المخزون» and #13 «+ منتج» open it; the titles and the field-2 label come from LineEditor::TITLES and ITEM_LABELS.
+- Field 9 (delivery date, booking_items.delivery_due_at, row key `due`) is required for a made-to-order product (E-001, E-005). It starts at today plus lead_days (BookingLines::defaultDue, A-72), else at the booking date. A package's made-to-order content gets the same default.
+- E-109 blocks a ready product above its stock, minus what the other lines of the same form already hold (BookingLines::heldElsewhere). Products are checked only at the time the line is added; the sale is taken at confirmation (ConfirmationEffects, A-51).
+- W-101 for a stock item or a kosha comes from one place, BookingConflicts::warning(): a stock item's capacity is its quantity less what the other lines of the form hold. It never blocks, and products are not checked (BR-036 names items and koshas).
+- Inactive items and products are not offered (selectable()); a line already saved keeps its name.
+- C-117 (branch change) re-prices stock items and products as well as services and koshas (BookingLines::reprice); package lines keep their price.

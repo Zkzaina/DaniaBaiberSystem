@@ -22,6 +22,7 @@ use App\Models\EventType;
 use App\Models\Freelancer;
 use App\Models\Media;
 use App\Models\Package;
+use App\Models\Product;
 use App\Models\User;
 use App\Rules\Amount;
 use App\Rules\DateField;
@@ -347,6 +348,12 @@ class EventBookingForm extends Component
         ];
     }
 
+    /** The booking date (Y-m-d) once field 4 is valid: the default delivery date of a made-to-order product (A-72). */
+    public function bookingDate(): ?string
+    {
+        return AmmanTime::parseDate($this->event_date)?->toDateString();
+    }
+
     /** Under field 15: «أقل من المقترح بـ {س} د.أ» or «أعلى من المقترح بـ {س} د.أ»; null when equal or empty. */
     public function finalDiff(): ?string
     {
@@ -408,6 +415,7 @@ class EventBookingForm extends Component
                 'uid' => BookingLines::uid(), 'id' => null, 'type' => $type, 'ref_id' => $refId, 'name' => $item->name,
                 'qty' => $type === LineType::Kosha->value ? 1 : $qty, 'unit' => 0, 'edited' => false,
                 'options' => null, 'note' => null, 'parent' => $head,
+                'due' => $item instanceof Product && ! $item->isReady() ? BookingLines::defaultDue($item, $this->bookingDate()) : null,
             ];
         }
         $this->lines = [...$this->lines, ...$rows];
@@ -442,13 +450,14 @@ class EventBookingForm extends Component
         if ($index !== null) {
             $kind = (string) ($this->lines[$index]['type'] ?? '');
         }
-        if (! in_array($kind, [LineType::Service->value, LineType::Kosha->value], true)) {
+        if (! in_array($kind, [LineType::Service->value, LineType::Kosha->value, LineType::InventoryItem->value, LineType::Product->value], true)) {
             return;
         }
         $this->lineWindow = [
             'kind' => $kind,
             'index' => $index,
             'prefill' => $index !== null ? $this->lines[$index] : [],
+            'held' => BookingLines::heldElsewhere($this->lines, $index !== null ? $this->lines[$index]['uid'] : null),
         ];
     }
 
@@ -500,13 +509,15 @@ class EventBookingForm extends Component
     /** W-101 for a kosha line at the event's time (BKG-03 #13): beside the line, never blocking. */
     private function clashFor(array $row): ?string
     {
-        $timing = $this->timing();
-        if ($row['type'] !== LineType::Kosha->value || $timing === []) {
-            return null;
-        }
-        $clash = BookingConflicts::find(LineType::Kosha->value, (int) $row['ref_id'], (int) $row['qty'], 1, $timing, $this->bookingId);
-
-        return $clash ? msg('W-101', ['الغرض' => $row['name'], 'الحجز' => $clash['booking']->number, 'المتاح' => $clash['available']]) : null;
+        return BookingConflicts::warning(
+            $row['type'],
+            (int) $row['ref_id'],
+            (string) $row['name'],
+            (int) $row['qty'],
+            $this->timing(),
+            BookingLines::heldElsewhere($this->lines, $row['uid']),
+            $this->bookingId,
+        );
     }
 
     /** The lines as the form shows them: each package line with its contents under it. */
@@ -1020,6 +1031,8 @@ class EventBookingForm extends Component
             'differs' => trim($this->final_price) !== '' && (int) (Money::parse($this->final_price) ?? 0) !== $this->suggested(),
             'packages' => Package::selectable()->get(),
             'timing' => $this->timing(),
+            'bookingDate' => $this->bookingDate(),
+            'bookingId' => $this->bookingId,
             'teamRows' => $teamRows,
             'teamOthers' => $teamOthers,
             'creator' => $b?->creator?->name ?? auth()->user()->name,
