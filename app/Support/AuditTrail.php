@@ -12,6 +12,7 @@ use App\Models\ImportJob;
 use App\Models\InventoryItem;
 use App\Models\Kosha;
 use App\Models\MessageTemplate;
+use App\Models\Package;
 use App\Models\Product;
 use App\Models\Purchase;
 use App\Models\Service;
@@ -56,6 +57,7 @@ final class AuditTrail
             InventoryItem::class => ['غرض', 'name', fn ($id) => route('inv02', $id)],   // US-026
             Product::class => ['منتج', 'name', fn ($id) => route('inv04', $id)],   // US-027
             Kosha::class => ['كوشة', 'name', fn ($id) => route('cat04', $id)],   // US-024
+            Package::class => ['باقة', 'name', fn ($id) => route('cat06', $id)],   // US-025
             Purchase::class => ['أمر شراء', 'number', fn ($id) => route('sup05', $id)],   // US-033
         ];
         foreach (ReferenceListsPage::TABS as $tab => [$class, $title]) {

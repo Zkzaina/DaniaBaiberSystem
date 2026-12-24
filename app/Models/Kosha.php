@@ -130,10 +130,11 @@ class Kosha extends Model
         return static::query()->where('is_active', true)->orderBy('name')->orderBy('id');
     }
 
-    /** Whether «حذف» is refused with E-651 (A-81): a line of any booking, the trash included. US-025 adds package lines. */
+    /** Whether «حذف» is refused with E-651 (A-81): a line of any booking, the trash included, or of a package (US-025). */
     public function isUsed(): bool
     {
-        return BookingItem::withTrashed()->where('line_type', LineType::Kosha->value)->where('ref_id', $this->id)->exists();
+        return BookingItem::withTrashed()->where('line_type', LineType::Kosha->value)->where('ref_id', $this->id)->exists()
+            || PackageItem::holds(LineType::Kosha->value, $this->id);   // US-025
     }
 
     /** E-014: another kosha outside the trash with this Arabic name, after the CMP-02 folding. */

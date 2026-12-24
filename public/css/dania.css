@@ -505,6 +505,19 @@ button.mbar{cursor:pointer;border:0;background:none;padding:0;width:100%;font:in
 .tpane h4:first-child{margin-top:0}
 .ph-mini{display:flex;gap:6px;flex-wrap:wrap}
 .ph-mini button{width:64px;height:64px;border-radius:8px;background:#f3e3cc center/cover no-repeat;cursor:zoom-in;border:1px solid var(--line);padding:0}
-.tpane.busy{opacity:.6}.lnk{color:var(--wine);font-weight:600}
+.tpane.busy{opacity:.6}
+.lnk{color:var(--wine);font-weight:600}
 .banner>span{flex:1;min-width:0}
 .rmenu a.err-t{color:var(--err)}
+
+/* US-025 package lines (also SUP-05 lines, US-033) and the ⚠ of a package with inactive items (prototype .pline, .tg-price) */
+.pline{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid var(--band)}
+.pline>.in{width:auto;min-width:0}
+.pline>.grow{flex:1 1 180px}
+.pline>select[data-type]{flex:0 0 140px}
+.pline.off{opacity:.55}
+.pline.bad .in{border-color:var(--err)}
+.pline>.ferr{flex-basis:100%}
+.pline.hdr{border-bottom:1px solid var(--line);padding-bottom:4px}
+.tg-price{color:var(--warn);background:var(--warnbg)}
+.tg-price::before{display:none}

@@ -255,3 +255,10 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - What a status allows (FSD 6.1.1) is BookingPage::can($b, action); «المزيد» is BookingPage::moreItems(). Actions of later stories open «قيد البناء» routes bkg13 (US-040), bkg14 (US-041), bkg15 (US-042), bkg16 (US-043), bkg.deliver and bkg.collect (US-046), bkg.delete (US-044-b): the story that builds one replaces its route, and keeps can() as the single rule.
 - A booking's profit (BR-084, #22) comes only from App\Support\BookingProfit::of(); US-034-b/d refine its product and external lines there.
 - Banners use the classes banner e, banner w and banner info. Never use banner i: «i» is also the icon class and shrinks the banner.
+
+## Packages (US-025, 30-12-2026)
+- A package's content is package_items (item_type = the LineType value: service, kosha, inventory_item, product; item_id, polymorphic with no foreign key; qty; sort). Package::ITEM_TYPES maps each type to its label and model. A package never holds another package.
+- US-034-a (BKG-03) copies a package through Package::itemList() in its order. It adds the package line at the branch price and the lines under it «ضمن الباقة», and leaves out inactive lines (Package::inactiveNames(), W-651). booking_note is appended to the booking notes.
+- Service, Kosha, InventoryItem and Product::isUsed() count package lines (PackageItem::holds): E-651 in the catalogue, E-501 in the stock lists. Package::isUsed() checks booking lines only.
+- The form offers active items only, plus the inactive ones the package already held (keptItems). Those show faded, with W-651.
+- The `.pline` line row and the `.tg-price` ⚠ badge are shared in dania.css. SUP-05 (US-033) uses `.pline` too.
