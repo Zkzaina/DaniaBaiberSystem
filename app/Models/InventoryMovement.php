@@ -16,6 +16,9 @@ class InventoryMovement extends Model
 
     public const MANUAL = 'manual';
 
+    /** A shipment received (WH-05 · US-059, through Product::receive). */
+    public const RECEIPT = 'receipt';
+
     protected $fillable = ['movable_type', 'movable_id', 'qty_change', 'reason', 'reference', 'user_id'];
 
     protected function casts(): array
