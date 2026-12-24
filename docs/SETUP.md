@@ -77,6 +77,7 @@ php artisan serve --host=127.0.0.1 --port=8123
    - فعّل `extension_dir = "ext"`.
    - فعّل الإضافات: curl وfileinfo وintl وmbstring وopenssl وpdo_mysql وpdo_sqlite وsqlite3 وsodium وzip وgd وexif.
    - اضبط `date.timezone = Asia/Amman` و`memory_limit = 512M`.
+   - اضبط `upload_max_filesize = 12M` و`post_max_size = 16M`: ملف الاستيراد (US-015-a) لحد 10 ميغابايت، والقيم الافتراضية (2M و8M) بتمنعه. بعد التغيير أعد تشغيل `php artisan serve`.
    - اضبط `curl.cainfo` و`openssl.cafile` على ملف cacert.pem.
    - تحقق إنه `pdo_mysql` محمّل، وإنه `PASSWORD_ARGON2ID` معرّف.
 4. **Composer:** مش موجود على winget.
@@ -103,7 +104,9 @@ php artisan serve --host=127.0.0.1 --port=8123
    - بمجلد المشروع: `npm install` وبعده `npx playwright install chromium`.
    - `npm install` بيكتب `node_modules\.bin\playwright.bat` (من `scripts/install-playwright-shim.cjs`). السبب: على ويندوز Pest بيشغّل خادم Playwright بمدخل مسكّر، فبيطفي الخادم حاله وبيطلع الخطأ "Playwright is not installed". الملف `scripts/playwright-keepalive.cjs` بيخلّي المدخل مفتوح.
 8. **الطباعة وPDF (EN-01d):** ملفات PDF والصور بيعملها Chrome بدون واجهة (مكتبة chrome-php). النظام بيلاقي Chrome أو Edge أو Chromium لحاله بأماكنهم المعتادة، وإذا ما لقاه حطّ مساره في `.env` بـ `CHROME_PATH`. اختبارات `tests/Feature/EN-01/PrintTest.php` بتعمل ملفات حقيقية، فلازم Chrome أو Edge يكون مثبّت (أو Chromium من الخطوة 7).
-   - **على الخادم (لاحقاً):** لازم خادم بيقدر يشغّل Chrome (VPS، مش استضافة مشتركة). على Linux: ثبّت `chromium` وخطوط عربية (`fonts-noto-core`) احتياطاً. الصفحة بتحمّل خطوط Aref Ruqaa وNoto Kufi Arabic من Google Fonts، فالخادم بيحتاج إنترنت وقت التوليد.9. **النسخ الاحتياطي (US-013):** النسخة بيعملها `mysqldump`، وبتنحفظ مشفّرة بـ `storage/app/private/backups`.
+   - **على الخادم (لاحقاً):** لازم خادم بيقدر يشغّل Chrome (VPS، مش استضافة مشتركة). على Linux: ثبّت `chromium` وخطوط عربية (`fonts-noto-core`) احتياطاً. الصفحة بتحمّل خطوط Aref Ruqaa وNoto Kufi Arabic من Google Fonts، فالخادم بيحتاج إنترنت وقت التوليد.
+9. **النسخ الاحتياطي (US-013):** النسخة بيعملها `mysqldump`، وبتنحفظ مشفّرة بـ `storage/app/private/backups`.
    - حطّ مسار البرنامج بـ `.env`: `BACKUP_MYSQLDUMP="C:/Program Files/MySQL/MySQL Server 8.4/bin/mysqldump.exe"` (على Linux بيكفي `mysqldump`).
    - النسخة اليومية بتشتغل من مجدول Laravel كل دقيقة (`backups:daily`)، وهو بيبدأها مرة بالوقت المحفوظ بـ SET-11. على الخادم: cron بيشغّل `php artisan schedule:run` كل دقيقة (أو Task Scheduler على ويندوز). للتجربة على الجهاز: `php artisan schedule:work`.
    - الاستعادة من نسخة إجراء تقني برّا الواجهة: فك التشفير بمفتاح `APP_KEY` نفسه (`Crypt::decryptString`) وبعدين استورد ملف SQL. احتفظ بنسخة من `APP_KEY` بمكان آمن، بدونه النسخ ما بتنفتح.
+10. **طابور المهام (US-015-a):** فحص ملف الاستيراد واستيراده بيشتغلوا بالخلفية (`QUEUE_CONNECTION=database` بـ `.env`). على الجهاز شغّل `php artisan queue:work` بطرفية لحالها جنب `php artisan serve`، وإلا بيضل شريط التقدم واقف. على الخادم: خلّي `queue:work` شغّال دايماً (Supervisor على Linux أو Task Scheduler على ويندوز). الاختبارات بتستعمل `sync` فما بتحتاجه.

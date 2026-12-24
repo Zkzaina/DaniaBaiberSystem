@@ -8,6 +8,7 @@ use App\Models\Backup;
 use App\Models\Booking;
 use App\Models\Branch;
 use App\Models\Freelancer;
+use App\Models\ImportJob;
 use App\Models\MessageTemplate;
 use App\Models\Setting;
 use App\Models\TechnicalSetting;
@@ -42,6 +43,7 @@ final class AuditTrail
             Backup::class => ['نسخة احتياطية', null, fn () => $screen('SET-11').'?tab=backup'],   // US-013
             MessageTemplate::class => ['قالب رسالة', 'name', fn () => $screen('SET-05')],   // US-012
             WebsiteContent::class => ['محتوى الموقع', null, fn () => $screen('SET-12')],   // US-018
+            ImportJob::class => ['استيراد بيانات', 'file_name', fn () => $screen('SET-08')],   // US-015-a
             Freelancer::class => ['فري لانسر', 'name', fn () => $screen('FRL-01')],   // US-021; FRL-03 comes with US-022
         ];
         foreach (ReferenceListsPage::TABS as $tab => [$class, $title]) {

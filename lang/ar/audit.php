@@ -17,6 +17,7 @@ return [
         'logout' => 'خروج',
         'print' => 'طباعة',
         'download' => 'تنزيل',
+        'import' => 'استيراد',
         'resend_login' => 'إعادة إرسال بيانات الدخول',
         'activate' => 'تفعيل',
         'disable' => 'تعطيل',

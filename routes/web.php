@@ -14,6 +14,7 @@ use App\Livewire\Settings\AuditLogPage;
 use App\Livewire\Settings\BranchesPage;
 use App\Livewire\Settings\ContractSettingsPage;
 use App\Livewire\Settings\GeneralSettingsPage;
+use App\Livewire\Settings\ImportPage;
 use App\Livewire\Settings\RecycleBinPage;
 use App\Livewire\Settings\ReferenceListsPage;
 use App\Livewire\Settings\TechnicalSettingsPage;
@@ -21,9 +22,12 @@ use App\Livewire\Settings\TemplatesPage;
 use App\Livewire\Settings\UsersPage;
 use App\Livewire\Settings\WebsiteContentPage;
 use App\Models\Backup;
+use App\Models\ImportJob;
 use App\Models\Media;
 use App\Support\Audit;
 use App\Support\Backups\BackupRunner;
+use App\Support\Imports\ImportFile;
+use App\Support\Imports\Imports;
 use App\Support\Navigation;
 use App\Support\WebsiteContent;
 use Illuminate\Support\Facades\Route;
@@ -62,6 +66,7 @@ Route::middleware('auth')->group(function () use ($soon) {
         'SET-05' => TemplatesPage::class,   // US-012
         'SET-09' => RecycleBinPage::class,   // US-016
         'SET-12' => WebsiteContentPage::class,   // US-018
+        'SET-08' => ImportPage::class,   // US-015-a
         'SET-06' => ContractSettingsPage::class,   // US-014
         'SET-10' => AuditLogPage::class,   // US-017
         'GEN-01' => fn () => view('search'),   // US-007: the page opens the search window
@@ -94,6 +99,24 @@ Route::middleware('auth')->group(function () use ($soon) {
 
         return Storage::disk(BackupRunner::DISK)->download($backup->path, null, ['Content-Type' => 'application/octet-stream']);
     })->middleware('role:sa')->whereNumber('backup')->name('set11download');
+
+    // SET-08 (US-015-a): «تنزيل القالب» of a kind, and «تنزيل الأخطاء» of one's own import.
+    Route::get('/settings/import/template/{type}', function (string $type) {
+        abort_unless(Imports::has($type), 404);
+        $kind = Imports::make($type);
+        $path = tempnam(sys_get_temp_dir(), 'tpl');
+        ImportFile::template($kind, $path);
+
+        return response()->download($path, 'قالب_'.$kind->label().'.xlsx')->deleteFileAfterSend();
+    })->middleware('role:'.implode(',', Navigation::rolesFor('SET-08')))->name('set08template');
+
+    Route::get('/settings/import/{importJob}/errors', function (ImportJob $importJob) {
+        abort_unless($importJob->user_id === auth()->id() && Imports::has($importJob->type) && $importJob->errors, 404);
+        $path = tempnam(sys_get_temp_dir(), 'err');
+        ImportFile::errors(Imports::make($importJob->type), $importJob->errors, $path);
+
+        return response()->download($path, 'أخطاء_الاستيراد.xlsx')->deleteFileAfterSend();
+    })->middleware('role:'.implode(',', Navigation::rolesFor('SET-08')))->whereNumber('importJob')->name('set08errors');
 
     // SET-12 «معاينة الموقع» (US-018): the unsaved content kept under a short token. Until the public pages are built
     // (US-071 to US-075) it opens their «قيد البناء» page; they will read WebsiteContent::preview($token).
