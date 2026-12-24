@@ -220,6 +220,11 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - INV-03 «+ أمر شراء» opens route('sup05.new', ['product' => id]), «قيد البناء» until US-033. The shared row menu shows it when given $purchase.
 - Product::isUsed() checks booking lines; US-033 adds purchase lines and US-025 package lines there.
 
+## Save and confirm (US-036a, 24-12-2026)
+- BKG-03 «حفظ وتأكيد» (#27): checkConfirm() checks every confirmation field (BKG-03 rule 1) plus E-101, E-102, E-103 and E-401 and returns the deposit for C-103; saveConfirm() saves the booking (new or the draft) and calls PaymentRecorder::record() in the same transaction, so the deposit, its pending revenue entry and the confirmation (BookingConfirmation::confirm) roll back together.
+- «السعر النهائي» (field 15) is a plain amount field in step 2 until US-034-a adds the lines and the suggested price; it is saved with drafts too. The deposit fields (22–25) are not saved with a draft.
+- US-036b puts the confirmation effects (N-01, N-10, N-17 and warehouse tasks, supplier and external payables, the commission line, ready products out of stock) inside BookingConfirmation::confirm(), so both «حفظ وتأكيد» and a draft's first payment in BKG-10 get them; messages are queued after commit.
+
 ## Koshas (US-024, 24-12-2026)
 - A kosha's option groups and options are kosha_option_groups and kosha_option_values, each with «sort». Kosha::saveGroups() replaces them on every save (they are never soft-deleted) and returns the audit rows (Kosha::groupRows: one row per group added, removed or changed, and «ترتيب المجموعات»).
 - BKG-03 (US-034-a) builds a kosha line's option lists from Kosha::optionLists() (group name => options, in order) and saves each choice as text with its group name, so later edits never change old bookings.

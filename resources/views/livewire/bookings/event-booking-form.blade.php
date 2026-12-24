@@ -3,6 +3,7 @@
     $bad = $this->stepsWithErrors();
     $choices = $this->elementChoices();
     $left = $choices->except(array_column($elements, 'id'));
+    $totals = $this->totals();
 @endphp
 <div x-data="{
         today: @js(now(\App\Support\AmmanTime::ZONE)->toDateString()),
@@ -14,6 +15,9 @@
         draft() {
             this.menu = false;
             $wire.checkDraft().then(ok => ok === true && Dania.confirm({ code: 'C-102', title: 'حفظ كمسودة', then: () => { Dania.markClean(); return $wire.saveDraft(); } }));
+        },
+        confirmBooking() {
+            $wire.checkConfirm().then(amount => typeof amount === 'string' && Dania.confirm({ code: 'C-103', title: 'تأكيد الحجز', vars: { 'المبلغ': amount }, then: () => { Dania.markClean(); return $wire.saveConfirm(); } }));
         },
         pastDate(input) {
             const d = Dania.parseDate(input.value);
@@ -103,9 +107,11 @@
                 <x-photos field="photos" label="صور مرفقة (حتى 10)" :items="$this->photoItems('photos')" />
             </section>
 
-            {{-- 2 · البنود والأسعار: lines and price come with US-034-a…d --}}
+            {{-- 2 · البنود والأسعار: the lines and the suggested price come with US-034-a…d --}}
             <section @class(['card', 'bsec', 'on' => $step === 2]) data-s="2" id="sec-2">
                 <h3><span class="n">2</span>البنود والأسعار</h3>
+                <x-amount name="final_price" label="السعر النهائي" required wire:model.live.blur="final_price" />
+                <div class="sep"></div>
                 <div class="lgrp" style="border:0;margin:0;padding:0" data-elements>
                     <div class="hd">
                         <h4>عناصر الحفل</h4>
@@ -143,24 +149,58 @@
                 </dl>
             </section>
 
-            {{-- 4 · الدفع والمراجعة: deposit and «حفظ وتأكيد» come with US-036 --}}
+            {{-- 4 · الدفع والمراجعة (US-036): the deposit and the summary; the security section comes with US-038 --}}
             <section @class(['card', 'bsec', 'on' => $step === 4]) data-s="4" id="sec-4">
                 <h3><span class="n">4</span>الدفع والمراجعة</h3>
+                <x-amount name="deposit" label="العربون" required wire:model.live.blur="deposit" />
+                <x-field name="pay_method" label="طريقة الدفع" required>
+                    <div class="seg" role="radiogroup" aria-label="طريقة الدفع">
+                        @foreach ($this->payMethods() as $value => $label)
+                            <label class="chip pick"><input type="radio" name="pay_method" value="{{ $value }}" wire:model.live="pay_method" data-method="{{ $value }}"> {{ $label }}</label>
+                        @endforeach
+                    </div>
+                </x-field>
+                @if ($this->showsBox())
+                    <x-field name="cash_branch_id" label="الصندوق" required>
+                        <select id="cash_branch_id" class="in" wire:model="cash_branch_id">
+                            <option value="">اختاري…</option>
+                            @foreach ($this->branches() as $br)
+                                <option value="{{ $br->id }}">{{ $br->name }}</option>
+                            @endforeach
+                        </select>
+                    </x-field>
+                @endif
+                @if ($this->showsReference())
+                    <x-field name="reference_no" label="رقم المرجع">
+                        <input id="reference_no" class="in" dir="ltr" maxlength="50" wire:model="reference_no">
+                    </x-field>
+                @endif
+                <div class="sep"></div>
+                <h4 style="margin:0 0 6px;font-size:14px">الملخص</h4>
+                <dl class="sum" data-summary>
+                    @foreach ($this->summary() as $k => $v)
+                        <dt>{{ $k }}</dt><dd>{{ $v }}</dd>
+                    @endforeach
+                    <dt>السعر النهائي</dt><dd class="num">{{ \App\Support\Money::format($totals['final']) }}</dd>
+                    <dt>المتبقي</dt><dd class="num">{{ \App\Support\Money::format($totals['remaining']) }}</dd>
+                </dl>
             </section>
         </form>
     </div>
 
     <div class="fbar">
-        <span class="grow"></span>
+        <div class="tot" data-totals><span>السعر النهائي<b data-tfinal>{{ \App\Support\Money::format($totals['final']) }}</b></span><span>المتبقي<b data-trem>{{ \App\Support\Money::format($totals['remaining']) }}</b></span></div>
         <div class="btns only-mob" data-bm>
             @if ($step > 1)<button type="button" class="btn o" data-prev wire:click="previous">السابق</button>@endif
             @if ($step < 4)
                 <button type="button" class="btn" data-next wire:click="next">التالي</button>
             @else
+                <button type="button" class="btn" data-save data-saveconf x-on:click="confirmBooking()" wire:loading.attr="disabled">حفظ وتأكيد</button>
                 <button type="button" class="btn o" data-save x-on:click="draft()" wire:loading.attr="disabled">حفظ كمسودة</button>
             @endif
         </div>
         <div class="btns only-desk" data-bd>
+            <button type="button" class="btn" data-save data-saveconf x-on:click="confirmBooking()" wire:loading.attr="disabled">حفظ وتأكيد</button>
             <button type="button" class="btn o" data-save x-on:click="draft()" wire:loading.attr="disabled">حفظ كمسودة</button>
         </div>
     </div>
