@@ -5,10 +5,13 @@ namespace App\Providers;
 use App\Contracts\DatabaseDump;
 use App\Contracts\WhatsApp;
 use App\Enums\Role;
+use App\Events\WhatsAppConnected;
 use App\Messaging\LogWhatsApp;
 use App\Models\User;
 use App\Support\AuditHistory;
 use App\Support\Backups\MysqlDump;
+use App\Support\MessageTemplates;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
@@ -30,6 +33,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // «اختبار الاتصال» (SET-11) brings the templates' approval statuses (SET-05, US-012).
+        Event::listen(WhatsAppConnected::class, [MessageTemplates::class, 'applyStatuses']);
+
         // The «السجل» tab and the audit log are for SA and AD only (CMP-15, BRD 5 note 3).
         Gate::define(AuditHistory::GATE, fn ($user) => AuditHistory::allows($user));
 

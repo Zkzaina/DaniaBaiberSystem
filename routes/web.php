@@ -14,6 +14,7 @@ use App\Livewire\Settings\BranchesPage;
 use App\Livewire\Settings\GeneralSettingsPage;
 use App\Livewire\Settings\ReferenceListsPage;
 use App\Livewire\Settings\TechnicalSettingsPage;
+use App\Livewire\Settings\TemplatesPage;
 use App\Livewire\Settings\UsersPage;
 use App\Models\Backup;
 use App\Support\Audit;
@@ -52,6 +53,7 @@ Route::middleware('auth')->group(function () use ($soon) {
         'SET-03' => BranchesPage::class,   // US-008
         'SET-07' => GeneralSettingsPage::class,   // US-010
         'SET-11' => TechnicalSettingsPage::class,   // US-013
+        'SET-05' => TemplatesPage::class,   // US-012
         'SET-10' => AuditLogPage::class,   // US-017
         'GEN-01' => fn () => view('search'),   // US-007: the page opens the search window
         'CUS-01' => CustomersPage::class,   // US-020

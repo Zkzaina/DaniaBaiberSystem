@@ -387,3 +387,7 @@ h1,h2,h3,p{margin:0}
 .banner{border-radius:10px;padding:10px 14px;margin-bottom:10px;font-size:13.5px;display:flex;gap:8px;align-items:flex-start}
 .banner.w{background:var(--warnbg);color:var(--warn)}
 .code{background:#f6f2ec;border:1px solid var(--line);border-radius:8px;padding:10px;font-size:12px;direction:ltr;text-align:left;overflow:auto;white-space:pre-wrap;max-height:60vh}
+
+/* SET-05 (US-012): the template window and the WhatsApp preview bubble, as the prototype */
+.mdl.wide{width:min(720px,100%)}
+.wa-bubble{background:#e7f8dd;border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.8;overflow-wrap:anywhere}
