@@ -387,3 +387,8 @@ h1,h2,h3,p{margin:0}
 .banner{border-radius:10px;padding:10px 14px;margin-bottom:10px;font-size:13.5px;display:flex;gap:8px;align-items:flex-start}
 .banner.w{background:var(--warnbg);color:var(--warn)}
 .code{background:#f6f2ec;border:1px solid var(--line);border-radius:8px;padding:10px;font-size:12px;direction:ltr;text-align:left;overflow:auto;white-space:pre-wrap;max-height:60vh}
+
+/* SET-06 contract terms (US-014): the editor of a term (bold and lists) */
+.rte{min-height:112px;height:auto;line-height:1.7;overflow-wrap:anywhere;white-space:normal}
+.rte p{margin:0}
+.rte ul,.rte ol{margin:0;padding-inline-start:22px}

@@ -57,6 +57,13 @@ final class Settings
         'backup_time' => '03:00',
         'backup_retention' => '30',
         'backup_last_day' => null,
+        // SET-06 contract terms (US-014): empty until the team approves the starting text (FSD «النص الذي يصيغه المزوّد»)
+        'terms_cancellation' => '',
+        'terms_deposit' => '',
+        'terms_security' => '',
+        'terms_fines' => '',
+        'terms_other' => '',
+        'footer_note' => '',
     ];
 
     /** Keys kept encrypted. */
