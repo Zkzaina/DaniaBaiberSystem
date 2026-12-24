@@ -19,6 +19,7 @@ use App\Models\Service;
 use App\Models\Setting;
 use App\Models\Supplier;
 use App\Models\TechnicalSetting;
+use App\Models\Transaction;
 use App\Models\User;
 use App\Models\WebsiteContent;
 use Closure;
@@ -59,6 +60,7 @@ final class AuditTrail
             Kosha::class => ['كوشة', 'name', fn ($id) => route('cat04', $id)],   // US-024
             Package::class => ['باقة', 'name', fn ($id) => route('cat06', $id)],   // US-025
             Purchase::class => ['أمر شراء', 'number', fn ($id) => route('sup05', $id)],   // US-033
+            Transaction::class => ['حركة مالية', 'number', fn () => $screen('FIN-01')],   // US-065
         ];
         foreach (ReferenceListsPage::TABS as $tab => [$class, $title]) {
             $types[$class] = [$title, 'name', fn () => $screen('SET-04').'?tab='.$tab];

@@ -41,6 +41,18 @@ class CashClosing extends Model
             ->exists();
     }
 
+    /**
+     * E-401 inside a database transaction: reads the branch-day closing row FOR UPDATE, so closing that day
+     * (US-068, which inserts or updates this row) waits until the caller commits (US-065 review). True when closed.
+     */
+    public static function lockDay(int $branchId, \DateTimeInterface $day): bool
+    {
+        $row = static::query()->where('branch_id', $branchId)->whereDate('closing_date', $day->format('Y-m-d'))
+            ->lockForUpdate()->first();
+
+        return $row !== null && $row->reopened_at === null;
+    }
+
     public function scopeOpen(Builder $q): void
     {
         $q->whereNull('reopened_at');

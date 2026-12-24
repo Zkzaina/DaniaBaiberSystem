@@ -256,3 +256,9 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - Service, Kosha, InventoryItem and Product::isUsed() count package lines (PackageItem::holds): E-651 in the catalogue, E-501 in the stock lists. Package::isUsed() checks booking lines only.
 - The form offers active items only, plus the inactive ones the package already held (keptItems). Those show faded, with W-651.
 - The `.pline` line row and the `.tg-price` ⚠ badge are shared in dania.css. SUP-05 (US-033) uses `.pline` too.
+
+## Revenue review (US-065, 24-12-2026)
+- FIN-01 «تأكيد» and «إلغاء» go only through App\Support\RevenueEntries (confirm, confirmMany, cancel): one DB transaction that locks the entry and its branch-day closing row with CashClosing::lockDay(branch, box_date) (SELECT … FOR UPDATE). US-068 closes a day through the same row, so a close waits for a running confirm or cancel. The day is the entry's own box_date; entries outside the boxes («رصيد العميل», «رصيد افتتاحي») never meet E-401.
+- A cancelled entry stays listed «ملغى» with cancelled_by, cancelled_at and cancel_reason, and is never deleted. RevenueEntries::cancelled() is the one place for a cancellation's effects: today BookingBalance::refresh() and, for a «رصيد العميل» payment, a credit «in» line «إعادة بعد إلغاء دفعة». US-086-a (points, W-127), US-038 (security) and US-039 (fines «من التأمين») add their part there; US-083 adds points on confirmation in RevenueEntries::confirmed().
+- FIN-04 (US-068) opens FIN-01 with ?from=&to=&branch=&status= (Y-m-d dates, branch id, status value); those replace the remembered filters and pick the «الكل» chip.
+- FIN-03 (fin03, US-067) and RPT-04 (rpt04, US-079) are «قيد البناء» routes until those stories.
