@@ -4,6 +4,7 @@ namespace App\Livewire\Bookings;
 
 use App\Enums\BookingStatus;
 use App\Enums\BookingType;
+use App\Enums\PaymentMethod;
 use App\Enums\Role;
 use App\Livewire\Concerns\WithFormFeedback;
 use App\Livewire\Concerns\WithPhotos;
@@ -11,15 +12,19 @@ use App\Livewire\Concerns\WithVersion;
 use App\Models\Booking;
 use App\Models\BookingContractElement;
 use App\Models\Branch;
+use App\Models\CashClosing;
 use App\Models\ContractElement;
 use App\Models\Customer;
 use App\Models\EventType;
 use App\Models\Media;
+use App\Rules\Amount;
 use App\Rules\DateField;
 use App\Rules\TimeField;
 use App\Support\AmmanTime;
 use App\Support\Audit;
 use App\Support\BookingNumbers;
+use App\Support\Money;
+use App\Support\PaymentRecorder;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -33,8 +38,9 @@ use Throwable;
  *
  * Built here: step 1 (fields 1–11), «عناصر الحفل» (field 16, #19, #20), the read-only creator and follower (20, 21),
  * the step indicator with «التالي»/«السابق» (format checks only) and «حفظ كمسودة» (#28, C-102, S-101), in step 4 and
- * in the header «⋮». Lines and price (US-034-a…d), team (US-037-a), deposit and «حفظ وتأكيد» (US-036) and the
- * security section (US-038) are added to the same form by those stories.
+ * in the header «⋮». US-036 added «السعر النهائي» (field 15), the deposit (fields 22–25), the summary (29) and
+ * «حفظ وتأكيد» (#27, C-103, S-102). Lines and the suggested price (US-034-a…d), team (US-037-a) and the security
+ * section (US-038) are added to the same form by those stories.
  *
  * On a phone the four steps show one at a time with a red dot on a step with an error; on a computer they are
  * sections of one page with a side index (FSD BKG-03 layout).
@@ -83,6 +89,18 @@ class EventBookingForm extends Component
     /** @var list<array{id: int, value: string}> «عناصر الحفل» chosen, in order */
     public array $elements = [];
 
+    /** Field 15 «السعر النهائي» (US-036; follows the suggested price once US-034-a adds the lines). */
+    public string $final_price = '';
+
+    /** Fields 22–25: the deposit taken by «حفظ وتأكيد». Not saved with a draft. */
+    public string $deposit = '';
+
+    public string $pay_method = 'cash';
+
+    public string $cash_branch_id = '';
+
+    public string $reference_no = '';
+
     public function boot(): void
     {
         abort_if(! auth()->check() || auth()->user()->role === Role::WH, 403);
@@ -118,6 +136,7 @@ class EventBookingForm extends Component
             $this->customer_id = (int) $customer;
         }
         $this->photos['photos'] = [];
+        $this->cash_branch_id = $this->branch_id;
 
         return null;
     }
@@ -145,6 +164,8 @@ class EventBookingForm extends Component
         $this->address = (string) $b->address;
         $this->notes = (string) $b->notes;
         $this->elements = $b->contractElements->map(fn ($e) => ['id' => (int) $e->element_id, 'value' => (string) $e->value])->all();
+        $this->final_price = (int) $b->final_price_fils > 0 ? Money::forInput((int) $b->final_price_fils) : '';
+        $this->cash_branch_id = $this->branch_id;
         $this->loadPhotos('photos', $b, Booking::PHOTOS);
     }
 
@@ -180,7 +201,64 @@ class EventBookingForm extends Component
             ->orderByDesc('id')->limit(300)->pluck('venue')->unique()->take(50)->values();
     }
 
+    /** Field 23: cash, CliQ, bank, and «رصيد العميل» only when the customer has credit. «نقاط الولاء» comes with US-084. */
+    public function payMethods(): array
+    {
+        $methods = [];
+        foreach ([PaymentMethod::Cash, PaymentMethod::Cliq, PaymentMethod::Bank] as $m) {
+            $methods[$m->value] = $m->label();
+        }
+        if (($credit = PaymentRecorder::creditOf($this->customer_id)) > 0) {
+            $methods[PaymentMethod::CustomerCredit->value] = PaymentMethod::CustomerCredit->label().' (المتاح '.Money::format($credit).')';
+        }
+
+        return $methods;
+    }
+
+    public function showsBox(): bool
+    {
+        return PaymentMethod::tryFrom($this->pay_method)?->movesBox() ?? true;
+    }
+
+    public function showsReference(): bool
+    {
+        return in_array($this->pay_method, [PaymentMethod::Cliq->value, PaymentMethod::Bank->value], true);
+    }
+
+    /** The bottom bar and the summary: the final price, and what is left after the deposit entered. */
+    public function totals(): array
+    {
+        $final = max(0, (int) Money::parse($this->final_price));
+        $paid = (int) ($this->booking()?->paid_fils ?? 0) + max(0, (int) Money::parse($this->deposit));
+
+        return ['final' => $final, 'remaining' => max(0, $final - $paid)];
+    }
+
+    /** Field 29 «الملخص» (prototype): type, date and time, customer, lines and team counts. */
+    public function summary(): array
+    {
+        $b = $this->booking();
+        $type = $this->event_type_id !== '' ? EventType::find((int) $this->event_type_id)?->name : null;
+        $when = trim($this->event_date.' '.($this->start !== '' ? $this->start.($this->end !== '' ? ' – '.$this->end : '') : ''));
+
+        return [
+            'النوع' => BookingType::Event->label().($type ? ' · '.$type : ''),
+            'التاريخ والوقت' => $when !== '' ? $when : '—',
+            'العميل' => $this->customer_id ? (Customer::find($this->customer_id)?->name ?? '—') : 'بدون عميل',
+            'عدد البنود' => (string) ($b ? $b->items()->count() : 0),
+            'عدد المعيّنين' => (string) ($b ? $b->assignments()->count() : 0),
+        ];
+    }
+
     /* ---------- live behaviour ---------- */
+
+    /** The box follows the booking's branch (field 24 default) until it is changed by hand. */
+    public function updatingBranchId($value): void
+    {
+        if ($this->cash_branch_id === $this->branch_id) {
+            $this->cash_branch_id = (string) $value;
+        }
+    }
 
     /** Start chosen with no end: the end is start + 3 hours (and the next day after midnight). */
     public function updatedStart(): void
@@ -264,14 +342,23 @@ class EventBookingForm extends Component
     {
         $bad = [];
         foreach ($this->getErrorBag()->keys() as $key) {
-            $bad[str_starts_with($key, 'elements') ? 2 : 1] = true;
+            $bad[self::stepOf($key)] = true;
         }
 
         return array_keys($bad);
     }
 
+    private static function stepOf(string $key): int
+    {
+        return match (true) {
+            str_starts_with($key, 'elements'), $key === 'final_price' => 2,
+            in_array($key, ['deposit', 'pay_method', 'cash_branch_id', 'reference_no'], true) => 4,
+            default => 1,
+        };
+    }
+
     /**
-     * $step null = every field; $required = the draft's required fields (branch, type, date: A-35).
+     * $step null = steps 1 and 2 (the draft's fields); $required = the draft's required fields (branch, type, date: A-35).
      */
     private function fieldRules(?int $step = null, bool $required = true): array
     {
@@ -304,10 +391,27 @@ class EventBookingForm extends Component
                 'elements' => ['array'],
                 'elements.*.id' => ['required', 'integer', 'distinct', 'in:'.$this->elementChoices()->keys()->implode(',')],
                 'elements.*.value' => ['nullable', 'string', 'max:300'],
+                'final_price' => ['nullable', Amount::positive()],
             ];
         }
 
+        if ($step === 4) {
+            $rules += $this->depositRules(false);
+        }
+
         return $rules;
+    }
+
+    /** Fields 22–25; $required: «حفظ وتأكيد» needs the deposit (E-101), its method and box. */
+    private function depositRules(bool $required): array
+    {
+        return [
+            'deposit' => [$required ? 'required' : 'nullable', Amount::positive()],
+            'pay_method' => [$required ? 'required' : 'nullable', 'in:'.implode(',', array_keys($this->payMethods()))],
+            'cash_branch_id' => $required && $this->showsBox()
+                ? ['required', 'in:'.$this->branches()->pluck('id')->implode(',')] : ['nullable'],
+            'reference_no' => ['nullable', 'string', 'max:50'],
+        ];
     }
 
     protected function messages(): array
@@ -319,12 +423,17 @@ class EventBookingForm extends Component
             'notes.max' => msg('E-009', ['الحد' => 1000]), 'map_url.regex' => msg('E-017'), 'map_url.max' => msg('E-017'),
             'elements.*.id.distinct' => msg('E-014'), 'elements.*.id.in' => msg('E-904'),
             'elements.*.value.max' => msg('E-009', ['الحد' => 300]),
+            'start.required' => msg('E-001'), 'end.required' => msg('E-001'), 'venue.required' => msg('E-001'),
+            'final_price.required' => msg('E-001'), 'deposit.required' => msg('E-101'),
+            'pay_method.required' => msg('E-001'), 'pay_method.in' => msg('E-001'),
+            'cash_branch_id.required' => msg('E-001'), 'cash_branch_id.in' => msg('E-001'),
+            'reference_no.max' => msg('E-009', ['الحد' => 50]),
         ];
     }
 
     private function trimInputs(): void
     {
-        foreach (['venue', 'map_url', 'address', 'event_date', 'start', 'end'] as $f) {
+        foreach (['venue', 'map_url', 'address', 'event_date', 'start', 'end', 'final_price', 'deposit', 'reference_no'] as $f) {
             $this->{$f} = trim($this->{$f});
         }
         $this->notes = trim($this->notes);
@@ -344,7 +453,7 @@ class EventBookingForm extends Component
             $this->validateForm($this->fieldRules(), $this->messages());
         } catch (ValidationException $e) {
             // on a phone, the first step with an error opens
-            $this->step = str_starts_with((string) array_key_first($e->errors()), 'elements') ? 2 : 1;
+            $this->step = self::stepOf((string) array_key_first($e->errors()));
             throw $e;
         }
 
@@ -377,6 +486,110 @@ class EventBookingForm extends Component
         return $this->redirectRoute('bkg07', $booking, navigate: false);
     }
 
+    /* ---------- «حفظ وتأكيد» (#27) ---------- */
+
+    /**
+     * Before C-103: every confirmation field (FSD BKG-03 rule 1: branch, event type, date, start, end, venue, final
+     * price, deposit), the deposit's method and box, then E-102 (deposit above the final price), E-103 (customer
+     * credit) and E-401 (the box's day is closed). Returns the deposit as C-103 shows it.
+     */
+    public function checkConfirm(): string
+    {
+        $this->trimInputs();
+        $this->resetErrorBag();
+        try {
+            $rules = $this->fieldRules() + $this->depositRules(true);
+            foreach (['start', 'end', 'venue', 'final_price'] as $f) {
+                $rules[$f] = ['required', ...array_values(array_filter($rules[$f], fn ($r) => $r !== 'nullable'))];
+            }
+            $this->validateForm($rules, $this->messages());
+
+            $deposit = (int) Money::parse($this->deposit);
+            $left = $this->totals()['final'] - (int) ($this->booking()?->paid_fils ?? 0);
+            if ($deposit > $left) {
+                $this->failField('deposit', msg('E-102', ['المتبقي' => Money::number(max(0, $left))]));
+            }
+            if ($this->pay_method === PaymentMethod::CustomerCredit->value && $deposit > ($credit = PaymentRecorder::creditOf($this->customer_id))) {
+                $this->failField('pay_method', msg('E-103', ['الرصيد' => Money::number($credit)]));
+            }
+            if ($this->showsBox() && CashClosing::isClosed((int) $this->cash_branch_id, CarbonImmutable::now(AmmanTime::ZONE))) {
+                $this->failField('cash_branch_id', msg('E-401', ['الفرع' => Branch::find((int) $this->cash_branch_id)?->name]));
+            }
+        } catch (ValidationException $e) {
+            $this->step = self::stepOf((string) array_key_first($e->errors()));
+            throw $e;
+        }
+
+        return Money::number($deposit);
+    }
+
+    /**
+     * After C-103: the booking (new or the draft) and its «عربون» in one transaction; PaymentRecorder records the
+     * payment with its revenue entry «بانتظار التأكيد» and confirms the booking through BookingConfirmation (6.1.1).
+     * Then BKG-07 with S-102.
+     */
+    public function saveConfirm()
+    {
+        $this->checkConfirm();
+        $deposit = (int) Money::parse($this->deposit);
+        $method = PaymentMethod::from($this->pay_method);
+        if (! $this->once('saveConfirm', [...$this->values(), 'booking' => $this->bookingId, 'deposit' => $deposit, 'method' => $method->value])) {
+            return null;
+        }
+
+        try {
+            $booking = DB::transaction(function () use ($deposit, $method) {
+                $booking = $this->bookingId ? $this->update() : $this->create();
+                if (! $booking) {
+                    return null;   // E-904 or E-905: the inputs stay
+                }
+                PaymentRecorder::record($booking->id, [
+                    'amount' => $deposit,
+                    'method' => $method,
+                    'branch_id' => $method->movesBox() ? (int) $this->cash_branch_id : null,
+                    'paid_at' => CarbonImmutable::now(AmmanTime::ZONE),
+                    'received_by' => auth()->id(),
+                    'reference_no' => $this->showsReference() && $this->reference_no !== '' ? $this->reference_no : null,
+                    'note' => null,
+                ], auth()->user());
+
+                return $booking->fresh();
+            });
+        } catch (ValidationException $e) {
+            // a rule checked again on the locked row (another payment or a box closed meanwhile)
+            $map = ['amount' => 'deposit', 'method' => 'pay_method', 'paid_date' => 'cash_branch_id'];
+            $errors = [];
+            foreach ($e->errors() as $key => $messages) {
+                $errors[$map[$key] ?? $key] = $messages;
+            }
+            if (isset($errors['booking'])) {
+                $this->toast($errors['booking'][0], 'e', true);
+            }
+            $this->step = self::stepOf((string) array_key_first($errors));
+            $this->dispatch('dania-invalid');
+            throw ValidationException::withMessages($errors);
+        } catch (Throwable $e) {
+            report($e);
+            $this->toast(msg('E-900'), 'e', true);
+
+            return null;
+        }
+        if (! $booking) {
+            return null;
+        }
+
+        $this->formSaved();
+        session()->flash('toast', ['text' => msg('S-102', ['الرقم' => $booking->number]), 'kind' => 's']);
+
+        return $this->redirectRoute('bkg07', $booking, navigate: false);
+    }
+
+    private function failField(string $field, string $message): never
+    {
+        $this->dispatch('dania-invalid');
+        throw ValidationException::withMessages([$field => $message]);
+    }
+
     /** The columns, with the event start and end as full date-times (the end may be the next day, A-22). */
     private function values(): array
     {
@@ -398,6 +611,7 @@ class EventBookingForm extends Component
             'map_url' => $this->map_url === '' ? null : $this->map_url,
             'address' => $this->address === '' ? null : $this->address,
             'notes' => $this->notes === '' ? null : $this->notes,
+            'final_price_fils' => max(0, (int) Money::parse($this->final_price)),
         ];
     }
 

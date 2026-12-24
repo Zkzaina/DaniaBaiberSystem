@@ -219,3 +219,8 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - The average cost has one formula: App\Support\AverageCost::after() (integer fils, rounded half up), called through Product::receive(qty, unitCostFils, userId, reference), which also writes the «receipt» movement and last_purchase_cost_fils. US-059 (WH-05) receives through it; nothing else changes avg_cost_fils. The opening cost is typed at creation only and starts the average (A-71).
 - INV-03 «+ أمر شراء» opens route('sup05.new', ['product' => id]), «قيد البناء» until US-033. The shared row menu shows it when given $purchase.
 - Product::isUsed() checks booking lines; US-033 adds purchase lines and US-025 package lines there.
+
+## Save and confirm (US-036a, 24-12-2026)
+- BKG-03 «حفظ وتأكيد» (#27): checkConfirm() checks every confirmation field (BKG-03 rule 1) plus E-101, E-102, E-103 and E-401 and returns the deposit for C-103; saveConfirm() saves the booking (new or the draft) and calls PaymentRecorder::record() in the same transaction, so the deposit, its pending revenue entry and the confirmation (BookingConfirmation::confirm) roll back together.
+- «السعر النهائي» (field 15) is a plain amount field in step 2 until US-034-a adds the lines and the suggested price; it is saved with drafts too. The deposit fields (22–25) are not saved with a draft.
+- US-036b puts the confirmation effects (N-01, N-10, N-17 and warehouse tasks, supplier and external payables, the commission line, ready products out of stock) inside BookingConfirmation::confirm(), so both «حفظ وتأكيد» and a draft's first payment in BKG-10 get them; messages are queued after commit.
