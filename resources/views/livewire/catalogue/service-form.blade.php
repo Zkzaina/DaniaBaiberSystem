@@ -32,7 +32,7 @@
                     <textarea id="description_en" class="in" rows="3" maxlength="1000" dir="ltr" wire:model="description_en"></textarea>
                 </x-field>
             </div>
-            <x-photos field="photos" label="الصور (حتى 10) — الأولى هي المصغرة" :items="$this->photoItems('photos')" @class(['bad' => $errors->has('photos')]) />
+            <x-photos field="photos" label="الصور (حتى 10)" hint="الأولى هي المصغرة" :items="$this->photoItems('photos')" @class(['bad' => $errors->has('photos')]) />
         </section>
 
         <section class="card fsec">

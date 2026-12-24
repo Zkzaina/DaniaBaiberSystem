@@ -85,7 +85,7 @@ final class Photos
     {
         $dir = Str::slug(class_basename($owner->getMorphClass())).'/'.$owner->getKey();
         $path = $dir.'/'.Str::uuid().'.'.pathinfo($media->path, PATHINFO_EXTENSION);
-        Storage::disk('media')->copy($media->path, $path);
+        Storage::disk(Media::diskFor($owner))->writeStream($path, Storage::disk($media->disk())->readStream($media->path));
 
         return Media::create([
             'owner_type' => $owner->getMorphClass(),
