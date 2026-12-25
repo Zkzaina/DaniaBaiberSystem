@@ -187,6 +187,10 @@ class EventBookingForm extends Component
             $this->editing = $booking->status !== BookingStatus::Draft;
             $this->fillFrom($booking);
             $this->fillSecurity($booking);
+            // «حفظ وتأكيد» and the copy (BKG-17, US-044-a) open a new draft at step 4
+            if ((int) request()->query('step') === 4) {
+                $this->step = 4;
+            }
 
             return null;
         }

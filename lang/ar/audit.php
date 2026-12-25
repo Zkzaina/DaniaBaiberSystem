@@ -38,6 +38,7 @@ return [
         'security_refund' => 'رد التأمين',
         'fine_create' => 'إنشاء غرامة',
         'fine_cancel' => 'إلغاء غرامة',
+        'copy' => 'إنشاء حجز بالنسخ',
         'stock_movement' => 'حركة مخزون',
         'adjust_qty' => 'تعديل كمية',   // US-026: «الكمية الكلية» changed in INV-02 (A-69)
         'cancel' => 'إلغاء',   // US-033: «إلغاء الأمر» in SUP-04

@@ -45,7 +45,7 @@ class Booking extends Model
         'delivery_method', 'delivery_address', 'delivery_at', 'return_at', 'final_price_fils', 'final_price_edited', 'notes',
         'responsible_user_id', 'created_by', 'is_imported', 'cancel_reason', 'cancelled_at', 'cancelled_by', 'completed_at',
         'review_token', 'contract_terms_snapshot', 'contract_terms_snapshot_at',
-        'transport_type', 'driver_assignment_id',
+        'transport_type', 'driver_assignment_id', 'copied_from_id',
     ];
 
     protected function casts(): array

@@ -14,6 +14,7 @@ use App\Models\Branch;
 use App\Models\Customer;
 use App\Support\AmmanTime;
 use App\Support\BookingCompletion;
+use App\Support\BookingCopy;
 use App\Support\BookingNumbers;
 use App\Support\ConfirmationEffects;
 use App\Support\HennaShare;
@@ -109,6 +110,18 @@ class HennaBookingForm extends Component
         $customer = request()->query('customer');
         if (ctype_digit((string) $customer) && Customer::whereKey((int) $customer)->exists()) {
             $this->customer_id = (int) $customer;
+        }
+
+        // a copy of a henna (BKG-17, US-044-a): branch, customer, venue, times, price and notes; the date stays free
+        if ($src = BookingCopy::formSource(BookingType::Henna)) {
+            $this->branch_id = (string) $src->branch_id;
+            $this->cash_branch_id = $this->branch_id;
+            $this->customer_id = $src->customer_id;
+            $this->venue = (string) $src->venue;
+            $this->start = $src->starts_at ? AmmanTime::time($src->starts_at->format('H:i')) : $this->start;
+            $this->end = $src->ends_at ? AmmanTime::time($src->ends_at->format('H:i')) : $this->end;
+            $this->final_price = (int) $src->final_price_fils > 0 ? Money::forInput((int) $src->final_price_fils) : '';
+            $this->notes = (string) $src->notes;
         }
     }
 
