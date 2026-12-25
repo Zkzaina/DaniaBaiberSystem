@@ -59,6 +59,19 @@ class BookingsPage extends Component
     {
         $quick = session($this->listSessionKey().'.quick');
         $this->quick = isset(self::QUICK[$quick]) ? $quick : 'up';
+
+        // DSH-01 (US-062): a card opens the list with its chip and filters in the address, as FIN-04 does for FIN-01
+        $q = request()->query();
+        if (array_intersect_key($q, array_flip(['quick', 'flags', 'type', 'branch']))) {
+            $this->quick = isset(self::QUICK[$q['quick'] ?? null]) ? $q['quick'] : 'up';
+            $this->filters = array_filter([
+                'flags' => isset($q['flags']) ? array_values((array) $q['flags']) : null,
+                'type' => isset($q['type']) ? array_values((array) $q['type']) : null,
+                'branch' => isset($q['branch']) ? [(string) $q['branch']] : null,
+            ]);
+            $this->search = '';
+            $this->rememberList();
+        }
     }
 
     /** A quick chip: applies its condition, drops the other chip and goes back to its default order. */

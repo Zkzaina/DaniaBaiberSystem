@@ -21,6 +21,7 @@ use App\Livewire\Catalogue\ServiceForm;
 use App\Livewire\Catalogue\ServicesPage;
 use App\Livewire\Customers\CustomerPage;
 use App\Livewire\Customers\CustomersPage;
+use App\Livewire\Dashboards\ManagementPage;
 use App\Livewire\Dashboards\TodayPage;
 use App\Livewire\Documents\ReceiptPage;
 use App\Livewire\Finance\RevenuePage;
@@ -103,6 +104,7 @@ Route::middleware('auth')->group(function () use ($soon) {
         'CAT-05' => PackagesPage::class,   // US-025
         'FIN-01' => RevenuePage::class,   // US-065
         'WH-06' => WarehouseItemsPage::class,   // US-058
+        'DSH-01' => ManagementPage::class,   // US-062
         'DSH-02' => TodayPage::class,   // US-063
     ];
 

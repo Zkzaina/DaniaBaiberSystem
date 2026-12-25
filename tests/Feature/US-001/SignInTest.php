@@ -53,7 +53,7 @@ it('US-001 AC-1 each role signs in and lands on its home page', function (Role $
 
     $this->assertAuthenticatedAs($user);
     $page = $this->get($home)->assertOk()->assertSee($title);
-    if (! in_array($home, ['/today'], true)) { // built screens: DSH-02 (US-063)
+    if (! in_array($home, ['/today', '/dashboard'], true)) { // built screens: DSH-02 (US-063), DSH-01 (US-062)
         $page->assertSee('قيد البناء');
     }
     expect($user->fresh()->last_login_at)->not->toBeNull();
