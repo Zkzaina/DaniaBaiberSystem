@@ -25,11 +25,13 @@ use App\Models\Media;
 use App\Models\Package;
 use App\Models\Product;
 use App\Models\User;
+use App\Models\WarehouseTask;
 use App\Rules\Amount;
 use App\Rules\DateField;
 use App\Rules\TimeField;
 use App\Support\AmmanTime;
 use App\Support\Audit;
+use App\Support\BookingChanges;
 use App\Support\BookingConflicts;
 use App\Support\BookingLines;
 use App\Support\BookingNumbers;
@@ -142,6 +144,12 @@ class EventBookingForm extends Component
 
     /** US-087a: a confirmed or postponed booking is edited here. The lines and the team are read only; «حفظ التعديلات» saves the rest. */
     public bool $editing = false;
+
+    /** US-087b: what the last saved change sends and moves, read after the commit (never sent from inside the transaction). */
+    private array $changePlan = [];
+
+    /** @var list<array{0: WarehouseTask, 1: string}> */
+    private array $changeTasks = [];
 
     public function boot(): void
     {
@@ -1096,8 +1104,11 @@ class EventBookingForm extends Component
             return null;
         }
 
-        $b->fill($this->values());
-        $b->withAuditRows($this->elementAndPhotoRows($b));
+        $values = $this->values();
+        // US-087b: the change is worked out against the saved booking, before anything is written (review change)
+        $plan = $this->editing ? BookingChanges::plan($b, $values) : null;
+        $b->fill($values);
+        $b->withAuditRows([...$this->elementAndPhotoRows($b), ...($plan['audit'] ?? [])]);
         if (! $b->isDirty() && $b->extraAuditRows === []) {
             return $b;   // nothing changed
         }
@@ -1106,6 +1117,10 @@ class EventBookingForm extends Component
         }
         $this->saveElements($b);
         $this->savePhotos('photos', $b, Booking::PHOTOS);
+        if ($plan !== null) {
+            $this->changeTasks = BookingChanges::apply($b, $plan);
+            $this->changePlan = $plan;
+        }
 
         return $b;
     }
@@ -1142,8 +1157,18 @@ class EventBookingForm extends Component
      * Before «حفظ التعديلات» (#29): the confirmation fields of BKG-03 rule 1 (no deposit, which a confirmed booking
      * already has), and E-021 with the first step that has an error opened.
      */
-    private function checkChanges(): void
+    /**
+     * Before C-113 (JS, US-087b): the check of «حفظ التعديلات» (E-021, E-007 …). Returns the names C-113 lists: an empty list
+     * when no message goes out, and null when the form is not ready.
+     *
+     * @return list<string>|null
+     */
+    public function checkChanges(): ?array
     {
+        $b = $this->booking();
+        if (! $this->editing || $b === null) {
+            return null;
+        }
         $this->trimInputs();
         $this->resetErrorBag();
         try {
@@ -1156,6 +1181,8 @@ class EventBookingForm extends Component
             $this->step = self::stepOf((string) array_key_first($e->errors()));
             throw $e;
         }
+
+        return collect(BookingChanges::plan($b, $this->values())['recipients'])->pluck('name')->values()->all();
     }
 
     /**
@@ -1169,6 +1196,8 @@ class EventBookingForm extends Component
         if (! $this->editing) {
             return null;
         }
+        $this->changePlan = [];
+        $this->changeTasks = [];
         $this->checkChanges();
 
         try {
@@ -1181,6 +1210,10 @@ class EventBookingForm extends Component
         }
         if (! $booking) {
             return null;   // E-904 or E-905: the inputs stay
+        }
+        // US-087b: the messages and the warehouse notices go out only now, after the commit
+        if ($this->changePlan !== [] || $this->changeTasks !== []) {
+            BookingChanges::notify($booking, $this->changePlan, $this->changeTasks);
         }
 
         $this->formSaved();

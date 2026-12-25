@@ -20,6 +20,14 @@
         confirmBooking() {
             $wire.checkConfirm().then(amount => typeof amount === 'string' && Dania.confirm({ code: 'C-103', title: 'تأكيد الحجز', vars: { 'المبلغ': amount }, then: () => { Dania.markClean(); return $wire.saveConfirm(); } }));
         },
+        saveChanges() {
+            // US-087b: the server lists who gets a message; C-113 asks first, and nothing is saved before the answer
+            $wire.checkChanges().then(names => {
+                if (! Array.isArray(names)) { return; }
+                const save = () => { Dania.markClean(); return $wire.saveChanges(); };
+                names.length > 0 ? Dania.confirm({ code: 'C-113', title: 'حفظ التعديلات', vars: { 'القائمة': names.join('، ') }, then: save }) : save();
+            });
+        },
         pastDate(input) {
             const d = Dania.parseDate(input.value);
             if (d && d < this.today) {
@@ -38,7 +46,7 @@
             <button type="button" class="ib" data-kebab aria-label="المزيد" aria-haspopup="menu" :aria-expanded="menu" x-on:click="menu = !menu"><x-icon name="more" /></button>
             <div class="menu card" role="menu" x-show="menu" x-cloak x-on:click.outside="menu = false" style="top:46px">
                 @if ($editing)
-                    <button type="button" role="menuitem" data-menu-save-changes wire:click="saveChanges"><x-icon name="check" /> حفظ التعديلات</button>
+                    <button type="button" role="menuitem" data-menu-save-changes x-on:click="saveChanges()"><x-icon name="check" /> حفظ التعديلات</button>
                 @else
                     <button type="button" role="menuitem" data-menu-draft x-on:click="draft()"><x-icon name="doc" /> حفظ كمسودة</button>
                 @endif
@@ -327,7 +335,7 @@
             @if ($step < 4)
                 <button type="button" class="btn" data-next wire:click="next">التالي</button>
             @elseif ($editing)
-                <button type="button" class="btn" data-save data-save-changes wire:click="saveChanges" wire:loading.attr="disabled">حفظ التعديلات</button>
+                <button type="button" class="btn" data-save data-save-changes x-on:click="saveChanges()" wire:loading.attr="disabled">حفظ التعديلات</button>
             @else
                 <button type="button" class="btn" data-save data-saveconf x-on:click="confirmBooking()" wire:loading.attr="disabled">حفظ وتأكيد</button>
                 <button type="button" class="btn o" data-save x-on:click="draft()" wire:loading.attr="disabled">حفظ كمسودة</button>
@@ -335,7 +343,7 @@
         </div>
         <div class="btns only-desk" data-bd>
             @if ($editing)
-                <button type="button" class="btn" data-save data-save-changes wire:click="saveChanges" wire:loading.attr="disabled">حفظ التعديلات</button>
+                <button type="button" class="btn" data-save data-save-changes x-on:click="saveChanges()" wire:loading.attr="disabled">حفظ التعديلات</button>
             @else
                 <button type="button" class="btn" data-save data-saveconf x-on:click="confirmBooking()" wire:loading.attr="disabled">حفظ وتأكيد</button>
                 <button type="button" class="btn o" data-save x-on:click="draft()" wire:loading.attr="disabled">حفظ كمسودة</button>
