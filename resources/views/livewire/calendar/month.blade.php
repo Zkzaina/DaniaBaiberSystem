@@ -1,14 +1,14 @@
-{{-- CAL-01 · «التقويم» (US-064), as the prototype: the month with «السابق» / «التالي» / «اليوم», the filters (not for WH),
+{{-- CAL-01 · «التقويم» (US-064), as the prototype: the month with the arrows and «اليوم», the filters (not for WH),
      the grid with the week from Saturday, and CAL-02 «لوحة اليوم» when a day is tapped. Swiping the grid changes the month
      (manual QA on a phone). Each cell carries data-day, data-count and data-red for the tests. --}}
-<div class="cal">
+<div class="cal-page">
     <div class="cal-head">
         <div class="cal-nav">
-            <button type="button" class="btn o" wire:click="prev" data-prev>السابق</button>
+            <button type="button" class="ib" wire:click="prev" data-prev aria-label="الشهر السابق"><x-icon name="back" /></button>
             <h2 class="cal-title" data-title>{{ $title }}</h2>
-            <button type="button" class="btn o" wire:click="next" data-next>التالي</button>
+            <button type="button" class="ib" wire:click="next" data-next aria-label="الشهر التالي"><span class="cal-flip"><x-icon name="back" /></span></button>
         </div>
-        <button type="button" class="btn o" wire:click="today" data-today>اليوم</button>
+        <button type="button" class="btn o" wire:click="today" data-today @disabled($isCurrent)>اليوم</button>
     </div>
 
     @unless ($isWarehouse)
@@ -61,32 +61,50 @@
             @endforeach
 
             @foreach ($cells as $c)
-                <button type="button"
-                        class="cal-cell{{ $c['in'] ? '' : ' out' }}{{ $c['today'] ? ' today' : '' }}{{ $c['selected'] ? ' sel' : '' }}"
-                        data-day="{{ $c['key'] }}" data-count="{{ $c['count'] }}" data-red="{{ $c['red'] ? 1 : 0 }}"
-                        wire:click="openDay('{{ $c['key'] }}')"
-                        aria-label="{{ $c['date']->day }}: {{ $c['count'] }} {{ $isWarehouse ? 'مهام' : 'حجوزات' }}{{ $c['red'] ? '، بدون فري لانسر' : '' }}">
-                    <span class="cal-num">{{ $c['date']->day }}</span>
-                    @if ($c['count'] > 0)
-                        <span class="cal-count">{{ $c['count'] }}</span>
-                    @endif
-                    @if ($c['types'])
-                        <span class="cal-dots" aria-hidden="true">
-                            @foreach ($c['types'] as $t)
-                                <i class="cal-dot cal-dot-{{ $t }}"></i>
-                            @endforeach
-                        </span>
-                    @endif
-                    @if ($c['red'])
-                        <span class="cal-red" aria-hidden="true">!</span>
-                    @endif
-                </button>
+                @if (! $c['in'])
+                    {{-- the days of the other months are blank, as the prototype draws them --}}
+                    <span class="cal-blank" aria-hidden="true"></span>
+                @else
+                    <button type="button"
+                            class="cal-cell{{ $c['today'] ? ' today' : '' }}{{ $c['selected'] ? ' sel' : '' }}"
+                            data-day="{{ $c['key'] }}" data-count="{{ $c['count'] }}" data-red="{{ $c['red'] ? 1 : 0 }}"
+                            wire:click="openDay('{{ $c['key'] }}')"
+                            aria-label="{{ $c['date']->day }}: {{ $c['count'] }} {{ $isWarehouse ? 'مهام' : 'حجوزات' }}{{ $c['red'] ? '، بدون فري لانسر' : '' }}">
+                        <span class="cal-num">{{ $c['date']->day }}</span>
+                        @if ($c['count'] > 0)
+                            <span class="cal-count">{{ $c['count'] }}</span>
+                        @endif
+                        @if ($c['types'])
+                            <span class="cal-dots" aria-hidden="true">
+                                @foreach ($c['types'] as $t)
+                                    <i class="cal-dot cal-dot-{{ $t }}"></i>
+                                @endforeach
+                            </span>
+                        @endif
+                        @if ($c['red'])
+                            <span class="cal-red" aria-hidden="true"></span>
+                        @endif
+                    </button>
+                @endif
             @endforeach
         </div>
 
         @if ($total === 0)
             <p class="cal-empty muted" data-empty>لا توجد حجوزات في هذا الشهر.</p>
         @endif
+
+        {{-- the legend under the grid, as the prototype: the booking types (or the warehouse tasks) and the red dot --}}
+        <div class="cal-legend" data-legend>
+            @if ($isWarehouse)
+                <span><i class="cal-dot cal-dot-prep"></i>تجهيز</span>
+                <span><i class="cal-dot cal-dot-return"></i>إرجاع</span>
+            @else
+                @foreach ($types as $t)
+                    <span><i class="cal-dot cal-dot-{{ $t->value }}"></i>{{ $t->label() }}</span>
+                @endforeach
+                <span><i class="cal-red-dot"></i>بدون فري لانسر</span>
+            @endif
+        </div>
     @endif
 
     @if ($panel)
