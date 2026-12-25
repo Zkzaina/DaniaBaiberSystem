@@ -40,6 +40,8 @@ const FOUNDATION_DEPENDENTS = [
     '2026_12_31_100010_add_postponement_to_bookings',   // US-040 (bookings.postponed_from, postponed_at, postpone_reason)
     '2026_12_31_100011_add_product_status_to_booking_items',   // US-047 (booking_items.product_status)
     '2026_12_31_100012_create_booking_security_table',   // US-038 (booking_security: deposits and their refunds)
+    '2026_12_31_100013_create_booking_fines_table',   // US-039 (booking_fines)
+    '2026_12_31_100014_add_fines_to_bookings',   // US-039 (bookings.fines_fils, remaining_fils counts the fines)
 ];
 
 const FOUNDATION_TABLES = [

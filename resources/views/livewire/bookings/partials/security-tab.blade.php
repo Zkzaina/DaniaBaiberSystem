@@ -1,6 +1,9 @@
-{{-- BKG-07 «التأمين والغرامات» (US-048b, US-038), as the prototype's PANE.sec: the security deposit with its type and status,
-     and the buttons of BKG-11 (add, edit, refund). The fines list comes with US-039 (BKG-12). --}}
+{{-- BKG-07 «التأمين والغرامات» (US-048b, US-038, US-039), as the prototype's PANE.sec: the security deposit with its type and
+     status and the buttons of BKG-11 (add, edit, refund); then the fines with their status and «إلغاء الغرامة» (BKG-12, #40–#41). --}}
 @php
+    use App\Enums\FineStatus;
+    use App\Livewire\Bookings\BookingPage;
+    use App\Support\BookingFines;
     use App\Support\Money;
 @endphp
 <div data-security>
@@ -42,10 +45,22 @@
     </div>
 
     <h4>الغرامات</h4>
-    @if (\App\Livewire\Bookings\BookingPage::can($b, 'fine'))
+    @if (BookingPage::can($b, 'fine'))
         <div class="row" style="justify-content:flex-end;margin-bottom:6px">
-            <a class="btn sm" data-act="fine" href="{{ route('bkg12', $b->id) }}"><x-icon name="plus" /> غرامة</a>
+            <button type="button" class="btn sm" data-act="fine" wire:click="openFine"><x-icon name="plus" /> غرامة</button>
         </div>
     @endif
-    <p class="muted" data-empty="fines">لا توجد غرامات.</p>
+    @forelse ($fines as $f)
+        <div class="row" data-fine style="justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:6px">
+            <span>
+                {{ $f->violationType?->name }} · <b class="num">{{ Money::format($f->amount_fils) }}</b> ·
+                {{ $f->collection->label() }} · <span data-fine-status>{{ $f->status->label() }}</span>
+            </span>
+            @if ($f->status === FineStatus::Active && BookingFines::cancellable($f))
+                <button type="button" class="btn sm o" data-act="fine-cancel" wire:click="openFineCancel({{ $f->id }})">إلغاء الغرامة</button>
+            @endif
+        </div>
+    @empty
+        <p class="muted" data-empty="fines">لا توجد غرامات.</p>
+    @endforelse
 </div>

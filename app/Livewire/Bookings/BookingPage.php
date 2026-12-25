@@ -6,6 +6,7 @@ use App\Enums\BookingStatus;
 use App\Enums\BookingType;
 use App\Enums\ConfirmationStatus;
 use App\Enums\CreditDirection;
+use App\Enums\FineStatus;
 use App\Enums\LineType;
 use App\Enums\PayableType;
 use App\Enums\PaymentMethod;
@@ -20,6 +21,7 @@ use App\Messaging\WhatsAppSendFailed;
 use App\Models\AuditLog;
 use App\Models\Booking;
 use App\Models\BookingAssignment;
+use App\Models\BookingFine;
 use App\Models\BookingItem;
 use App\Models\CreditEntry;
 use App\Models\Customer;
@@ -124,6 +126,12 @@ class BookingPage extends Component
     /** The BKG-11 window's mode (add, edit or refund), or null while it is closed (US-038). */
     public ?string $securityMode = null;
 
+    /** BKG-12 «إضافة غرامة» window is open (US-039). */
+    public bool $fining = false;
+
+    /** The fine whose «إلغاء الغرامة» window (C-111) is open, or null (US-039). */
+    public ?int $cancellingFine = null;
+
     /** BKG-16 «نقل المتابعة» (US-043), a window over the page. */
     public bool $transferring = false;
 
@@ -176,6 +184,9 @@ class BookingPage extends Component
         if (request()->routeIs('bkg11')) {
             $this->openSecurity('add');
         }
+        if (request()->routeIs('bkg12')) {
+            $this->openFine();
+        }
     }
 
     #[On('handover-closed')]
@@ -209,6 +220,31 @@ class BookingPage extends Component
     public function closeSecurity(): void
     {
         $this->securityMode = null;
+    }
+
+    /** BKG-07 «+ غرامة» (#40, US-039): opens BKG-12 when the status allows it (6.1.1). */
+    public function openFine(): void
+    {
+        $b = Booking::find($this->bookingId);
+        if ($b && self::can($b, 'fine')) {
+            $this->fining = true;
+        }
+    }
+
+    /** BKG-07 «إلغاء الغرامة» (#41, US-039): opens the cancel window for one fine. */
+    public function openFineCancel(int $fine): void
+    {
+        $f = BookingFine::query()->where('booking_id', $this->bookingId)->find($fine);
+        if ($f && $f->status === FineStatus::Active) {
+            $this->cancellingFine = $f->id;
+        }
+    }
+
+    #[On('fine-closed')]
+    public function closeFine(): void
+    {
+        $this->fining = false;
+        $this->cancellingFine = null;
     }
 
     /** BKG-07 #37–#39 (US-038): opens BKG-11. Add and edit are decided by whether a deposit is recorded; refund needs something left to return. */
@@ -669,6 +705,7 @@ class BookingPage extends Component
             'canRecord' => self::can($b, 'security') && ! $deposit?->transaction_id,
             'canEdit' => self::can($b, 'security') && (bool) $deposit?->transaction_id,
             'canRefund' => self::can($b, 'security_refund') && $left > 0,
+            'fines' => BookingFine::query()->with(['violationType', 'payment.transaction'])->where('booking_id', $b->id)->orderBy('id')->get(),
         ];
     }
 

@@ -163,7 +163,7 @@ it('FOUNDATION AC-3 every relation returns the related model, both ways', functi
 
 it('FOUNDATION AC-4 money columns are whole fils in BIGINT and read and write as integers', function () {
     $money = [
-        'bookings' => ['final_price_fils', 'paid_fils', 'remaining_fils'],   // paid and remaining: US-049
+        'bookings' => ['final_price_fils', 'fines_fils', 'paid_fils', 'remaining_fils'],   // paid and remaining: US-049; fines: US-039
         'booking_items' => ['unit_price_fils', 'total_fils', 'cost_fils'],
         'booking_payments' => ['amount_fils'],
         'transactions' => ['amount_fils'],

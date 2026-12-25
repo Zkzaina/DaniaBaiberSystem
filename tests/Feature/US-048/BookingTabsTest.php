@@ -212,7 +212,7 @@ test('US-048 route bkg10 opens BKG-07 with the «تسجيل دفعة» window op
 
 test('US-048 «التأمين والغرامات»: the empty texts, with «تسجيل تأمين» and «غرامة» when the status allows them', function () {
     openTab(tabBooking(), 'security')->assertSee('لا يوجد تأمين.')->assertSee('لا توجد غرامات.')
-        ->assertSeeHtml('data-act="secadd"')->assertSeeHtml('data-act="fine" href="'.route('bkg12', Booking::first()->id).'"');
+        ->assertSeeHtml('data-act="secadd"')->assertSeeHtml('data-act="fine"');
     // a draft: neither (FSD 6.1.1); completed: a fine only
     openTab(tabBooking(['status' => BookingStatus::Draft]), 'security')->assertSee('لا يوجد تأمين.')->assertDontSeeHtml('data-act="secadd"')->assertDontSeeHtml('data-act="fine"');
     openTab(tabBooking(['status' => BookingStatus::Completed]), 'security')->assertDontSeeHtml('data-act="secadd"')->assertSeeHtml('data-act="fine"');
@@ -221,7 +221,7 @@ test('US-048 «التأمين والغرامات»: the empty texts, with «تس
 
     $b = Booking::first();
     $this->actingAs($this->em)->get(route('bkg11', $b->id))->assertOk()->assertSeeHtml('data-security-window');   // US-038: BKG-11 opens over BKG-07
-    $this->actingAs($this->em)->get(route('bkg12', $b->id))->assertOk()->assertSee('قيد البناء');
+    $this->actingAs($this->em)->get(route('bkg12', $b->id))->assertOk()->assertSeeHtml('data-fine-window');   // US-039: BKG-12 opens over BKG-07
 });
 
 /* ---------- المستودع ---------- */

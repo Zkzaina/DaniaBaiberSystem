@@ -3,6 +3,8 @@
 namespace App\Support;
 
 use App\Enums\BookingStatus;
+use App\Enums\FineCollection;
+use App\Enums\FineStatus;
 use App\Enums\PayableStatus;
 use App\Enums\PayableType;
 use App\Enums\PaymentKind;
@@ -11,6 +13,7 @@ use App\Enums\SecurityType;
 use App\Enums\TransactionDirection;
 use App\Enums\TransactionStatus;
 use App\Models\Booking;
+use App\Models\BookingFine;
 use App\Models\BookingSecurity;
 use App\Models\Branch;
 use App\Models\CashClosing;
@@ -50,10 +53,12 @@ final class SecurityDeposits
         return max(0, (int) $s->amount_fils - self::deducted($s));
     }
 
-    /** The fines taken from this deposit (A-54). US-039 records them; until then none are taken, so nothing is deducted. */
+    /** The fines taken from this deposit (A-54): the active fines of the booking collected from the security (US-039). */
     public static function deducted(BookingSecurity $s): int
     {
-        return 0;
+        return (int) BookingFine::query()->where('booking_id', $s->booking_id)
+            ->where('status', FineStatus::Active->value)
+            ->where('collection', FineCollection::FromSecurity->value)->sum('amount_fils');
     }
 
     /** W-103 (BKG-14, BKG-15): a refundable deposit not returned yet. A warning only: it never blocks. */
