@@ -15,6 +15,7 @@ use App\Models\Customer;
 use App\Models\Product;
 use App\Support\AmmanTime;
 use App\Support\BookingCompletion;
+use App\Support\BookingCopy;
 use App\Support\BookingLines;
 use App\Support\BookingNumbers;
 use App\Support\ConfirmationEffects;
@@ -91,6 +92,19 @@ class SaleBookingForm extends Component
             if (ctype_digit((string) $customer) && Customer::whereKey((int) $customer)->exists()) {
                 $this->customer_id = (int) $customer;
             }
+        }
+
+        // a copy of a sale (BKG-17, US-044-a): branch, customer, delivery, price, notes and the products; the date stays free
+        if ($src = BookingCopy::formSource(BookingType::Sale)) {
+            $this->branch_id = (string) $src->branch_id;
+            $this->cash_branch_id = $this->branch_id;
+            $this->customer_id = $src->customer_id;
+            $this->delivery_method = $src->delivery_method === 'delivery' ? 'delivery' : 'pickup';
+            $this->address = (string) $src->delivery_address;
+            $this->final_price = (int) $src->final_price_fils > 0 ? Money::forInput((int) $src->final_price_fils) : '';
+            $this->finalEdited = (bool) $src->final_price_edited;
+            $this->notes = (string) $src->notes;
+            $this->lines = array_values(array_map(fn (array $r) => [...$r, 'id' => null], array_filter(BookingLines::rowsOf($src), fn (array $r) => $r['type'] === LineType::Product->value)));
         }
     }
 

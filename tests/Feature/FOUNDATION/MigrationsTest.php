@@ -42,6 +42,7 @@ const FOUNDATION_DEPENDENTS = [
     '2026_12_31_100012_create_booking_security_table',   // US-038 (booking_security: deposits and their refunds)
     '2026_12_31_100013_create_booking_fines_table',   // US-039 (booking_fines)
     '2026_12_31_100014_add_fines_to_bookings',   // US-039 (bookings.fines_fils, remaining_fils counts the fines)
+    '2026_12_31_100015_add_copied_from_to_bookings',   // US-044-a (bookings.copied_from_id)
 ];
 
 const FOUNDATION_TABLES = [

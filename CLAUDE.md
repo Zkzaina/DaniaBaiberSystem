@@ -523,3 +523,10 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - PaymentRecorder::kindFor names a payment «غرامة» when it settles the fines still owed (A-34, extended); a caller can pass `kind` to override it.
 - SecurityDeposits::deducted() sums the active fines collected from the security; the refund is the deposit less that.
 - Team choices for this story: a fine taken from the security is confirmed at once with no box (team review 22-12-2026, UC-10 open: a confirmed one cannot be cancelled, E-121); a fine with a pending entry can be cancelled with its reason; a fine is allowed after completion (A-27) but not on a draft or a cancelled booking.
+
+## Copy a booking (US-044-a, 26-12-2026)
+- App\Support\BookingCopy::create() is the one place that copies: an event or a rental becomes a new draft (new number, bookings.copied_from_id, audit «إنشاء حجز بالنسخ» with «نُسخ من»). Its creator and follower are the user who copies (commission follows them).
+- Copied: customer, branch, venue, map link, address, delivery, notes, final price, the lines (with their prices, packages and external payments) and, for an event, the team, the transport and the contract elements. Not copied: payments, security, fines, status, messages, warehouse tasks, review link, history.
+- Dates move by the same days: an event's lines and supplier dates, a rental's pickup and return. A supplier line starts «مطلوب» and unconfirmed.
+- CopyWindow is BKG-17 at route bkg17 (a page of its own, opened from BKG-07 #16 and the BKG-01 row menu). A henna or a sale does not open it: bkg04.new and bkg06.new take ?copy={id} and pre-fill everything but the date.
+- An event copy opens its form at step 4 (?step=4 on bkg03, review change 22-12-2026); a rental copy opens bkg05.
