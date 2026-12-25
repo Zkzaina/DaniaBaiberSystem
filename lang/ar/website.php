@@ -1,0 +1,62 @@
+<?php
+
+/*
+ * The fixed texts of the public website (WEB-01 to WEB-08 · US-071), in Arabic: FSD 6.16 and the prototype. The English
+ * ones are in lang/en/website.php with the same keys. Read through App\Support\WebsitePage::t(), in the page's language.
+ * Texts the manager writes (SET-12) and the catalogue's names are not here.
+ */
+return [
+    // the menu, also the title of each page
+    'pages' => [
+        'WEB-01' => 'الرئيسية',
+        'WEB-02' => 'الخدمات',
+        'WEB-03' => 'الباقات',
+        'WEB-04' => 'الكوشات والديكور',
+        'WEB-05' => 'المنتجات',
+        'WEB-07' => 'المعرض',
+        'WEB-08' => 'الفروع وتواصل معنا',
+    ],
+    'menu' => 'القائمة',
+    'other_language' => 'English',
+
+    // WhatsApp (BR-172): the button and the ready message of every page that is not an item's
+    'order' => 'اطلب عبر واتساب',
+    'ask_general' => 'مرحباً، أود الاستفسار عن خدماتكم.',
+
+    // the cards: price by «طريقة عرض السعر» (BR-171, A-73)
+    'currency' => 'د.أ',
+    'from' => 'ابتداءً من :price',
+    'ask_price' => 'اسألنا عن السعر',
+    'includes' => 'تشمل :count عناصر',
+    'ready_in' => 'يُجهَّز خلال :days أيام',
+    'details' => 'عرض التفاصيل والصور',
+
+    // WEB-01
+    'photo' => 'صورة :number',
+    'previous' => 'السابق',
+    'next' => 'التالي',
+    'featured' => 'عناصر مميزة',
+    'view_all' => 'عرض الكل',
+    'full_gallery' => 'المعرض الكامل',
+    'about' => 'من نحن',
+    'our_branches' => 'فروعنا',
+
+    // WEB-02 to WEB-05
+    'more' => 'عرض المزيد',
+
+    // a branch, and the foot of every page
+    'call' => 'اتصال',
+    'whatsapp' => 'واتساب',
+    'map' => 'الموقع على الخريطة',
+    'branches_in_irbid' => 'فروعنا في إربد',
+    'instagram' => 'إنستغرام',
+    'facebook' => 'فيسبوك',
+    'tiktok' => 'تيك توك',
+
+    // «معاينة الموقع» (SET-12)
+    'preview' => 'معاينة غير منشورة',
+    'back_to_content' => 'العودة إلى محتوى الموقع',
+
+    'retry' => 'إعادة المحاولة',   // E-900
+    'soon' => 'قيد البناء',        // pages of later stories (US-072 to US-074)
+];

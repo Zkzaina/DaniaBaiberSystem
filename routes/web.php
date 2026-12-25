@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\MediaController;
 use App\Http\Controllers\SignOutController;
+use App\Http\Controllers\WebsiteController;
 use App\Livewire\Account\AccountPage;
 use App\Livewire\Auth\ForgotPasswordPage;
 use App\Livewire\Auth\NewPasswordPage;
@@ -50,13 +51,13 @@ use App\Livewire\Warehouse\TasksPage;
 use App\Livewire\Warehouse\WarehouseItemsPage;
 use App\Models\Backup;
 use App\Models\ImportJob;
-use App\Models\Media;
 use App\Support\Audit;
 use App\Support\Backups\BackupRunner;
 use App\Support\Imports\ImportFile;
 use App\Support\Imports\Imports;
 use App\Support\Navigation;
-use App\Support\WebsiteContent;
+use App\Support\WebsitePage;
+use App\Support\WebsitePhotos;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 
@@ -243,21 +244,31 @@ Route::middleware('auth')->group(function () use ($soon) {
         return response()->download($path, 'أخطاء_الاستيراد.xlsx')->deleteFileAfterSend();
     })->middleware('role:'.implode(',', Navigation::rolesFor('SET-08')))->whereNumber('importJob')->name('set08errors');
 
-    // SET-12 «معاينة الموقع» (US-018): the unsaved content kept under a short token. Until the public pages are built
-    // (US-071 to US-075) it opens their «قيد البناء» page; they will read WebsiteContent::preview($token).
-    Route::get('/settings/website/preview/{token}', function (string $token) {
-        abort_unless(WebsiteContent::preview($token) !== null, 404);
-
-        return view('placeholder', ['title' => 'معاينة الموقع', 'screen' => in_array(request('page'), ['WEB-01', 'WEB-07', 'WEB-08'], true) ? request('page') : 'WEB-01']);
-    })->middleware('role:'.implode(',', Navigation::rolesFor('SET-12')))->where('token', '[A-Za-z0-9]{32}')->name('set12preview');
+    // SET-12 «معاينة الموقع» (US-018): the unsaved content kept under a short token, in the public page of the open tab
+    // (US-071: WEB-01; the gallery and the contact tab wait for US-073 and US-074).
+    Route::get('/settings/website/preview/{token}', [WebsiteController::class, 'preview'])
+        ->middleware('role:'.implode(',', Navigation::rolesFor('SET-12')))->where('token', '[A-Za-z0-9]{32}')->name('set12preview');
 });
 
-// SET-12 website photos (US-018) are public: the hero, the «من نحن» photo and the gallery.
-Route::get('/site-photos/{media}', function (Media $media) {
-    abort_unless($media->isWebsite() && Storage::disk('website')->exists($media->path), 404);
+// The public website (US-071), in both languages: /ar/… and /en/…, for everyone. «withoutMiddleware('web')»: no session, no
+// cookie, so a visit writes nothing to the database. WEB-06 to WEB-08 are «قيد البناء» until US-072, US-073 and US-074.
+Route::withoutMiddleware('web')->group(function () {
+    Route::prefix('{lang}')->whereIn('lang', WebsitePage::LANGUAGES)->group(function () {
+        Route::get('/', [WebsiteController::class, 'home'])->name('web01');
+        foreach (WebsitePage::KINDS as [$screen, $section]) {
+            Route::get('/'.$section, [WebsiteController::class, 'items'])->defaults('section', $section)->name(WebsitePage::MENU[$screen]);
+        }
+        Route::get('/{section}/{item}', [WebsiteController::class, 'item'])
+            ->whereIn('section', array_column(WebsitePage::KINDS, 1))->where('item', '\d{1,18}')->name('web06');   // US-072
+        Route::get('/gallery', [WebsiteController::class, 'soon'])->defaults('screen', 'WEB-07')->name('web07');   // US-073
+        Route::get('/branches', [WebsiteController::class, 'soon'])->defaults('screen', 'WEB-08')->name('web08');   // US-074
+    });
+    Route::get('/sitemap.xml', [WebsiteController::class, 'sitemap'])->name('sitemap');
 
-    return Storage::disk('website')->response($media->path, null, ['Cache-Control' => 'public, max-age=604800', 'X-Content-Type-Options' => 'nosniff']);
-})->whereNumber('media')->name('website.photo');
+    // Its photos (FSD §7.2 «صور الموقع عامة»): SET-12's (US-018), the logo, and those of an item while it shows on the website.
+    Route::get('/site-photos/{media}/{width?}', [WebsiteController::class, 'photo'])
+        ->where('media', '\d{1,18}')->whereIn('width', WebsitePhotos::WIDTHS)->name('website.photo');
+});
 
 // Photos of the internal system open only with a valid session (FSD §7.2).
 Route::get('/media/{media}', MediaController::class)->middleware('auth')->name('media.show');

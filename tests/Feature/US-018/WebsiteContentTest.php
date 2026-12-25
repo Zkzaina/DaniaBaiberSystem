@@ -84,7 +84,7 @@ test('US-018 AC-3 «معاينة الموقع» keeps the unsaved content for th
     expect($m)->not->toBeEmpty()
         ->and(WebsiteContent::preview($m[1])['home']['title']['ar'])->toBe('عنوان لم يُحفظ بعد')
         ->and(WebsiteContent::section('home')['title']['ar'])->toBe($before);   // nothing published yet
-    $this->actingAs($this->manager)->get($url)->assertOk()->assertSee('قيد البناء');
+    $this->actingAs($this->manager)->get($url)->assertOk()->assertSee('عنوان لم يُحفظ بعد')->assertSee('معاينة غير منشورة');   // WEB-01 itself (US-071)
     $this->actingAs($this->manager)->get('/settings/website/preview/'.str_repeat('a', 32))->assertNotFound();
 
     $page->assertSeeHtml('data-dirty="1"')->call('save')->assertDispatched('dania-toast', $toast('S-811'));
