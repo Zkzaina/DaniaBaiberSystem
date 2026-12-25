@@ -431,3 +431,13 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - N-06 goes to the customer (only with a number), every assigned freelancer and every supplier of the booking. The text comes from lang/ar/notifications.php: N-06-date or N-06-none, passed to Messenger::toRecipient() by key, so the approved on/off switch of N-06 still applies. N-18 goes to the warehouse users per task: task_suspended (held) or task_changed (re-dated, tag «معدّلة»). The reason is never in a message.
 - Payables that are still due move to the new day when a date is set; with no date they stay as they are.
 - Audit: the date, the status and the reason are written as «تعديل» rows (fields «الموعد», «الحالة», «سبب التأجيل»), with the previous and new values, not as a «تأجيل» action name.
+
+## Cancelling a booking (US-041, 26-12-2026)
+- BKG-14 is App\Livewire\Bookings\CancelWindow, a window over BKG-07 at route bkg14 (BookingPage with `cancel`, `cancelling`). The action is «المزيد» #12; BookingPage::can($b, 'cancel') is the one rule (confirmed or postponed). «إلغاء الحجز» stays disabled until a reason is typed; C-107 asks in the browser, and the answer calls commit().
+- App\Support\BookingCancellation::cancel() is the one place that cancels (one transaction, row lock, E-905 on a version change). It writes the status, the reason, the audit line («cancel» with every financial effect as its own row), then after the commit N-05 and N-18.
+- Money: the booking's paid amount becomes a customer_credit_ledger line «+» (booking_id set, note «إلغاء الحجز {رقم}») in the same transaction (BR-080). With no customer the paid money stays as revenue (A-13), and no line is written. The revenue entries are not changed.
+- Commissions: each counted line gets a negative adjustment line in the current month at its original rate (BR-150).
+- Payables: unpaid ones (status due, paid 0) become cancelled; a partly paid one stays (A-29). Open warehouse tasks become cancelled with N-18 «task_cancelled».
+- N-05 texts: the customer's text is key `N-05`, the freelancers' and suppliers' is `N-05-team` (no reason in either). Sent through Messenger::toRecipient()'s $textKey, the same way as N-06.
+- Not here: the sale's products back to stock (US-047, A-33), points (US-086), the security and its W-103 (US-038), fines (US-039).
+- Open: after a cancellation the booking's «المتبقي» (remaining_fils, from final price less paid) still shows the old amount, because the cancel does not change the price or the paid amount. Not checked against the lists yet: decide with the team whether a cancelled booking shows any remaining.

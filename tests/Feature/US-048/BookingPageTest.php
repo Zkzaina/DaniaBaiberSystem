@@ -140,7 +140,8 @@ test('US-048 the action bar and «المزيد» follow the status (FSD 6.1.1); 
         ->assertDontSeeHtml('data-act="edit"')->assertDontSeeHtml('data-act="pay"');
     expect(array_column(BookingPage::moreItems($cancelled), 'key'))->toBe(['contract', 'copy']);
 
-    $this->actingAs($this->em)->get(route('bkg14', $confirmed->id))->assertOk()->assertSee('قيد البناء');
+    // US-041 built BKG-14: the route opens the cancel window over the page
+    $this->actingAs($this->em)->get(route('bkg14', $confirmed->id))->assertOk()->assertSeeHtml('data-cancel-window');
 });
 
 test('US-048 «تأكيد الانتهاء» replaces «تسجيل دفعة» when nothing is left and the day has come', function () {

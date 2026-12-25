@@ -121,5 +121,9 @@
         @if ($postponing)
             <livewire:bookings.postpone-window :booking-id="$b->id" :version="$b->version" :key="'postpone-'.$b->id" />
         @endif
+        {{-- US-041: BKG-14 «إلغاء الحجز», a window over the page --}}
+        @if ($cancelling)
+            <livewire:bookings.cancel-window :booking-id="$b->id" :version="$b->version" :key="'cancel-'.$b->id" />
+        @endif
     @endif
 </div>
