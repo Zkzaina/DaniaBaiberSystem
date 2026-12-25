@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Enums\LineType;
 use App\Models\Booking;
+use App\Models\BookingExternalPayment;
 use App\Models\BookingItem;
 use App\Models\Package;
 use App\Models\Product;
@@ -39,10 +40,14 @@ final class BookingLines
     public const TYPE_LABELS = [
         'package' => 'باقة', 'service' => 'خدمة', 'kosha' => 'كوشة', 'inventory_item' => 'غرض تأجير',
         'product' => 'منتج', 'external_item' => 'مخزون خارجي', 'other_request' => 'طلب آخر',
+        self::EXTERNAL_PAYMENT => 'مدفوع خارجي',
     ];
 
     /** The supplier return status of a new supplier item («مطلوب»; BookingPage::EXTERNAL_STATUS). */
     public const ORDERED = 'ordered';
+
+    /** The form's kind for «مدفوع خارجي» (BR-083): a row of booking_external_payments, never of booking_items. */
+    public const EXTERNAL_PAYMENT = 'external_payment';
 
     public static function uid(): string
     {
@@ -56,13 +61,15 @@ final class BookingLines
 
     public static function suggested(array $rows): int
     {
-        return array_sum(array_map(fn (array $r) => self::total($r), $rows));
+        $customer = array_filter($rows, fn (array $r) => $r['type'] !== self::EXTERNAL_PAYMENT);
+
+        return array_sum(array_map(fn (array $r) => self::total($r), $customer));
     }
 
     /** The rows of a saved booking, in their order. */
     public static function rowsOf(Booking $b): array
     {
-        return $b->items()->with('supplier:id,name')->orderBy('sort_order')->orderBy('id')->get()->map(fn (BookingItem $i) => [
+        $lines = $b->items()->with('supplier:id,name')->orderBy('sort_order')->orderBy('id')->get()->map(fn (BookingItem $i) => [
             'uid' => 'b'.$i->id,
             'id' => $i->id,
             'type' => $i->line_type->value,
@@ -82,6 +89,24 @@ final class BookingLines
             'back' => $i->supplier_return_at?->format('Y-m-d H:i'),
             'ext_status' => $i->supplier_return_status,
         ])->values()->all();
+
+        $payments = $b->externalPayments->map(fn (BookingExternalPayment $p) => [
+            'uid' => 'p'.$p->id,
+            'id' => $p->id,
+            'type' => self::EXTERNAL_PAYMENT,
+            'ref_id' => null,
+            'name' => $p->name,
+            'qty' => 1,
+            'unit' => (int) $p->amount_fils,
+            'edited' => false,
+            'options' => null,
+            'note' => null,
+            'due' => null,
+            'parent' => null,
+            'payee' => $p->payee,
+        ])->values()->all();
+
+        return [...$lines, ...$payments];
     }
 
     /** «الثيمة: زفاف، الألوان: عنابي»: the chosen options only, in the group order (the group name is kept with each). */
@@ -183,6 +208,9 @@ final class BookingLines
      */
     public static function syncDraft(Booking $b, array $rows, User $actor, bool $creating = false): void
     {
+        $payments = array_values(array_filter($rows, fn (array $r) => $r['type'] === self::EXTERNAL_PAYMENT));
+        $rows = array_values(array_filter($rows, fn (array $r) => $r['type'] !== self::EXTERNAL_PAYMENT));
+
         /** @var Collection<int, BookingItem> $before */
         $before = $b->items()->get()->keyBy('id');
         $keep = array_values(array_filter(array_column($rows, 'id')));
@@ -207,8 +235,59 @@ final class BookingLines
             }
         }
 
+        self::syncPayments($b, $payments, $audit, $creating);
+
         if ($audit !== [] && ! $creating) {
             Audit::log(Audit::UPDATE, $b, $audit, $actor);
+        }
+    }
+
+    /**
+     * US-034-d (BR-083): the «مدفوع خارجي» rows of the form. A saved one keeps its id and is updated; one that is not
+     * in the rows is soft-deleted. Nothing writes a payable here: the payable comes on confirmation (US-036, A-25).
+     *
+     * @param  list<array<string, mixed>>  $payments
+     * @param  array<int, mixed>  $audit
+     */
+    private static function syncPayments(Booking $b, array $payments, array &$audit, bool $creating): void
+    {
+        $before = $b->externalPayments()->get()->keyBy('id');
+        $keep = array_values(array_filter(array_column($payments, 'id')));
+
+        foreach ($before->except($keep) as $gone) {
+            if (! $creating) {
+                $audit[] = Audit::row('حذف مدفوع خارجي', $gone->name.' ('.Money::number((int) $gone->amount_fils).')', Audit::NONE);
+            }
+            $gone->delete();
+        }
+
+        foreach ($payments as $i => $r) {
+            $data = [
+                'name' => $r['name'],
+                'payee' => ($r['payee'] ?? null) ?: null,
+                'amount_fils' => $r['unit'],
+                'sort_order' => $i + 1,
+            ];
+
+            $old = $r['id'] ? $before->get($r['id']) : null;
+            if ($old === null) {
+                $b->externalPayments()->create($data);
+                if (! $creating) {
+                    $audit[] = Audit::row('إضافة مدفوع خارجي', null, $r['name'].' ('.Money::number($r['unit']).')');
+                }
+
+                continue;
+            }
+
+            if (! $creating) {
+                if ($old->name !== $r['name']) {
+                    $audit[] = Audit::row('اسم مدفوع خارجي', $old->name, $r['name']);
+                }
+                if ((int) $old->amount_fils !== $r['unit']) {
+                    $audit[] = Audit::row('مبلغ «'.$r['name'].'»', Money::number((int) $old->amount_fils), Money::number($r['unit']));
+                }
+            }
+            $old->update($data);
         }
     }
 

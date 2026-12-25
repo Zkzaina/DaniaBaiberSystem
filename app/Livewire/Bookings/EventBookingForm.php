@@ -450,7 +450,7 @@ class EventBookingForm extends Component
         if ($index !== null) {
             $kind = (string) ($this->lines[$index]['type'] ?? '');
         }
-        if (! in_array($kind, [LineType::Service->value, LineType::Kosha->value, LineType::InventoryItem->value, LineType::Product->value, LineType::ExternalItem->value], true)) {
+        if (! in_array($kind, [LineType::Service->value, LineType::Kosha->value, LineType::InventoryItem->value, LineType::Product->value, LineType::ExternalItem->value, LineType::OtherRequest->value, BookingLines::EXTERNAL_PAYMENT], true)) {
             return;
         }
         $this->lineWindow = [

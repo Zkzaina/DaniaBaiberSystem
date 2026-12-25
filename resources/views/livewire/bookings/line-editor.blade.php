@@ -4,7 +4,8 @@
      the note. A supplier item has the supplier (field 10, «+ مورد جديد»), its name (11), its cost to the supplier (12), the
      customer's price (5) and the pickup and return times (13, 14).
      W-101 warns when another booking holds a kosha or a stock item at this time; E-109 blocks a ready product above stock.
-     «حذف البند» asks C-104 first. --}}
+     «حذف البند» asks C-104 first. An other request and an external payment (US-034-d, BKG-08 fields 15–17) have a name, an
+     amount and, for an external payment, the payee; no quantity and no note. --}}
 @php
     use App\Models\InventoryItem;
     use App\Models\Product;
@@ -21,7 +22,16 @@
             </div>
 
             <form class="mdl-b" data-dirty-guard wire:submit.prevent="save" data-line-form>
-                @if ($isExternal)
+                @if ($isAmount)
+                    <x-field name="extName" label="الاسم" required>
+                        <input id="extName" class="in" type="text" maxlength="100" wire:model="extName" data-amount-name>
+                    </x-field>
+                    @if ($isPayment)
+                        <x-field name="payee" label="الجهة المستفيدة">
+                            <input id="payee" class="in" type="text" maxlength="100" wire:model="payee" data-payee>
+                        </x-field>
+                    @endif
+                @elseif ($isExternal)
                     <x-field name="supplier" label="المورد" required>
                         <div class="row" style="gap:6px">
                             <select id="supplier" class="in grow" wire:model="supplierId" data-supplier-select>
@@ -71,7 +81,7 @@
                     @endforeach
                 @endif
 
-                @unless ($isKosha)
+                @unless ($isKosha || $isAmount)
                     <x-field name="qty" label="الكمية" required>
                         <input id="qty" class="in num" type="number" min="1" step="1" inputmode="numeric" wire:model="qty" data-qty>
                     </x-field>
@@ -81,7 +91,7 @@
                     <x-amount name="unitCost" label="تكلفة الوحدة للمورد" zero required wire:model="unitCost" data-cost-input />
                 @endif
 
-                <x-amount name="unit" label="{{ $isExternal ? 'سعر الوحدة للزبون' : 'سعر الوحدة' }}" zero required wire:model="unit" data-unit-input />
+                <x-amount name="unit" label="{{ $isExternal ? 'سعر الوحدة للزبون' : ($isAmount ? 'المبلغ' : 'سعر الوحدة') }}" :zero="! $isPayment" required wire:model="unit" data-unit-input />
 
                 @if ($isExternal)
                     <div class="g2">
@@ -107,9 +117,11 @@
                     <div class="banner w" role="alert" data-w101><x-icon name="alert" /><span>{{ $warning }}</span></div>
                 @endif
 
-                <x-field name="note" label="ملاحظة البند" hint="مثل وقت الخدمة داخل الحفل.">
-                    <textarea id="note" class="in" rows="2" maxlength="255" wire:model="note" aria-describedby="note-error"></textarea>
-                </x-field>
+                @unless ($isAmount)
+                    <x-field name="note" label="ملاحظة البند" hint="مثل وقت الخدمة داخل الحفل.">
+                        <textarea id="note" class="in" rows="2" maxlength="255" wire:model="note" aria-describedby="note-error"></textarea>
+                    </x-field>
+                @endunless
             </form>
 
             <div class="mdl-f">
