@@ -144,9 +144,10 @@ test('US-075 search engines are told to skip WEB-10, and it is not in sitemap.xm
 test('US-075 a visit to WEB-10 sets no cookie, starts no session and is not kept as a system error', function () {
     config(['session.driver' => 'database']);
     $item = Website::item('kosha', ['show_on_website' => false]);
+    $errors = SystemErrorLog::count();   // not always 0: US-016's schedule:run starts a backup in a process of its own, and its error line stays
 
-    foreach (['/ar/xyz', '/en/kosha/'.$item->id] as $address) {
+    foreach (['/ar/xyz', '/ar/%D8%A7%D9', '/en/kosha/'.$item->id] as $address) {
         expect($this->get($address)->assertNotFound()->headers->getCookies())->toBe([]);
     }
-    expect(DB::table('sessions')->count())->toBe(0)->and(SystemErrorLog::count())->toBe(0);
+    expect(DB::table('sessions')->count())->toBe(0)->and(SystemErrorLog::count())->toBe($errors);
 });
