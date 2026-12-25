@@ -496,3 +496,14 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - The «تعديل» entry (BookingsPage::editUrl): event draft, confirmed and postponed → BKG-03; henna → BKG-04. Rental and sale edits stay «قيد البناء» (bkg.modify). A postponed event with no date has no entry: its date is set in BKG-13 first (US-040).
 - Not in US-087a, for US-087b: change messages (C-113, N-03, N-07, N-11), warehouse task updates with «معدّلة» and N-18, commission recalculation for a changed final price (A-37), supplier item changes (N-10, N-11). A saved change on a confirmed event therefore sends no message and updates no task yet.
 - Tested: tests/Feature/US-087/EditBookingTest.php (AC-3, AC-4 and the edge cases).
+
+## Change messages of a confirmed or postponed event (US-087b, 25-12-2026)
+- App\Support\BookingChanges is the one place for what a saved change sends and moves. plan() compares the saved booking with the form's values before saving (inside the transaction); apply() writes the commission and the warehouse tasks after the save; notify() sends the messages after the commit, so a failed save sends nothing.
+- BKG-03 «حفظ التعديلات»: the JS asks checkChanges() for the names first. With names, C-113 lists them and the answer calls saveChanges(); with none, it saves at once (AC-2).
+- Date, time, venue, map link or address: N-07 to the customer (with a number), N-03 to every assigned freelancer (with its roles). An event-type change adds N-11 to the booking's suppliers (FSD BKG-03 rule 4). The text of the change is in «ملخص_التغيير».
+- Final price alone: no message (AC-2). The booking's commission line takes the new base and amount in place (A-37, the same rounding as ConfirmationEffects), with an audit row «العمولة». Open: A-37 says the difference goes to the current month when that month's statement is paid. No statement exists yet (COM-01 is US-081), so the line is updated in place until US-081 adds the paid flag.
+- A date or time change moves the open warehouse tasks: due day again (ConfirmationEffects::prepDueAt/returnDueAt), «معدّلة» with «الموعد تغيّر», N-18 task_changed to the warehouse. Suspended and finished tasks are left alone.
+- Role, colour and fee changes send no message (review change, AC-2). The team is not edited in BKG-03 here (US-087a).
+- Texts: C-113 in messages.php; N-03, N-07 and N-11 in notifications.php (the same as TemplateDefaults; N-11 only the update text, the cancellation text waits for the supplier-item story).
+- Not built: AC-5 and the supplier-item parts (N-10 on adding, N-11 on changing or removing a supplier item, the payable) and the line changes that update warehouse tasks. They need the lines of a confirmed booking to be editable, which US-087a keeps read only.
+- Tests: tests/Feature/US-087/ChangeMessagesTest.php (AC-1, AC-2, venue, event type, warehouse tasks, E-905).
