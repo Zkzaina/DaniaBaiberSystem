@@ -128,12 +128,16 @@ it('US-064 the day panel shows «إصدار التنظيمات» disabled when t
         ->assertDontSee('/organisation?date=2026-12-16');
 });
 
-it('US-064 the week starts on Saturday: December 2026 begins on the Saturday 28 November', function () {
+it('US-064 the week starts on Saturday: December 2026 begins on Tuesday, after three blank cells (Saturday, Sunday, Monday)', function () {
     $page = Livewire::actingAs($this->em)->test(CalendarPage::class);
 
-    preg_match('/data-day="(\d{4}-\d{2}-\d{2})"/', $page->html(), $m);
-    expect($m[1])->toBe('2026-11-28');
-    expect(CarbonImmutable::parse($m[1])->dayOfWeek)->toBe(6);
+    // the days of other months are blank cells, as the prototype draws them: the first day is the 4th column
+    $html = $page->html();
+    $before = substr($html, 0, strpos($html, 'data-day="'));
+    expect(substr_count($before, 'class="cal-blank"'))->toBe(3);
+    preg_match('/data-day="(\d{4}-\d{2}-\d{2})"/', $html, $m);
+    expect($m[1])->toBe('2026-12-01');
+    expect(CarbonImmutable::parse($m[1])->dayOfWeek)->toBe(2);
 });
 
 it('US-064 the grid counts a henna booking on its own date', function () {

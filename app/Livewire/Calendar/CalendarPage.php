@@ -127,6 +127,7 @@ class CalendarPage extends Component
 
         return view('livewire.calendar.month', [
             'title' => AmmanTime::monthTitle($this->start()),
+            'isCurrent' => $this->month === self::nowAmman()->format('Y-m'),
             'isWarehouse' => $this->isWarehouse(),
             'cells' => $cells,
             'total' => $total,

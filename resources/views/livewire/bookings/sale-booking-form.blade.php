@@ -42,23 +42,32 @@
         <section class="card bsec on" aria-labelledby="lines-title">
             <div class="hd"><h3 id="lines-title">البنود</h3></div>
 
+            {{-- The lines in groups, as the prototype (B.GROUPS.sale): each kind has its title and one «+» button on the same line. --}}
             <div id="lines" data-lines>
-                @forelse ($lineRows as $row)
-                    <div class="pline" data-line="{{ $row['index'] }}">
-                        <span>{{ $row['name'] }} <span class="muted">({{ $row['kind'] }})</span></span>
-                        <span class="num">@if ($row['kindValue'] === 'product') × {{ $row['qty'] }} @endif {{ $row['amount'] }}</span>
-                        <button type="button" class="btn o" wire:click="openLine('{{ $row['kindValue'] }}', {{ $row['index'] }})">تعديل</button>
-                        <button type="button" class="btn o" wire:click="removeLine({{ $row['index'] }})">حذف</button>
+                @foreach ([
+                    ['type' => 'product', 'title' => 'المنتجات', 'label' => 'منتج', 'attr' => 'data-add-product'],
+                    ['type' => 'other_request', 'title' => 'طلبات أخرى', 'label' => 'طلب آخر', 'attr' => 'data-add-other'],
+                    ['type' => \App\Support\BookingLines::EXTERNAL_PAYMENT, 'title' => 'مدفوعات خارجية', 'label' => 'مدفوع خارجي', 'attr' => 'data-add-payment'],
+                ] as $g)
+                    <div class="lgrp" data-group="{{ $g['type'] }}" @if ($loop->first) style="border:0;margin-top:0;padding-top:0" @endif>
+                        <div class="hd">
+                            <h4>{{ $g['title'] }}</h4>
+                            <button type="button" class="btn sm o" {{ $g['attr'] }} wire:click="openLine('{{ $g['type'] }}')"><x-icon name="plus" /> {{ $g['label'] }}</button>
+                        </div>
+                        @forelse (array_filter($lineRows, fn ($row) => $row['kindValue'] === $g['type']) as $row)
+                            <div class="pline" data-line="{{ $row['index'] }}">
+                                <span>{{ $row['name'] }}</span>
+                                <span class="num">@if ($row['kindValue'] === 'product') × {{ $row['qty'] }} @endif {{ $row['amount'] }}</span>
+                                <button type="button" class="btn o" wire:click="openLine('{{ $row['kindValue'] }}', {{ $row['index'] }})">تعديل</button>
+                                <button type="button" class="btn o" wire:click="removeLine({{ $row['index'] }})">حذف</button>
+                            </div>
+                        @empty
+                            <p class="emptyl">لا يوجد.</p>
+                        @endforelse
                     </div>
-                @empty
-                    <p class="hint">لا توجد بنود بعد.</p>
-                @endforelse
+                @endforeach
             </div>
             @error('lines')<div class="ferr" role="alert" data-lines-error>{{ $message }}</div>@enderror
-
-            <button type="button" class="btn o" wire:click="openLine('product')" data-add-product>+ منتج</button>
-            <button type="button" class="btn o" wire:click="openLine('other_request')" data-add-other>+ طلب آخر</button>
-            <button type="button" class="btn o" wire:click="openLine('external_payment')" data-add-payment>+ مدفوع خارجي</button>
 
             @if ($lineWindow !== null)
                 <livewire:bookings.line-editor :branch-id="(int) $branch_id" :kind="$lineWindow['kind']" :index="$lineWindow['index']" :prefill="$lineWindow['prefill']" :timing="[]" :held="$lineWindow['held']" :event-date="$sale_date" :key="'line-'.($lineWindow['index'] ?? 'new')" />

@@ -67,21 +67,26 @@
         <section class="card bsec on" aria-labelledby="items-title">
             <div class="hd"><h3 id="items-title">الأغراض</h3></div>
 
+            {{-- The item group, as the prototype (B.GROUPS.rental): its title and one «+» button on the same line. --}}
             <div id="lines" data-lines>
-                @forelse ($lineRows as $i => $row)
-                    <div class="pline" data-line="{{ $i }}">
-                        <span>{{ $row['name'] }}</span>
-                        <span class="num">× {{ $row['qty'] }}</span>
-                        <button type="button" class="btn o" wire:click="openLine({{ $i }})">تعديل</button>
-                        <button type="button" class="btn o" wire:click="removeLine({{ $i }})">حذف</button>
+                <div class="lgrp" data-group="inventory_item" style="border:0;margin-top:0;padding-top:0">
+                    <div class="hd">
+                        <h4>أغراض المخزون</h4>
+                        <button type="button" class="btn sm o" wire:click="openLine()" data-add-item><x-icon name="plus" /> غرض من المخزون</button>
                     </div>
-                @empty
-                    <p class="hint">لا توجد أغراض بعد.</p>
-                @endforelse
+                    @forelse ($lineRows as $i => $row)
+                        <div class="pline" data-line="{{ $i }}">
+                            <span>{{ $row['name'] }}</span>
+                            <span class="num">× {{ $row['qty'] }}</span>
+                            <button type="button" class="btn o" wire:click="openLine({{ $i }})">تعديل</button>
+                            <button type="button" class="btn o" wire:click="removeLine({{ $i }})">حذف</button>
+                        </div>
+                    @empty
+                        <p class="emptyl">لا يوجد.</p>
+                    @endforelse
+                </div>
             </div>
             @error('lines')<div class="ferr" role="alert" data-lines-error>{{ $message }}</div>@enderror
-
-            <button type="button" class="btn o" wire:click="openLine()" data-add-item>+ غرض من المخزون</button>
 
             @if ($lineWindow !== null)
                 <livewire:bookings.line-editor :branch-id="(int) $branch_id" :kind="$lineWindow['kind']" :index="$lineWindow['index']" :prefill="$lineWindow['prefill']" :timing="$timing" :held="$lineWindow['held']" :event-date="$pickupDay" :booking-id="$bookingId" :key="'line-'.($lineWindow['index'] ?? 'new')" />

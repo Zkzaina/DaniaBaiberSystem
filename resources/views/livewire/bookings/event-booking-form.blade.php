@@ -138,29 +138,39 @@
                 </x-field>
                 @endunless
 
-                <div class="lgrp" style="border:0;margin:0;padding:0" data-lines>
-                    <div class="hd">
-                        <h4>البنود</h4>
-                        @unless ($editing)
-                        <div class="row" style="gap:6px">
-                            <button type="button" class="btn sm o" data-act="add-service" wire:click="openLine('service')"><x-icon name="plus" /> خدمة</button>
-                            <button type="button" class="btn sm o" data-act="add-kosha" wire:click="openLine('kosha')"><x-icon name="plus" /> كوشة</button>
-                            <button type="button" class="btn sm o" data-act="add-inventory" wire:click="openLine('inventory_item')"><x-icon name="plus" /> غرض من المخزون</button>
-                            <button type="button" class="btn sm o" data-act="add-product" wire:click="openLine('product')"><x-icon name="plus" /> منتج</button>
-                            <button type="button" class="btn sm o" data-act="add-external" wire:click="openLine('external_item')"><x-icon name="plus" /> غرض من مورد</button>
-                            <button type="button" class="btn sm o" data-act="add-other" wire:click="openLine('other_request')"><x-icon name="plus" /> طلب آخر</button>
-                            <button type="button" class="btn sm o" data-act="add-payment" wire:click="openLine('external_payment')"><x-icon name="plus" /> مدفوع خارجي</button>
+                {{-- The lines in groups, as the prototype (B.GROUPS.event): each kind has its title and one «+» button on the
+                     same line; a package's contents sit under the package. --}}
+                <div data-lines>
+                    @php
+                        $lineGroups = [
+                            ['type' => 'package', 'title' => 'الباقة', 'act' => null, 'label' => null],
+                            ['type' => 'service', 'title' => 'الخدمات', 'act' => 'add-service', 'label' => 'خدمة'],
+                            ['type' => 'kosha', 'title' => 'الكوشة', 'act' => 'add-kosha', 'label' => 'كوشة'],
+                            ['type' => 'inventory_item', 'title' => 'أغراض المخزون', 'act' => 'add-inventory', 'label' => 'غرض من المخزون'],
+                            ['type' => 'external_item', 'title' => 'المخزون الخارجي', 'act' => 'add-external', 'label' => 'غرض من مورد'],
+                            ['type' => 'product', 'title' => 'المنتجات', 'act' => 'add-product', 'label' => 'منتج'],
+                            ['type' => 'other_request', 'title' => 'طلبات أخرى', 'act' => 'add-other', 'label' => 'طلب آخر'],
+                            ['type' => \App\Support\BookingLines::EXTERNAL_PAYMENT, 'title' => 'مدفوعات خارجية', 'act' => 'add-payment', 'label' => 'مدفوع خارجي'],
+                        ];
+                    @endphp
+                    @foreach ($lineGroups as $g)
+                        <div class="lgrp" data-group="{{ $g['type'] }}" @if ($loop->first) style="border:0;margin-top:0;padding-top:0" @endif>
+                            <div class="hd">
+                                <h4>{{ $g['title'] }}</h4>
+                                @if ($g['act'] && ! $editing)
+                                    <button type="button" class="btn sm o" data-act="{{ $g['act'] }}" wire:click="openLine('{{ $g['type'] }}')"><x-icon name="plus" /> {{ $g['label'] }}</button>
+                                @endif
+                            </div>
+                            @forelse (array_values(array_filter($lineTree, fn ($n) => $n['row']['type'] === $g['type'])) as $node)
+                                @include('livewire.bookings.partials.form-line', ['row' => $node['row'], 'index' => $node['index'], 'kid' => false, 'warning' => $node['warning']])
+                                @foreach ($node['children'] as $child)
+                                    @include('livewire.bookings.partials.form-line', ['row' => $child['row'], 'index' => $child['index'], 'kid' => true, 'warning' => $child['warning']])
+                                @endforeach
+                            @empty
+                                <p class="emptyl">لا يوجد.</p>
+                            @endforelse
                         </div>
-                        @endunless
-                    </div>
-                    @forelse ($lineTree as $node)
-                        @include('livewire.bookings.partials.form-line', ['row' => $node['row'], 'index' => $node['index'], 'kid' => false, 'warning' => $node['warning']])
-                        @foreach ($node['children'] as $child)
-                            @include('livewire.bookings.partials.form-line', ['row' => $child['row'], 'index' => $child['index'], 'kid' => true, 'warning' => $child['warning']])
-                        @endforeach
-                    @empty
-                        <p class="muted small" data-lines-empty>لا توجد بنود بعد.</p>
-                    @endforelse
+                    @endforeach
                 </div>
 
                 <div class="sep"></div>
