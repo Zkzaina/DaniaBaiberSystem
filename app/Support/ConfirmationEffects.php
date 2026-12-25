@@ -8,6 +8,7 @@ use App\Enums\LineType;
 use App\Enums\PayableStatus;
 use App\Enums\PayableType;
 use App\Enums\ProductKind;
+use App\Enums\ProductStatus;
 use App\Enums\Role;
 use App\Enums\WarehouseTaskStatus;
 use App\Enums\WarehouseTaskType;
@@ -63,7 +64,7 @@ final class ConfirmationEffects
         }
 
         self::warehouseTasks($b, $lines);
-        if ($b->type === BookingType::Event) {
+        if (in_array($b->type, [BookingType::Event, BookingType::Sale], true)) {
             self::takeReadyProducts($b, $lines, $actor);
         }
         $suppliers = self::supplierPayables($b, $lines);
@@ -150,6 +151,12 @@ final class ConfirmationEffects
 
     /* ---------- stock (A-51) ---------- */
 
+    /**
+     * Ready products leave stock at confirmation (BR-066, A-51) for an event and for a sale. The take is one conditional
+     * update (quantity ≥ the qty), so two sales at the same moment cannot take stock below zero (review change US-047): a
+     * shortage refuses with E-109. A sale also fixes each line's cost at the average cost of that moment (BR-161), and a
+     * made-to-order line of a sale starts as «مطلوب».
+     */
     private static function takeReadyProducts(Booking $b, Collection $lines, ?User $actor): void
     {
         foreach ($lines as $line) {
@@ -157,17 +164,37 @@ final class ConfirmationEffects
                 continue;
             }
             $product = Product::query()->lockForUpdate()->find($line->ref_id);
-            if (! $product || $product->kind !== ProductKind::Ready) {
+            if (! $product) {
                 continue;
             }
+            if ($product->kind === ProductKind::MadeToOrder) {
+                if ($b->type === BookingType::Sale && ! $line->product_status) {
+                    $line->forceFill(['product_status' => ProductStatus::Ordered->value])->save();
+                }
+
+                continue;
+            }
+            if ($product->kind !== ProductKind::Ready) {
+                continue;
+            }
+
+            $qty = (int) $line->qty;
             $from = (int) $product->quantity;
-            $to = max(0, $from - (int) $line->qty);   // the quantity column cannot go below zero
-            if ($from === $to) {
-                continue;
+            $taken = Product::query()->whereKey($product->id)->where('quantity', '>=', $qty)
+                ->update(['quantity' => DB::raw('quantity - '.$qty)]);
+            if ($taken === 0) {
+                throw new Refusal(['E-109', ['المنتج' => $product->name, 'المتوفر' => $from]]);
             }
+
+            $to = $from - $qty;
             $product->forceFill(['quantity' => $to])->saveQuietly();
-            $product->recordMovement($to - $from, InventoryMovement::SALE, $actor?->id, $b->number);
-            Audit::log('adjust_qty', $product, [Audit::row('الكمية', (string) $from, (string) $to), Audit::row('الحجز', null, $b->number)]);
+            $product->recordMovement(-$qty, InventoryMovement::SALE, $actor?->id, $b->number);
+            // a sale writes «حركة مخزون» (review change US-047); an event keeps its «تعديل كمية» line (US-036b)
+            Audit::log($b->type === BookingType::Sale ? 'stock_movement' : 'adjust_qty', $product, [Audit::row('الكمية', (string) $from, (string) $to), Audit::row('الحجز', null, $b->number)]);
+
+            if ($b->type === BookingType::Sale) {
+                $line->forceFill(['cost_fils' => (int) $product->avg_cost_fils * $qty])->save();   // BR-161
+            }
         }
     }
 

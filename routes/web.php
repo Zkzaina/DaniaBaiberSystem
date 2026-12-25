@@ -13,6 +13,7 @@ use App\Livewire\Bookings\BookingsPage;
 use App\Livewire\Bookings\EventBookingForm;
 use App\Livewire\Bookings\HennaBookingForm;
 use App\Livewire\Bookings\RentalBookingForm;
+use App\Livewire\Bookings\SaleBookingForm;
 use App\Livewire\Calendar\CalendarPage;
 use App\Livewire\Catalogue\ItemForm;
 use App\Livewire\Catalogue\ItemsPage;
@@ -140,7 +141,7 @@ Route::middleware('auth')->group(function () use ($soon) {
     Route::get('/bookings/{booking}/rental', RentalBookingForm::class)->middleware('role:sa,admin,employee')->whereNumber('booking')->name('bkg05');   // US-046
     Route::get('/bookings/new/henna', HennaBookingForm::class)->middleware('role:sa,admin,employee')->name('bkg04.new');
     Route::get('/bookings/{booking}/henna', HennaBookingForm::class)->middleware('role:sa,admin,employee')->whereNumber('booking')->name('bkg04');
-    Route::get('/bookings/new/sale', $soon('نموذج حجز بيع', 'BKG-06'))->middleware('role:sa,admin,employee')->name('bkg06.new');
+    Route::get('/bookings/new/sale', SaleBookingForm::class)->middleware('role:sa,admin,employee')->name('bkg06.new');   // US-047
 
     // BKG-07 · تفاصيل الحجز (US-048a): header, financial strip, actions, tabs and «الملخص»; ?tab= opens a tab
     // (N-14 opens «المستودع», US-006).

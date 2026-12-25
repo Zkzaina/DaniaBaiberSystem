@@ -31,6 +31,8 @@ return [
         'reorder' => 'ترتيب',
         'add_role' => 'إضافة دور جديد',   // US-021: a role typed in FRL-02
         'payment' => 'إنشاء دفعة',   // US-035: BKG-10 on the booking
+        'product_status' => 'حالة المنتج',
+        'stock_movement' => 'حركة مخزون',
         'adjust_qty' => 'تعديل كمية',   // US-026: «الكمية الكلية» changed in INV-02 (A-69)
         'cancel' => 'إلغاء',   // US-033: «إلغاء الأمر» in SUP-04
         'confirm' => 'تأكيد',   // US-065: FIN-01 «تأكيد» of a revenue entry

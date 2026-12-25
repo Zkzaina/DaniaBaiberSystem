@@ -27,5 +27,11 @@
         @elseif ($l->line_type === LineType::Product && $l->delivery_due_at)
             <div class="m">حسب الطلب · التسليم {{ AmmanTime::date($l->delivery_due_at) }}</div>
         @endif
+        @if ($l->product_status)
+            <div class="m">الحالة: <b data-product-status>{{ \App\Enums\ProductStatus::tryFrom($l->product_status)?->label() }}</b></div>
+            @if (BookingPage::canAdvanceProduct($b, $l))
+                <button type="button" class="btn sm o" data-advance-product wire:click="advanceProduct({{ $l->id }})">تغيير الحالة</button>
+            @endif
+        @endif
     </div>
 </div>

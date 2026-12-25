@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Enums\BookingStatus;
 use App\Enums\BookingType;
 use App\Enums\LineType;
+use App\Enums\ProductStatus;
 use App\Enums\WarehouseTaskType;
 use App\Exceptions\VersionConflict;
 use App\Livewire\Bookings\BookingPage;
@@ -152,13 +153,16 @@ final class BookingCompletion
         return [msg('W-102', ['القائمة' => implode('، ', array_unique($names))])];
     }
 
-    /**
-     * The sale's made-to-order products that are not delivered yet (E-126). The delivery state of a product line comes with
-     * US-047; until then nothing is counted, so this check passes (the test of E-126 is US-047's).
-     */
+    /** The sale's made-to-order products that are not delivered yet (E-126, WF-63, BR-038); nothing else is counted. */
     public static function undeliveredProducts(Booking $b): int
     {
-        return 0;
+        if ($b->type !== BookingType::Sale) {
+            return 0;
+        }
+
+        return $b->items()->where('line_type', LineType::Product->value)
+            ->whereNotNull('product_status')->where('product_status', '!=', ProductStatus::Delivered->value)
+            ->count();
     }
 
     /** The number the review link goes to: the customer's WhatsApp, else her phone (BR-031). Null without a number. */

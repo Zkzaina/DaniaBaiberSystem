@@ -19,6 +19,9 @@ class InventoryMovement extends Model
     /** A ready product taken out by a confirmed event booking (US-036b, A-51) or a sale (US-047). */
     public const SALE = 'sale';
 
+    /** Ready products go back to stock when their sale is cancelled (US-047, A-33). */
+    public const CANCEL = 'cancel';
+
     /** A shipment received (WH-05 · US-059, through Product::receive). */
     public const RECEIPT = 'receipt';
 
