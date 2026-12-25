@@ -48,6 +48,8 @@ return [
         'print_receipt' => 'طباعة إيصال',   // US-053: DOC-02 on the booking
         'download_receipt' => 'تنزيل إيصال',   // US-053
         'print_contract' => 'طباعة العقد',   // US-052: DOC-01 on the booking
+        'print_report' => 'طباعة تقرير الفترة',   // US-079: RPT-04 «طباعة»
+        'download_report' => 'تنزيل تقرير الفترة',   // US-079: RPT-04 «تنزيل PDF»
         'print_cashbox' => 'طباعة ملخص الصندوق',   // US-068: FIN-04 «طباعة الملخص»
         'download_cashbox' => 'تنزيل ملخص الصندوق',   // US-068
         'download_contract' => 'تنزيل العقد',   // US-052
