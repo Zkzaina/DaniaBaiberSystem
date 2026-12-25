@@ -450,3 +450,14 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - N-12 (lang key `N-12`) is sent after the commit to the customer only.
 - Sale products (E-126): the delivery state of a product line is not stored yet; BookingCompletion::undeliveredProducts() returns 0 until US-047 adds it.
 - Not here: the points (US-086), the security refund W-103 (US-038), and the review page (US-069). A completed booking is not editable (BookingPage::EDITABLE); payments, fines and the security refund stay open (A-27).
+
+## Henna booking (US-045, 25-12-2026)
+- BKG-04 is App\Livewire\Bookings\HennaBookingForm: create at route bkg04.new (/bookings/new/henna, with ?date= and ?branch= from BKG-02 and «حفظ وإضافة آخر») and edit at route bkg04 (/bookings/{booking}/henna). The edit route is tested directly; BKG-07 «تعديل» is US-087.
+- A henna booking is saved Confirmed at once: no draft, no postponement (A-44). It has no team, lines or extras (BR-022); the loyalty-points method waits for US-084.
+- «إنهاء الحجز الآن» (field 11) is shown only when the paid amount equals the price and the date is today or earlier (A-32). It runs BookingCompletion::complete() in the same transaction as the save.
+- The henna share lives in App\Support\HennaShare: total(userId, day) counts the creator's henna bookings of that event date that are not cancelled; share() is 0 below SET-07 henna_threshold (31000 fils, at or above counts) and otherwise henna_rate of the whole total (3000 = 30.00%, rounded to the fil). refresh() keeps one commissions row per staff member per day (kind henna, booking_id null) and writes an audit line «نسبة الحنة» when it changes. It runs on every henna save, edit and cancellation: no scheduled job (review change).
+- BookingCancellation::cancel() calls HennaShare::refresh() for a henna booking (US-045 AC-4).
+- Revenue: the payment kind is «رسم حنة» (PaymentKind::Henna, via PaymentRecorder::kindFor) and the entry waits «بانتظار التأكيد» (FIN-01 confirms it).
+- Messages: N-01 on save when the customer has a number (team decision 7, 22-12-2026, as the prototype). N-12 on completion (BookingCompletion). Texts added: S-103, S-125.
+- Open: C-03 (which day the threshold reads) is not decided: we use the creator's total on the event date, as BR-151 says; C-06 (a henna confirmed without a deposit) is accepted as Confirmed with paid 0. Not built here: the henna statement (US-081), the 2% commission (none for henna, BR-150).
+- US-030's test now checks the real BKG-04 form instead of the «قيد البناء» placeholder (the story replaces its route).

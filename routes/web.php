@@ -11,6 +11,7 @@ use App\Livewire\Auth\SignInPage;
 use App\Livewire\Bookings\BookingPage;
 use App\Livewire\Bookings\BookingsPage;
 use App\Livewire\Bookings\EventBookingForm;
+use App\Livewire\Bookings\HennaBookingForm;
 use App\Livewire\Calendar\CalendarPage;
 use App\Livewire\Catalogue\ItemForm;
 use App\Livewire\Catalogue\ItemsPage;
@@ -134,7 +135,8 @@ Route::middleware('auth')->group(function () use ($soon) {
     // in US-045, US-046 and US-047: «قيد البناء» until then.
     Route::get('/bookings/new/event', EventBookingForm::class)->middleware('role:sa,admin,employee')->name('bkg03.new');
     Route::get('/bookings/{booking}/edit', EventBookingForm::class)->middleware('role:sa,admin,employee')->whereNumber('booking')->name('bkg03');
-    Route::get('/bookings/new/henna', $soon('نموذج حجز رسم حنة', 'BKG-04'))->middleware('role:sa,admin,employee')->name('bkg04.new');
+    Route::get('/bookings/new/henna', HennaBookingForm::class)->middleware('role:sa,admin,employee')->name('bkg04.new');
+    Route::get('/bookings/{booking}/henna', HennaBookingForm::class)->middleware('role:sa,admin,employee')->whereNumber('booking')->name('bkg04');
     Route::get('/bookings/new/rental', $soon('نموذج حجز تأجير', 'BKG-05'))->middleware('role:sa,admin,employee')->name('bkg05.new');
     Route::get('/bookings/new/sale', $soon('نموذج حجز بيع', 'BKG-06'))->middleware('role:sa,admin,employee')->name('bkg06.new');
 

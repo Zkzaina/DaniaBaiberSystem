@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Enums\BookingStatus;
+use App\Enums\BookingType;
 use App\Enums\CommissionKind;
 use App\Enums\CreditDirection;
 use App\Enums\PayableStatus;
@@ -125,6 +126,11 @@ final class BookingCancellation
             ]);
 
             Audit::log('cancel', $b, $rows, $actor);
+
+            // a cancelled henna drawing leaves its day's total: the share is recalculated at once (BR-151, AC-4 of US-045)
+            if ($b->type === BookingType::Henna && $b->event_date) {
+                HennaShare::refresh((int) $b->created_by, $b->event_date->toDateString());
+            }
 
             $bookingId = $b->id;
             $number = (string) $b->number;

@@ -195,10 +195,13 @@ it('US-030 AC-6 henna, rental and sale open BKG-04, BKG-05 and BKG-06; «×» cl
     $page = $this->actingAs($this->em)->get('/bookings/new')->assertOk()
         ->assertSeeInOrder(['نوع الحجز', 'مناسبة', 'رسم حنة', 'تأجير أغراض', 'بيع منتجات'])
         ->assertSee('data-close', false);
-    foreach (['bkg04.new' => 'BKG-04', 'bkg05.new' => 'BKG-05', 'bkg06.new' => 'BKG-06'] as $route => $screen) {
+    // BKG-04 is built by US-045 (its own form, tests/Feature/US-045)
+    $this->get(route('bkg04.new'))->assertOk()->assertSee('data-henna-total');
+    foreach (['bkg05.new' => 'BKG-05', 'bkg06.new' => 'BKG-06'] as $route => $screen) {
         $page->assertSee(route($route), false);
         $this->get(route($route))->assertOk()->assertSee('قيد البناء');
     }
+    $page->assertSee(route('bkg04.new'), false);
     expect(Booking::count())->toBe(0);
 });
 
