@@ -8,6 +8,7 @@ use App\Enums\LineType;
 use App\Enums\PaymentMethod;
 use App\Enums\PersonType;
 use App\Enums\Role;
+use App\Enums\TransportType;
 use App\Livewire\Concerns\WithFormFeedback;
 use App\Livewire\Concerns\WithPhotos;
 use App\Livewire\Concerns\WithVersion;
@@ -33,6 +34,7 @@ use App\Support\BookingConflicts;
 use App\Support\BookingLines;
 use App\Support\BookingNumbers;
 use App\Support\BookingTeam;
+use App\Support\BookingTransport;
 use App\Support\Money;
 use App\Support\PaymentRecorder;
 use Carbon\CarbonImmutable;
@@ -105,6 +107,17 @@ class EventBookingForm extends Component
 
     /** The BKG-09 window over the form: the row index being edited (null for a new one) and its values. */
     public ?array $teamWindow = null;
+
+    /** BKG-03 field 18 «المواصلات» (none, driver, ride app) and field 19 «السائق» (the driver's key «freelancer:12» or «user:5»). Saved with the booking (US-037-c). */
+    public string $transport_type = 'none';
+
+    public string $transport_key = '';
+
+    /** A freelancer chosen as driver whose BKG-09 window is open: the choice stays only when he is saved there. */
+    public string $pending_driver = '';
+
+    /** BKG-03 #24 «لون اللباس للمجموعة»: the window over the form is open. */
+    public bool $colouring = false;
 
     /** Step 2 (US-034-a): the lines in their order; a package line is followed by its contents («ضمن الباقة»). */
     public array $lines = [];
@@ -193,17 +206,85 @@ class EventBookingForm extends Component
         $this->final_price = (int) $b->final_price_fils > 0 ? Money::forInput((int) $b->final_price_fils) : '';
         $this->cash_branch_id = $this->branch_id;
         $this->team = BookingTeam::rowsOf($b);
+        $this->transport_type = ($b->transport_type ?? TransportType::None)->value;
+        $driver = BookingTransport::driverOf($b);
+        $this->transport_key = $driver ? BookingTransport::keyOf($driver) : '';
         $this->lines = BookingLines::rowsOf($b);
         $this->finalEdited = (bool) $b->final_price_edited;
         $this->loadPhotos('photos', $b, Booking::PHOTOS);
     }
 
+    /** BKG-03 field 18: a type other than driver forgets the driver. */
+    public function updatedTransportType(string $type): void
+    {
+        if ($type !== TransportType::Driver->value) {
+            $this->transport_key = '';
+            $this->pending_driver = '';
+        }
+    }
+
+    /**
+     * BKG-03 field 19: a user is added to the team as a driver at once (amount 0, N-27 on confirmation). A freelancer
+     * opens BKG-09 with the role «سائق» and the usual fee; the choice stays only when he is saved there (review change).
+     */
+    public function updatedTransportKey(string $key): void
+    {
+        $parsed = BookingTransport::parseKey($key);
+        if ($parsed === null || collect($this->team)->contains(fn (array $r) => self::rowKey($r) === $key && BookingTransport::isDriverRole($r['role'] ?? null))) {
+            return;
+        }
+
+        if ($parsed['kind'] === PersonType::User->value) {
+            $this->team[] = ['id' => null, 'kind' => $parsed['kind'], 'person_id' => $parsed['person_id'], 'role' => BookingTransport::ROLE, 'amount' => '0', 'color_id' => null, 'note' => ''];
+
+            return;
+        }
+
+        $fee = BookingTransport::usualFee($parsed['kind'], $parsed['person_id']);
+        $this->pending_driver = $key;
+        $this->openTeam(null, ['id' => null, 'kind' => $parsed['kind'], 'person_id' => $parsed['person_id'], 'role' => BookingTransport::ROLE, 'amount' => $fee === null ? '' : Money::forInput($fee), 'color_id' => null, 'note' => '']);
+    }
+
+    /** «لون اللباس للمجموعة» (#24) on the rows: the chosen colour goes on the checked rows, saved with the booking. */
+    public function openColour(): void
+    {
+        if (count($this->team) >= 2) {
+            $this->colouring = true;
+        }
+    }
+
+    #[On('group-colour-closed')]
+    public function closeColour(): void
+    {
+        $this->colouring = false;
+    }
+
+    #[On('group-colour-applied')]
+    public function applyColourRows(array $ids, int $colorId): void
+    {
+        $this->colouring = false;
+        if (! CostumeColor::choices()->contains('id', $colorId)) {
+            return;
+        }
+        foreach ($ids as $i) {
+            if (isset($this->team[$i])) {
+                $this->team[$i]['color_id'] = $colorId;
+            }
+        }
+    }
+
+    /** The row's key «kind:id», as the transport field keeps it. */
+    private static function rowKey(array $row): string
+    {
+        return $row['kind'].':'.(int) $row['person_id'];
+    }
+
     /** BKG-03 #21 «+ تعيين شخص» (no index) and #22 «تعديل» on a row: BKG-09 over the form. */
-    public function openTeam(?int $index = null): void
+    public function openTeam(?int $index = null, ?array $prefill = null): void
     {
         $this->teamWindow = [
             'index' => $index,
-            'prefill' => $index !== null && isset($this->team[$index]) ? $this->team[$index] : [],
+            'prefill' => $prefill ?? ($index !== null && isset($this->team[$index]) ? $this->team[$index] : []),
         ];
     }
 
@@ -211,6 +292,7 @@ class EventBookingForm extends Component
     #[On('team-row-saved')]
     public function saveTeamRow(array $row, ?int $index = null): void
     {
+        $this->pending_driver = '';
         if ($index !== null && isset($this->team[$index])) {
             $this->team[$index] = $row;
         } else {
@@ -223,6 +305,10 @@ class EventBookingForm extends Component
     public function closeTeam(): void
     {
         $this->teamWindow = null;
+        if ($this->pending_driver !== '') {
+            $this->transport_key = '';
+            $this->pending_driver = '';
+        }
     }
 
     #[On('team-row-removed')]
@@ -237,6 +323,9 @@ class EventBookingForm extends Component
     /** BKG-03 #23 «إزالة»: the row leaves the form; nothing is sent (the booking is a draft, BR-055). */
     public function removeTeamRow(int $index): void
     {
+        if (isset($this->team[$index]) && self::rowKey($this->team[$index]) === $this->transport_key) {
+            $this->transport_key = '';
+        }
         unset($this->team[$index]);
         $this->team = array_values($this->team);
     }
@@ -642,6 +731,7 @@ class EventBookingForm extends Component
     {
         return match (true) {
             str_starts_with($key, 'elements'), $key === 'final_price' => 2,
+            $key === 'transport_key' => 3,
             in_array($key, ['deposit', 'pay_method', 'cash_branch_id', 'reference_no'], true) => 4,
             default => 1,
         };
@@ -741,6 +831,7 @@ class EventBookingForm extends Component
         $this->resetErrorBag();
         try {
             $this->validateForm($this->fieldRules(), $this->messages());
+            $this->checkTransport();
         } catch (ValidationException $e) {
             // on a phone, the first step with an error opens
             $this->step = self::stepOf((string) array_key_first($e->errors()));
@@ -764,6 +855,7 @@ class EventBookingForm extends Component
                 $b = $this->bookingId ? $this->update() : $this->create();
                 if ($b) {
                     BookingTeam::syncDraft($b, $this->team, auth()->user());   // no message or payable on a draft (BR-033, BKG-09 #1)
+                    self::saveTransport($b, $this->transport_type, $this->transport_key);
                     BookingLines::syncDraft($b, $this->lines, auth()->user(), $creating);
                 }
 
@@ -802,6 +894,7 @@ class EventBookingForm extends Component
                 $rules[$f] = ['required', ...array_values(array_filter($rules[$f], fn ($r) => $r !== 'nullable'))];
             }
             $this->validateForm($rules, $this->messages());
+            $this->checkTransport();
 
             $deposit = (int) Money::parse($this->deposit);
             $left = $this->totals()['final'] - (int) ($this->booking()?->paid_fils ?? 0);
@@ -844,6 +937,7 @@ class EventBookingForm extends Component
                     return null;   // E-904 or E-905: the inputs stay
                 }
                 BookingTeam::syncDraft($booking, $this->team, auth()->user());   // the confirmation then sends N-02/N-27 and makes the payables
+                self::saveTransport($booking, $this->transport_type, $this->transport_key);
                 BookingLines::syncDraft($booking, $this->lines, auth()->user(), $creating);
                 PaymentRecorder::record($booking->id, [
                     'amount' => $deposit,
@@ -884,6 +978,24 @@ class EventBookingForm extends Component
         session()->flash('toast', ['text' => msg('S-102', ['الرقم' => $booking->number]), 'kind' => 's']);
 
         return $this->redirectRoute('bkg07', $booking, navigate: false);
+    }
+
+    /** Fields 18–19 with the team already saved: the driver is the team row of that key (US-037-c). */
+    private static function saveTransport(Booking $b, string $type, string $key): void
+    {
+        BookingTransport::set($b, TransportType::from($type), $type === TransportType::Driver->value && $key !== '' ? $key : null, auth()->user());
+    }
+
+    /** Field 19 (E-001): a driver chosen in field 18 must be on the team with the role «سائق». */
+    private function checkTransport(): void
+    {
+        if ($this->transport_type !== TransportType::Driver->value) {
+            return;
+        }
+        $onTeam = collect($this->team)->contains(fn (array $r) => self::rowKey($r) === $this->transport_key && BookingTransport::isDriverRole($r['role'] ?? null));
+        if (! $onTeam) {
+            $this->failField('transport_key', msg('E-001'));
+        }
     }
 
     private function failField(string $field, string $message): never
@@ -1023,8 +1135,13 @@ class EventBookingForm extends Component
             ->map(fn (array $r) => ['kind' => $r['kind'], 'person_id' => (int) $r['person_id'], 'role' => (string) $r['role']])
             ->values()->all();
 
+        $colourMembers = collect($this->team)->map(fn (array $r, int $i) => ['id' => $i, 'name' => $teamRows[$i]['name'], 'role' => (string) $r['role']])->values()->all();
+
         return view('livewire.bookings.event-booking-form', [
             'title' => $title,
+            'transportOptions' => BookingTransport::options(),
+            'transportTypes' => TransportType::cases(),
+            'colourMembers' => $colourMembers,
             'lineTree' => $this->lineTree(),
             'suggested' => $this->suggested(),
             'finalDiff' => $this->finalDiff(),

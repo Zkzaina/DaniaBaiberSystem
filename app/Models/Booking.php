@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Casts\Fils;
 use App\Enums\BookingStatus;
 use App\Enums\BookingType;
+use App\Enums\TransportType;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\AuditsExtraRows;
 use App\Models\Concerns\Versioned;
@@ -44,6 +45,7 @@ class Booking extends Model
         'delivery_method', 'delivery_address', 'delivery_at', 'return_at', 'final_price_fils', 'final_price_edited', 'notes',
         'responsible_user_id', 'created_by', 'is_imported', 'cancel_reason', 'cancelled_at', 'cancelled_by', 'completed_at',
         'review_token', 'contract_terms_snapshot', 'contract_terms_snapshot_at',
+        'transport_type', 'driver_assignment_id',
     ];
 
     protected function casts(): array
@@ -66,6 +68,8 @@ class Booking extends Model
             'cancelled_at' => 'datetime',
             'completed_at' => 'datetime',
             'contract_terms_snapshot_at' => 'datetime',
+            'transport_type' => TransportType::class,
+            'driver_assignment_id' => 'integer',
         ];
     }
 
@@ -176,6 +180,12 @@ class Booking extends Model
     public function commissions(): HasMany
     {
         return $this->hasMany(Commission::class);
+    }
+
+    /** US-037-c: the team assignment that drives the team (role «سائق»), or null. */
+    public function driver(): BelongsTo
+    {
+        return $this->belongsTo(BookingAssignment::class, 'driver_assignment_id');
     }
 
     public function assignments(): HasMany

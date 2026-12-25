@@ -5,6 +5,7 @@ namespace App\Livewire\Bookings;
 use App\Enums\BookingStatus;
 use App\Enums\PersonType;
 use App\Enums\Role;
+use App\Enums\TransportType;
 use App\Livewire\Concerns\WithFormFeedback;
 use App\Models\Booking;
 use App\Models\BookingAssignment;
@@ -14,6 +15,7 @@ use App\Models\FreelancerRole;
 use App\Models\User;
 use App\Support\ArabicSearch;
 use App\Support\BookingTeam;
+use App\Support\BookingTransport;
 use App\Support\Money;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
@@ -43,6 +45,13 @@ class TeamAssignment extends Component
     /** BKG-03: the index of the row being edited in the form's team, null for a new row. */
     #[Locked]
     public ?int $index = null;
+
+    /**
+     * US-037-c: BKG-07 «تعديل المواصلات» picked a driver («freelancer:12») who has no assignment yet. The role is
+     * «سائق», and saving makes him the booking's driver (BookingTransport::set).
+     */
+    #[Locked]
+    public ?string $driverKey = null;
 
     /** BKG-03: the other rows of the form's team, for E-113. */
     #[Locked]
@@ -87,6 +96,16 @@ class TeamAssignment extends Component
             return;
         }
 
+        if ($this->driverKey !== null && $parsed = BookingTransport::parseKey($this->driverKey)) {
+            $this->kind = $parsed['kind'];
+            $this->personId = $parsed['person_id'];
+            $this->role = BookingTransport::ROLE;
+            $this->fillAmount();   // the usual fee of the driver role (BR-051)
+            $this->amount = $this->amount === '' && $this->kind === PersonType::User->value ? '0' : $this->amount;
+
+            return;
+        }
+
         if ($this->prefill) {
             $this->kind = (string) $this->prefill['kind'];
             $this->personId = (int) $this->prefill['person_id'];
@@ -100,7 +119,7 @@ class TeamAssignment extends Component
     /** The kind is chosen only for a new assignment (BKG-09 field 1). */
     public function setKind(string $kind): void
     {
-        if ($this->assignmentId || $this->index !== null || ! in_array($kind, [PersonType::Freelancer->value, PersonType::User->value], true)) {
+        if ($this->assignmentId || $this->index !== null || $this->driverKey !== null || ! in_array($kind, [PersonType::Freelancer->value, PersonType::User->value], true)) {
             return;
         }
         $this->kind = $kind;
@@ -145,7 +164,7 @@ class TeamAssignment extends Component
         $raw = [
             'kind' => $this->kind,
             'person_id' => $this->personId,
-            'role' => $this->role,
+            'role' => $this->driverKey !== null ? BookingTransport::ROLE : $this->role,
             'amount' => $this->amount,
             'color_id' => $this->colorId,
             'note' => $this->note,
@@ -163,6 +182,9 @@ class TeamAssignment extends Component
             $current = $this->assignmentId ? BookingAssignment::query()->find($this->assignmentId) : null;
             $isNew = $current === null;
             BookingTeam::save($b, $current, $raw, auth()->user());
+            if ($this->driverKey !== null) {
+                BookingTransport::set($b, TransportType::Driver, $this->driverKey, auth()->user());
+            }
         } catch (ValidationException $e) {
             foreach ($e->errors() as $field => $messages) {
                 $this->addError($field, $messages[0]);

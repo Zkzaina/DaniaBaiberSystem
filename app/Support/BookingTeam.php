@@ -8,6 +8,7 @@ use App\Enums\PayableStatus;
 use App\Enums\PayableType;
 use App\Enums\PersonType;
 use App\Enums\Role;
+use App\Enums\TransportType;
 use App\Messaging\Messenger;
 use App\Messaging\NoWhatsAppNumber;
 use App\Models\Booking;
@@ -220,7 +221,13 @@ final class BookingTeam
                 self::cancelPayable($p, $actor);
             }
             $a->delete();
-            Audit::log(Audit::UPDATE, $b, [Audit::row('إلغاء تعيين', $label, Audit::NONE)], $actor);
+            $rows = [Audit::row('إلغاء تعيين', $label, Audit::NONE)];
+            // a driver leaves the team: the booking has no driver any more (US-037-c, BR-048)
+            if (Booking::query()->whereKey($b->id)->where('driver_assignment_id', $a->id)->exists()) {
+                Booking::query()->whereKey($b->id)->update(['transport_type' => TransportType::None->value, 'driver_assignment_id' => null]);
+                $rows[] = Audit::row('تعديل المواصلات', BookingTransport::text(TransportType::Driver, $a), BookingTransport::text(TransportType::None, null));
+            }
+            Audit::log(Audit::UPDATE, $b, $rows, $actor);
         });
 
         if ($wasAnnounced) {
@@ -247,6 +254,44 @@ final class BookingTeam
             ]);
             Audit::log(Audit::UPDATE, $b, [Audit::row('تأكيد حضور', $label, 'مؤكد')], $actor);
         });
+    }
+
+    /**
+     * «لون اللباس للمجموعة» (BKG-07 #33, BR-047): the chosen members get one colour at once. Nothing is sent (review
+     * change). Each member that changes gets its own audit line. Returns how many members changed.
+     *
+     * @param  list<int>  $ids  assignments of this booking
+     *
+     * @throws ValidationException
+     */
+    public static function setGroupColour(Booking $b, array $ids, ?int $colorId, User $actor): int
+    {
+        $color = $colorId ? CostumeColor::choices()->firstWhere('id', $colorId) : null;
+        if (! $color) {
+            throw ValidationException::withMessages(['colorId' => msg('E-001')]);
+        }
+        if ($ids === []) {
+            throw ValidationException::withMessages(['picked' => msg('E-001')]);
+        }
+
+        $changed = 0;
+        DB::transaction(function () use ($b, $ids, $color, $actor, &$changed) {
+            $rows = [];
+            $members = $b->assignments()->with(['freelancer', 'user', 'costumeColor'])->whereIn('id', $ids)->get();
+            foreach ($members as $a) {
+                if ((int) $a->costume_color_id === (int) $color->id) {
+                    continue;
+                }
+                $rows[] = Audit::row('تعديل تعيين: '.self::name($a).' — لون اللباس', (string) ($a->costumeColor?->name ?: Audit::NONE), $color->name);
+                $a->update(['costume_color_id' => $color->id]);
+            }
+            $changed = count($rows);
+            if ($rows) {
+                Audit::log(Audit::UPDATE, $b, $rows, $actor);
+            }
+        });
+
+        return $changed;
     }
 
     /**
