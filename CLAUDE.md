@@ -322,3 +322,11 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - Message::FAILED is the status «فشلت». Nothing writes it until the provider exists (US-090), so card 8 is empty in practice until then.
 - Card 9 shows each box's status from CashClosing::isClosed(). US-068 (open and close the day) is not built yet, so the status is read only; closing and reopening come with US-068.
 - Still placeholders until their stories: FIN-04 (US-068), INV-06 (US-054), MSG-01 (US-060). The cards link to them anyway, as the spec says.
+
+## Calendar (US-064, 25-12-2026)
+- CAL-01 is App\Livewire\Calendar\CalendarPage (route cal01, /calendar). CAL-02 «لوحة اليوم» is its day panel (openDay / closeDay), not a route of its own.
+- The week starts on Saturday (review change). Staff counts come from BookingAgenda::counted() + between(), grouped by DATE(bookings.list_at) in Amman time. The filters (mine, branch, event type, booking type) are kept in the session under cal01.
+- Warehouse (WH) sees only its tasks, read on the server: a preparation task counts on its booking's date, a return task on its due date; cancelled tasks are left out. No filters, customer, price or booking number reach WH (BR-004); the test asserts it on the HTTP response.
+- Index bookings_calendar_index on (list_at, branch_id, status) (migration 2026_12_31_100003). It groups by list_at, not starts_at: a rental or sale can have no starts_at, and it must still show on its day.
+- The day panel shows the day's counted bookings with <x-booking-card>. «إصدار التنظيمات» is enabled when the day has a confirmed or completed event booking (any branch). WH-02 and WH-03 are not built, so warehouse task rows have no link yet.
+- The red dot is BookingsPage::whereNoFreelancer() for the day (from today on), the same rule as the tag.

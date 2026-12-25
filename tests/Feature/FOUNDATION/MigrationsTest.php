@@ -31,6 +31,7 @@ const FOUNDATION_DEPENDENTS = [
     '2026_12_28_100001_create_warehouse_tasks_and_commissions_tables',   // US-036b (foreign keys to bookings)
     '2026_12_29_100001_add_is_imported_to_bookings',   // US-015-b (bookings.is_imported)
     '2026_12_31_100001_add_note_and_team_key_to_booking_assignments',   // US-037-a (booking_assignments.note, team_key)
+    '2026_12_31_100003_add_calendar_index_to_bookings',   // US-064 (bookings calendar index)
 ];
 
 const FOUNDATION_TABLES = [
