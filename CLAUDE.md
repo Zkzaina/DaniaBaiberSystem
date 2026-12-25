@@ -371,6 +371,13 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - Koshas located in «المستودع» are in the prep and return tasks like stock items and products (US-024 AC-4, A-68), in ConfirmationEffects::warehouseLines().
 - The N-18 task texts are the variants task_changed, task_cancelled and task_suspended in lang/ar/notifications.php; the stories that change a task send them (US-040, US-041, US-087).
 
+## The keeper's tasks (US-055, 25-12-2026)
+- WH-01 is App\Livewire\Warehouse\MyTasksPage (route wh01): the home page of WH, open to SA too; AD and EM are refused (INV-06 is theirs). «اليوم» holds every open task due before tomorrow (due today or late, the late first), «القادمة» the later ones and the held ones whatever their date, «المنجزة» the last 30 days by confirmation. A cancelled task is in no tab. The open tab is kept for the session; a new day starts on «اليوم».
+- What WH receives about a task is read from warehouse_tasks only: the component names its columns and never loads the booking (BR-004, A-75). WH-02 and WH-03 do the same, and the story that builds one adds it to «US-055 AC-2», which searches the whole page, the snapshot and every Livewire answer for the booking's customer, phones, number, venue and prices.
+- wh02 (/warehouse/prep/{task}) and wh03 (/warehouse/return/{task}) are «قيد البناء» until US-056 and US-057. A task that is missing or of the other type says E-904; a cancelled one opens, for its N-18. N-17 still opens WH-01: US-056 changes its link to wh02.
+- A prep task is due the day before the event (team decision 6), so the task of a booking tomorrow shows under «اليوم» (Leen, 25-12-2026; AC-1 was written before that decision).
+- Pull to refresh is public/js/dania-pull.js, `x-data="daniaPull(() => $wire.refresh())"` on the root of the screen, with «تحديث» on a computer; WH-04 (US-059) uses it too. `<x-list :tools="false">` leaves out the search, the filters and the count.
+
 ## Supplier items (US-034-c, 25-12-2026)
 - BKG-03 #12 «+ غرض من مورد» opens BKG-08 (LineEditor, kind external_item) for fields 10–14 and the customer price (field 5). A supplier item has no catalogue row: ref_id stays null, and its name is typed (field 11, suggestions from the supplier's earlier items).
 - The supplier is booking_items.supplier_id; cost_fils is the cost to the supplier (never in the suggested price or a customer total, BR-071). supplier_receive_at and supplier_return_at hold the pickup and return (E-106 when the return is before the pickup).

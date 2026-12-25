@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\WarehouseTaskType;
 use App\Http\Controllers\MediaController;
 use App\Http\Controllers\SignOutController;
 use App\Http\Controllers\WebsiteController;
@@ -47,10 +48,12 @@ use App\Livewire\Settings\TemplatesPage;
 use App\Livewire\Settings\UsersPage;
 use App\Livewire\Settings\WebsiteContentPage;
 use App\Livewire\Suppliers\SuppliersPage;
+use App\Livewire\Warehouse\MyTasksPage;
 use App\Livewire\Warehouse\TasksPage;
 use App\Livewire\Warehouse\WarehouseItemsPage;
 use App\Models\Backup;
 use App\Models\ImportJob;
+use App\Models\WarehouseTask;
 use App\Support\Audit;
 use App\Support\Backups\BackupRunner;
 use App\Support\Imports\ImportFile;
@@ -114,6 +117,7 @@ Route::middleware('auth')->group(function () use ($soon) {
         'FIN-04' => CashBoxPage::class,   // US-068
         'WH-06' => WarehouseItemsPage::class,   // US-058
         'INV-06' => TasksPage::class,   // US-054
+        'WH-01' => MyTasksPage::class,   // US-055
         'DSH-01' => ManagementPage::class,   // US-062
         'CAL-01' => CalendarPage::class,   // US-064
         'DSH-02' => TodayPage::class,   // US-063
@@ -217,6 +221,18 @@ Route::middleware('auth')->group(function () use ($soon) {
     // WH-05 · استلام شحنة (US-059), from N-25 and N-18: «قيد البناء» until then.
     Route::get('/warehouse/shipments/{purchase}', fn () => view('placeholder', ['title' => 'استلام شحنة', 'screen' => 'WH-05']))
         ->middleware('role:sa,admin,warehouse')->whereNumber('purchase')->name('wh05');
+
+    // WH-02 · تنفيذ التجهيز (US-056) and WH-03 · تنفيذ الإرجاع (US-057), from a WH-01 card (US-055): «قيد البناء» until then.
+    // A task that is not there, or is of the other type, says E-904; a cancelled one opens, for its N-18.
+    $task = fn (WarehouseTaskType $type, string $title, string $screen) => function (string $task) use ($type, $title, $screen) {
+        abort_unless(WarehouseTask::whereKey($task)->where('type', $type)->exists(), 404);
+
+        return view('placeholder', ['title' => $title, 'screen' => $screen]);
+    };
+    Route::get('/warehouse/prep/{task}', $task(WarehouseTaskType::Prep, 'تنفيذ التجهيز', 'WH-02'))
+        ->middleware('role:sa,warehouse')->where('task', '\d{1,18}')->name('wh02');
+    Route::get('/warehouse/return/{task}', $task(WarehouseTaskType::Return, 'تنفيذ الإرجاع', 'WH-03'))
+        ->middleware('role:sa,warehouse')->where('task', '\d{1,18}')->name('wh03');
 
     // SET-11 «تنزيل» (US-013): the encrypted file of a finished backup, SA only, with an audit line.
     Route::get('/settings/technical/backups/{backup}', function (Backup $backup) {

@@ -3,9 +3,10 @@
      table (computer) and cards (phone) in the slot, then the page numbers with 25/50/100 (computer) or
      «تحميل المزيد» (phone). Nothing at all: the screen's empty state (emptyTitle, emptyText, and its
      create button in the «empty» slot). Nothing matching: «لا توجد نتائج مطابقة.».
+     :tools="false" leaves out the search, the filters and the count (WH-01, whose tabs show their numbers).
      For a Livewire component that uses App\Livewire\Concerns\WithList:
      <x-list :list="$this->listView()" placeholder="الاسم أو الرقم" empty-title="لا يوجد عملاء" empty-text="…"> … </x-list> --}}
-@props(['list', 'placeholder' => 'بحث', 'emptyTitle' => null, 'emptyText' => null, 'noResultsText' => null])
+@props(['list', 'placeholder' => 'بحث', 'emptyTitle' => null, 'emptyText' => null, 'noResultsText' => null, 'tools' => true])
 @php
     /** @var \Illuminate\Contracts\Pagination\LengthAwarePaginator $rows */
     $rows = $list['rows'];
@@ -17,6 +18,7 @@
     sort($pages);
 @endphp
 <div {{ $attributes->class(['list']) }} data-list>
+    @if ($tools)
     <div class="ltools">
         @if ($list['searchable'] || $list['filters'])
             <div class="row">
@@ -42,6 +44,7 @@
         @endif
         <div class="rcrow"><div class="rc" data-count>{{ $list['total'] }} نتيجة</div></div>
     </div>
+    @endif
 
     @if ($list['total'] === 0)
         @if ($list['narrowed'])
