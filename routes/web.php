@@ -27,6 +27,7 @@ use App\Livewire\Dashboards\TodayPage;
 use App\Livewire\Documents\ReceiptPage;
 use App\Livewire\Finance\PayablesPage;
 use App\Livewire\Finance\RevenuePage;
+use App\Livewire\Finance\StandaloneEntryForm;
 use App\Livewire\Freelancers\FreelancersPage;
 use App\Livewire\Notifications\NotificationsPage;
 use App\Livewire\Purchases\PurchaseForm;
@@ -192,9 +193,9 @@ Route::middleware('auth')->group(function () use ($soon) {
     Route::get('/catalogue/packages/{package}', PackageForm::class)
         ->middleware('role:sa,admin,employee')->whereNumber('package')->name('cat06');
 
-    // FIN-03 · إيراد أو مصروف مستقل (US-067) from FIN-01 «+ إيراد مستقل», and RPT-04 · تقرير الإيرادات (US-079) from
+    // FIN-03 · حركة مستقلة (US-067) from FIN-01 «+ إيراد مستقل» and FIN-02 «+ مصروف مستقل». RPT-04 · تقرير الإيرادات (US-079) from
     // «تقرير الفترة»: «قيد البناء» until then.
-    Route::get('/finance/entries/new', fn () => view('placeholder', ['title' => 'إيراد مستقل', 'screen' => 'FIN-03']))
+    Route::get('/finance/entries/new', StandaloneEntryForm::class)
         ->middleware('role:sa,admin,employee')->name('fin03');
     Route::get('/reports/revenue', fn () => view('placeholder', ['title' => 'تقرير الفترة', 'screen' => 'RPT-04']))
         ->middleware('role:sa,admin,employee')->name('rpt04');

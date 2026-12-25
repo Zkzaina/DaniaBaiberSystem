@@ -305,7 +305,10 @@ class PayablesPage extends Component
             $this->addError('payBranch', msg('E-001'));
         }
         if ($at === null) {
-            $this->addError('payDate', msg('E-001'));
+            $this->addError('payDate', trim($this->payDate) === '' ? msg('E-001') : msg('E-005'));
+            if (AmmanTime::parseTime($this->payTime) === null) {
+                $this->addError('payTime', trim($this->payTime) === '' ? msg('E-001') : msg('E-006'));
+            }
         }
         if ($this->payBy === '') {
             $this->addError('payBy', msg('E-001'));
@@ -396,8 +399,8 @@ class PayablesPage extends Component
         $this->payTotal = '';
         $this->payMethod = PaymentMethod::Cash->value;
         $this->payBranch = '';
-        $this->payDate = CarbonImmutable::now(AmmanTime::ZONE)->format('Y-m-d');
-        $this->payTime = CarbonImmutable::now(AmmanTime::ZONE)->format('H:i');
+        $this->payDate = AmmanTime::date(CarbonImmutable::now(AmmanTime::ZONE));
+        $this->payTime = AmmanTime::time(CarbonImmutable::now(AmmanTime::ZONE)->format('H:i'));
         $this->payBy = (string) (auth()->user()->role === Role::SA ? '' : auth()->id());
         $this->payNote = '';
     }
@@ -405,9 +408,7 @@ class PayablesPage extends Component
     /** The date and time typed in the window, in Amman time, or null when they are not a date and time. */
     private function paidAt(): ?CarbonImmutable
     {
-        $at = CarbonImmutable::createFromFormat('Y-m-d H:i', trim($this->payDate.' '.$this->payTime), AmmanTime::ZONE);
-
-        return $at === false ? null : $at;
+        return AmmanTime::parseMoment($this->payDate, $this->payTime);
     }
 
     /** The box choices of the window: cash, CliQ and bank only (BR-094). */

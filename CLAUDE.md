@@ -340,3 +340,11 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - payables.paid_directly (UC-21 open) switches the row's label to «إلغاء الحركة»; nothing sets it yet (US-038, US-067).
 - Profit (BookingProfit) already ignores cancelled payables, so «إلغاء المستحق» reduces a booking's costs with no extra step.
 - The branch filter reads the booking's branch; a standalone payable has none.
+
+## Standalone entries (US-067, 25-12-2026)
+- FIN-03 «حركة مستقلة» is App\Livewire\Finance\StandaloneEntryForm at route fin03 (a page, not a popup: it opens from FIN-01 «+ إيراد مستقل» with ?dir=in and from FIN-02 «+ مصروف مستقل» with ?dir=out, and «إلغاء» goes back there). Every write goes through App\Support\StandaloneEntries::save(), inside one transaction; a refusal throws App\Support\Refusal and rolls back.
+- An income is a transactions row, direction in, kind «standalone» (StandaloneEntries::KIND; FIN-01 shows its label), status pending («بانتظار التأكيد»), confirmed in FIN-01. Its booking link does not change the booking's remaining: BookingBalance reads booking payments only.
+- An expense is a payable. «مدفوع الآن» goes through PayablePayments::recordMany (same box, day, E-116 and E-403 rules as FIN-02) and is marked paid_directly, so «إلغاء الحركة» cancels it as a whole: the payable becomes «ملغى» and its transaction is cancelled. «مستحق» is a due payable with no transaction. An expense linked to a booking is type external payment (A-67), so it counts in the booking's costs; a standalone one is type standalone.
+- Payer of a paid-now expense: the user who saves it, SA, AD or EM (PayablePayments now accepts SA as payer).
+- The description and the note are stored in one text (`description — note`), since neither transactions nor payables has a note column. The combined text is limited to 255 characters (E-009 on the note field).
+- AmmanTime::parseMoment() reads the typed date (dd/mm/yyyy) and time (12-hour or 24-hour) of CMP-09 fields; FIN-02 and FIN-03 both use it.

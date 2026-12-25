@@ -164,6 +164,10 @@ final class RevenueEntries
     /** «النوع» as FIN-01 shows it: the payment kind's label, or the stored text (standalone revenue, US-067). */
     public static function kindLabel(?string $kind): string
     {
+        if ($kind === StandaloneEntries::KIND) {
+            return StandaloneEntries::KIND_LABEL;
+        }
+
         return PaymentKind::tryFrom((string) $kind)?->label() ?? ((string) $kind ?: Audit::NONE);
     }
 }

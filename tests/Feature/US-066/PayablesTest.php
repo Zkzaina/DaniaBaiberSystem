@@ -149,8 +149,8 @@ it('US-066 a payment dated in the future is refused with E-116', function () {
         ->set('payAmount', '10')
         ->set('payBranch', (string) $this->souq->id)
         ->set('payBy', (string) $this->em->id)
-        ->set('payDate', '2026-12-25')
-        ->set('payTime', '09:00')
+        ->set('payDate', '25/12/2026')
+        ->set('payTime', '9:00 ص')
         ->call('confirmPay')
         ->assertHasErrors(['payDate']);
 
@@ -273,4 +273,20 @@ it('US-066 a payment recorded with a stale version is refused with E-905 by the 
 it('US-066 staff open FIN-02 and the warehouse keeper is refused by the role check', function () {
     $this->actingAs($this->em)->get(route('fin02'))->assertOk()->assertSee('المدفوعات');
     $this->actingAs($this->ad)->get(route('fin02'))->assertOk();
+});
+
+it('US-066 the window reads the date as dd/mm/yyyy and refuses another form with E-005', function () {
+    $p = supplierDue(100_000);
+
+    Livewire::actingAs($this->em)->test(PayablesPage::class)
+        ->call('openPay', $p->id)
+        ->assertSet('payDate', '24/12/2026')
+        ->set('payAmount', '10')
+        ->set('payBranch', (string) $this->souq->id)
+        ->set('payBy', (string) $this->em->id)
+        ->set('payDate', '2026-12-24')
+        ->call('confirmPay')
+        ->assertHasErrors(['payDate']);
+
+    expect((int) $p->fresh()->paid_fils)->toBe(0);
 });
