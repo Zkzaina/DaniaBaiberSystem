@@ -10,6 +10,7 @@ use App\Enums\LineType;
 use App\Enums\PayableType;
 use App\Enums\PaymentMethod;
 use App\Enums\PersonType;
+use App\Enums\ProductStatus;
 use App\Enums\Role;
 use App\Enums\TransactionStatus;
 use App\Enums\TransportType;
@@ -28,6 +29,7 @@ use App\Models\Message;
 use App\Models\Supplier;
 use App\Models\User;
 use App\Support\AmmanTime;
+use App\Support\Audit;
 use App\Support\AuditHistory;
 use App\Support\BookingBalance;
 use App\Support\BookingProfit;
@@ -305,6 +307,37 @@ class BookingPage extends Component
         } catch (ValidationException) {
             $this->toast(msg('E-001'), 'e');
         }
+    }
+
+    /**
+     * «تغيير الحالة» (BKG-07 #24, S-122): a made-to-order product of a sale moves to its next state only (WF-64). The change
+     * is audited (NFR-11); the warehouse has no access (boot()).
+     */
+    public function advanceProduct(int $lineId): void
+    {
+        $b = Booking::find($this->bookingId);
+        $line = $b?->items()->whereKey($lineId)->first();
+        if (! $b || ! $line || ! self::canAdvanceProduct($b, $line)) {
+            $this->toast(msg('E-904'), 'e');
+
+            return;
+        }
+
+        $from = ProductStatus::tryFrom((string) $line->product_status);
+        $to = $from->next();
+        $line->forceFill(['product_status' => $to->value])->save();
+        Audit::log('product_status', $line, [Audit::row('حالة المنتج', $from->label(), $to->label())]);
+        $this->toast(msg('S-122', ['الحالة' => $to->label()]));
+    }
+
+    /** BKG-07 #24 rule: a made-to-order product line of a confirmed sale that still has a next state. */
+    public static function canAdvanceProduct(Booking $b, BookingItem $l): bool
+    {
+        if ($b->type !== BookingType::Sale || $b->status !== BookingStatus::Confirmed || $l->line_type !== LineType::Product) {
+            return false;
+        }
+
+        return ProductStatus::tryFrom((string) $l->product_status)?->next() !== null;
     }
 
     /** «تأشير كمؤكد» (BKG-07 #30) on a team row: S-119. */

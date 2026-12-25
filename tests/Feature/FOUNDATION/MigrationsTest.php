@@ -38,6 +38,7 @@ const FOUNDATION_DEPENDENTS = [
     '2026_12_31_100007_create_booking_external_payments_table',   // US-034-d (booking_external_payments)
     '2026_12_31_100008_add_transport_to_bookings',   // US-037-c (bookings.transport_type, driver_assignment_id)
     '2026_12_31_100010_add_postponement_to_bookings',   // US-040 (bookings.postponed_from, postponed_at, postpone_reason)
+    '2026_12_31_100011_add_product_status_to_booking_items',   // US-047 (booking_items.product_status)
 ];
 
 const FOUNDATION_TABLES = [

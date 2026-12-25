@@ -469,3 +469,15 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - Rental postponement (US-040) is tested in tests/Feature/US-046: the pickup and return move, E-106 under the return field, E-119 at the current time.
 - Not built here: the deposit and payment fields (22–25) and the security (US-038, fields 26–28), transport and photos sections, the suggested price (field 14), the other item kinds (services, koshas, supplier items, other requests) in this form, and changing a confirmed rental (US-087). The warehouse screens WH-02 and WH-03 are US-055 to US-057.
 - Tested: no commission on a rental (BR-150); the preparation task is due the day before the pickup (team decision 6).
+
+## Product sale (US-047, 25-12-2026)
+- BKG-06 is App\Livewire\Bookings\SaleBookingForm at bkg06.new (/bookings/new/sale), create only. A sale is saved Confirmed at once (no draft), through the same sequence as the henna form: the booking and its rows, then PaymentRecorder for the paid amount, then ConfirmationEffects::apply(), then BookingCompletion::complete() when «إنهاء البيع الآن» is ticked. One transaction: any refusal rolls the whole sale back.
+- Only products are built on BKG-06. «+ طلب آخر», «+ مدفوع خارجي» (field 13 groups) and the suggested price (field 14) are not in the form yet.
+- Stock: ConfirmationEffects::takeReadyProducts() takes ready products for events and sales, under a row lock, with one conditional update (quantity ≥ qty). A shortage throws E-109. A sale writes its stock lines with the audit action stock_movement («حركة مخزون»); an event keeps «تعديل كمية».
+- Made-to-order lines of a sale start as «مطلوب»: App\Enums\ProductStatus (ordered, in_preparation, ready, delivered), in booking_items.product_status (migration 2026_12_31_100011). BKG-07 #24 is BookingPage::advanceProduct(), and canAdvanceProduct() is its one rule (a sale, confirmed, with a next state). Made-to-order products of events have no state yet.
+- E-126 (BKG-15): BookingCompletion::undeliveredProducts() counts the sale's lines that are not delivered.
+- Cancelling a sale returns its ready products to stock (BookingCancellation::returnReadyProducts, reason cancel; A-33).
+- A sale line's cost_fils is the average cost at the time of the sale × qty (BR-161). No commission (BR-150).
+- Ready products of a sale that sit in «المستودع» produce the same preparation task as an event's (ConfirmationEffects::warehouseLines). The story does not say this; check with the team.
+- Open: this form checks the final price with E-004 (CMP-07: prices accept zero); the rental form (US-046) checks it with E-003. Decide and align both.
+- Tested: tests/Feature/US-047/SaleBookingTest.php (AC-1 to AC-4, and the stock, cancellation, payment and warehouse rules).

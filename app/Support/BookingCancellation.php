@@ -6,7 +6,9 @@ use App\Enums\BookingStatus;
 use App\Enums\BookingType;
 use App\Enums\CommissionKind;
 use App\Enums\CreditDirection;
+use App\Enums\LineType;
 use App\Enums\PayableStatus;
+use App\Enums\ProductKind;
 use App\Enums\Role;
 use App\Enums\WarehouseTaskStatus;
 use App\Enums\WarehouseTaskType;
@@ -16,7 +18,9 @@ use App\Messaging\Messenger;
 use App\Models\Booking;
 use App\Models\Commission;
 use App\Models\CreditEntry;
+use App\Models\InventoryMovement;
 use App\Models\Payable;
+use App\Models\Product;
 use App\Models\User;
 use App\Models\WarehouseTask;
 use Carbon\CarbonImmutable;
@@ -126,6 +130,7 @@ final class BookingCancellation
             ]);
 
             Audit::log('cancel', $b, $rows, $actor);
+            self::returnReadyProducts($b, $actor);
 
             // a cancelled henna drawing leaves its day's total: the share is recalculated at once (BR-151, AC-4 of US-045)
             if ($b->type === BookingType::Henna && $b->event_date) {
@@ -149,6 +154,28 @@ final class BookingCancellation
      * @param  list<array{type: string, id: int, name: string, phone: ?string}>  $recipients
      * @param  list<array{0: int, 1: string, 2: WarehouseTaskType}>  $taskList
      */
+    /**
+     * A cancelled sale gives its ready products back to stock (A-33, BR-066): one «cancel» movement and one audit line each.
+     * A made-to-order product has no stock to return.
+     */
+    private static function returnReadyProducts(Booking $b, ?User $actor): void
+    {
+        if ($b->type !== BookingType::Sale) {
+            return;
+        }
+        foreach ($b->items()->where('line_type', LineType::Product->value)->get() as $line) {
+            $product = Product::query()->lockForUpdate()->find($line->ref_id);
+            if (! $product || $product->kind !== ProductKind::Ready) {
+                continue;
+            }
+            $qty = (int) $line->qty;
+            $from = (int) $product->quantity;
+            $product->forceFill(['quantity' => $from + $qty])->saveQuietly();
+            $product->recordMovement($qty, InventoryMovement::CANCEL, $actor?->id, $b->number);
+            Audit::log('stock_movement', $product, [Audit::row('الكمية', (string) $from, (string) ($from + $qty)), Audit::row('الحجز', null, $b->number)]);
+        }
+    }
+
     private static function notify(int $bookingId, string $number, ?CarbonImmutable $start, array $recipients, ?int $customerId, array $taskList): void
     {
         $messenger = app(Messenger::class);

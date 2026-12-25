@@ -199,10 +199,9 @@ it('US-030 AC-6 henna, rental and sale open BKG-04, BKG-05 and BKG-06; «×» cl
     $this->get(route('bkg04.new'))->assertOk()->assertSee('data-henna-total');
     // BKG-05 is built by US-046 (tests/Feature/US-046)
     $this->get(route('bkg05.new'))->assertOk()->assertSee('data-rental-form');
-    foreach (['bkg06.new' => 'BKG-06'] as $route => $screen) {
-        $page->assertSee(route($route), false);
-        $this->get(route($route))->assertOk()->assertSee('قيد البناء');
-    }
+    // BKG-06 is built by US-047 (tests/Feature/US-047)
+    $page->assertSee(route('bkg06.new'), false);
+    $this->get(route('bkg06.new'))->assertOk()->assertSee('data-sale-form');
     $page->assertSee(route('bkg04.new'), false);
     expect(Booking::count())->toBe(0);
 });
