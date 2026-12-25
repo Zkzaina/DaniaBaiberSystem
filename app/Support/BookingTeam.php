@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Enums\BookingStatus;
+use App\Enums\ConfirmationStatus;
 use App\Enums\PayableStatus;
 use App\Enums\PayableType;
 use App\Enums\PersonType;
@@ -225,6 +226,27 @@ final class BookingTeam
         if ($wasAnnounced) {
             self::notify($b, $a, 'N-04');
         }
+    }
+
+    /**
+     * Marks an assignment as confirmed (BKG-07 #30, BR-055): who marked it and when are stored, and the log gets a line.
+     * A confirmed assignment is left as it is. The 48-hour N-20 alert belongs to US-091.
+     */
+    public static function confirm(Booking $b, BookingAssignment $a, User $actor): void
+    {
+        if ($a->confirmation_status === ConfirmationStatus::Confirmed) {
+            return;
+        }
+        $label = self::label($a);
+
+        DB::transaction(function () use ($b, $a, $actor, $label) {
+            $a->update([
+                'confirmation_status' => ConfirmationStatus::Confirmed,
+                'confirmed_by' => $actor->id,
+                'confirmed_at' => now(),
+            ]);
+            Audit::log(Audit::UPDATE, $b, [Audit::row('تأكيد حضور', $label, 'مؤكد')], $actor);
+        });
     }
 
     /**

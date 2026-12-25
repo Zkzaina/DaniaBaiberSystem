@@ -67,6 +67,27 @@ class Messenger
     }
 
     /**
+     * US-037-b (BKG-07 #31): sends a failed message again, with the same text to the same number. The success is a new
+     * line in the log and the failed line stays. A refusal by the provider (WhatsAppSendFailed) is thrown and logs nothing.
+     */
+    public function resend(Message $m): Message
+    {
+        $sent = $this->whatsapp->send($m->phone, $m->body, $m->body);
+
+        return Message::create([
+            'template_code' => $m->template_code,
+            'recipient_type' => $m->recipient_type,
+            'recipient_id' => $m->recipient_id,
+            'phone' => $m->phone,
+            'body' => $m->body,
+            'booking_id' => $m->booking_id,
+            'status' => Message::LOGGED,
+            'attempts' => 1,
+            'provider_message_id' => $sent,
+        ]);
+    }
+
+    /**
      * @param  list<string>  $secret  names of $vars that must never be stored
      * @return Message|null null when the template is switched off or rejected: nothing sent, nothing logged (SET-05)
      *

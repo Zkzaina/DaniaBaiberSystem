@@ -399,3 +399,9 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - Photos: App\Support\WebsitePhotos::isOpen() decides who may open one without signing in: SET-12's, the logo, and an item's while it shows on the website. route('website.photo') sends smaller WEBP copies (160, 480, 960) made on the first visit and kept beside the photo; Photos::delete() deletes them too.
 - «معاينة الموقع» opens the same pages with the unsaved content (WebsitePage::$preview); its menu stays in the preview.
 - «قيد البناء» in the website's frame (view site.soon, noindex): WEB-06 (US-072), WEB-07 (US-073), WEB-08 (US-074). The story that builds one gives it its own controller method and removes `indexed: false`. WEB-10 (US-075) replaces the plain 404 of website addresses. E-900 there is the view site.error.
+
+## Team confirmation and resend (US-037-b, 25-12-2026)
+- BKG-07 #30 «تأشير كمؤكد» (team row) calls BookingTeam::confirm(): stores confirmed_by and confirmed_at, writes the audit line «تأكيد حضور», and does nothing when the assignment is already confirmed. The row shows who and when (S-119). N-20 stays with US-091.
+- BKG-07 #31 «إعادة الإرسال» (team row and messages tab) calls BookingPage::resendMessage() → Messenger::resend(): only a failed message with a phone can be sent again; the same text goes to the same number. A success adds a new line to the log and keeps the failed one (S-124). A refusal by the provider (App\Messaging\WhatsAppSendFailed) shows E-122 and adds no line.
+- The log driver never fails, so «فشلت» appears only in tests until US-090 makes the provider throw WhatsAppSendFailed. Tests simulate the refusal with FakeWhatsApp::$refuse.
+- Both actions follow BookingPage::can($b, 'team'): not on completed or cancelled bookings.
