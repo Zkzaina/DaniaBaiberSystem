@@ -330,3 +330,13 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - Index bookings_calendar_index on (list_at, branch_id, status) (migration 2026_12_31_100003). It groups by list_at, not starts_at: a rental or sale can have no starts_at, and it must still show on its day.
 - The day panel shows the day's counted bookings with <x-booking-card>. «إصدار التنظيمات» is enabled when the day has a confirmed or completed event booking (any branch). WH-02 and WH-03 are not built, so warehouse task rows have no link yet.
 - The red dot is BookingsPage::whereNoFreelancer() for the day (from today on), the same rule as the tag.
+
+## Payables (US-066, 25-12-2026)
+- FIN-02 is App\Livewire\Finance\PayablesPage (route fin02). The «تسجيل الدفع» window and «دفع المحدد» are inside it; every write goes through App\Support\PayablePayments.
+- A payment locks the payable row (FOR UPDATE), checks amount ≤ remaining (E-403), not in the future (E-116), the box's day (CashClosing::lockDay, E-401), and that the payable has not changed since the window opened (version, E-905). Bulk payment checks every row before it writes any: one refusal pays nothing.
+- An outgoing payment is a transactions row: direction out, kind «payable», status confirmed at once, box = the chosen branch, box_date = the payment day (Amman), payable_id and booking_id. created_by = the user who recorded it; confirmed_by = the payer (no payer column exists on transactions).
+- Its number is OUT-YYYY-NNNNN: TransactionNumbers::next($at, 'OUT') shares the revenue counter, so numbers never repeat.
+- «إلغاء الدفع» cancels the latest payment still standing and gives the amount back to the remaining. «إلغاء المستحق» only for a due payable with no payment, and never for a purchase payable (its order cancels it, US-033).
+- payables.paid_directly (UC-21 open) switches the row's label to «إلغاء الحركة»; nothing sets it yet (US-038, US-067).
+- Profit (BookingProfit) already ignores cancelled payables, so «إلغاء المستحق» reduces a booking's costs with no extra step.
+- The branch filter reads the booking's branch; a standalone payable has none.

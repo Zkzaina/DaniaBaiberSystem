@@ -11,4 +11,17 @@ enum PayableType: string
     case ExternalStock = 'external_stock';
     case Purchase = 'purchase';
     case Standalone = 'standalone';
+
+    /** The type's name on FIN-02 (US-066): an internal staff member's fee is «مستخدم» (A-39). */
+    public function label(): string
+    {
+        return match ($this) {
+            self::Freelancer => 'فري لانسر',
+            self::UserAssignment => 'مستخدم',
+            self::ExternalPayment => 'دفعة خارجية',
+            self::ExternalStock => 'مخزون خارجي',
+            self::Purchase => 'أمر شراء',
+            self::Standalone => 'مصروف مستقل',
+        };
+    }
 }
