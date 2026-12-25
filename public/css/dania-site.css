@@ -66,6 +66,10 @@ button{font:inherit}
 .wempty p{margin-bottom:18px}
 @media(min-width:901px){.wsec{padding:56px var(--edge)}}
 
+/* ===== WEB-10 (US-075) ===== */
+.wnf{text-align:center;min-height:50vh}
+.wnf h1{font:44px/1.5 "Aref Ruqaa",serif;color:var(--wine);margin:10px 0}
+
 /* ===== the front of WEB-01 ===== */
 .hero{display:grid;border-bottom:1px solid var(--line)}
 .htext{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:48px 6%}
