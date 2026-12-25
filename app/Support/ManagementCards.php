@@ -240,7 +240,7 @@ final class ManagementCards
         $count = (clone $tasks)->count() + $rentals->count() + $stock->count();
         $rows = $tasks->concat($rentals)->concat($stock)->sortBy('at')->values()->take(self::SHOWN)->all();
 
-        return self::card('overdue', $count, route('inv06'), $rows, 'لا توجد أغراض متأخرة.');
+        return self::card('overdue', $count, route('inv06', ['late' => 1]), $rows, 'لا توجد أغراض متأخرة.');
     }
 
     /** Card 7: made-to-order products whose delivery is due within two days or already past, not yet delivered. */

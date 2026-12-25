@@ -366,7 +366,7 @@ class BookingPage extends Component
     /** «المستودع» (FSD 6.7): the prep and return tasks of the booking with their items; read only. */
     public static function warehouseData(Booking $b): Collection
     {
-        return $b->warehouseTasks()->with(['items.item', 'confirmer:id,name'])->orderBy('due_at')->orderBy('id')->get();
+        return $b->warehouseTasks()->with(['items.item', 'confirmer:id,name', 'photos'])->orderBy('due_at')->orderBy('id')->get();
     }
 
     /**

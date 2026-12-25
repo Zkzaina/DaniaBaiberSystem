@@ -20,6 +20,10 @@ return [
     'N-18' => [
         'shipment_cancelled' => 'أُلغيت الشحنة {رقم_الأمر}.',   // US-033
         'shipment_changed' => 'تم تعديل الشحنة {رقم_الأمر}: {ما تغيّر} تغيّر.',   // US-033, temporary text (gaps log; not in FSD §13)
+        // US-054: the warehouse task texts, sent by the stories that change a task (US-040, US-041, US-087)
+        'task_changed' => 'تم تعديل مهمة {رقم_المهمة}: {ملخص_التغيير}.',
+        'task_cancelled' => 'أُلغيت مهمة {رقم_المهمة}.',
+        'task_suspended' => 'عُلّقت مهمة {رقم_المهمة} حتى يتحدد موعد جديد.',
     ],
 
     // WhatsApp

@@ -362,3 +362,11 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - E-405 refuses a future day. A day with no entries closes with zero totals. Totals are saved per method, with the user and time of each closing.
 - «طباعة الملخص» uses WithDocPage and the view print/cash-summary.blade.php (audit actions print_cashbox and download_cashbox).
 - Audit: a closing writes a «close» line and a reopening a «reopen» line on the cash_closings row; CashClosing is listed in AuditTrail::types().
+
+## Warehouse tasks (US-054, 25-12-2026)
+- INV-06 is App\Livewire\Warehouse\TasksPage (route inv06): read only, for SA, AD and EM; WH is refused on every request, «تصدير» included. The keeper confirms from WH-02 and WH-03 (US-056, US-057). DSH-01 card 6 opens it with ?late=1.
+- App\Support\WarehouseTasks is the one place for the task rules: isOpen() («جديدة», «بانتظار الإرجاع»), «متأخرة» (isLate() for a task, late() for a query: a prep task from its due day, a return task from the day after, whole days in Amman), tags() and due(). WH-01 to WH-03 (US-055 to US-057) read them there; do not write these conditions again.
+- A task's photos are media rows of the task in the collection WarehouseTask::PHOTOS, read through `$task->photos`; US-056 and US-057 upload there. Saved photos to look at are shown with `<x-photo-strip :photos="..." />` (a tap opens the photo large).
+- warehouse_tasks.due_at may be empty: a held task of a booking postponed with no new date (US-040) says «بلا موعد» and comes after every date.
+- Koshas located in «المستودع» are in the prep and return tasks like stock items and products (US-024 AC-4, A-68), in ConfirmationEffects::warehouseLines().
+- The N-18 task texts are the variants task_changed, task_cancelled and task_suspended in lang/ar/notifications.php; the stories that change a task send them (US-040, US-041, US-087).

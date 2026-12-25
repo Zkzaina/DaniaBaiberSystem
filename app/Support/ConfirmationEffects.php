@@ -17,6 +17,7 @@ use App\Models\BookingItem;
 use App\Models\Commission;
 use App\Models\InventoryItem;
 use App\Models\InventoryMovement;
+use App\Models\Kosha;
 use App\Models\Payable;
 use App\Models\Product;
 use App\Models\Supplier;
@@ -98,7 +99,8 @@ final class ConfirmationEffects
     /** @return list<array{type: class-string, id: int, qty: int}> the lines whose item is located in «المستودع» */
     public static function warehouseLines(Collection $lines): array
     {
-        $models = [LineType::InventoryItem->value => InventoryItem::class, LineType::Product->value => Product::class];
+        $models = [LineType::InventoryItem->value => InventoryItem::class, LineType::Product->value => Product::class,
+            LineType::Kosha->value => Kosha::class];   // koshas: US-054 (US-024 AC-4, A-68)
         $out = [];
         foreach ($lines as $line) {
             $class = $models[$line->line_type instanceof LineType ? $line->line_type->value : $line->line_type] ?? null;

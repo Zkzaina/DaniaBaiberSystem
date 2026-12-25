@@ -629,3 +629,11 @@ button.mbar{cursor:pointer;border:0;background:none;padding:0;width:100%;font:in
 .cal-sheet-actions{display:flex;flex-wrap:wrap;gap:8px}
 .cal-task{display:grid;gap:4px}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+/* US-054 warehouse tasks (prototype .wt, .wlist, .tg-late, IX.photoStrip): the type chip, the items of a task, «متأخرة», photos to look at */
+.wt{display:inline-grid;place-items:center;min-width:52px;height:28px;padding:0 8px;border-radius:8px;font-size:12.5px;font-weight:600;color:#fff;background:var(--wine);flex:none}
+.wt.return{background:var(--t-rental)}
+.wlist>.row{padding:8px 0;border-bottom:1px solid var(--band)}
+.wlist>.row:last-child{border-bottom:0}
+.tg-late{color:#fff;background:var(--err)}
+.ph6.ro{margin-top:6px}
+.ph6.ro .t{padding:0;cursor:zoom-in;font:inherit}
