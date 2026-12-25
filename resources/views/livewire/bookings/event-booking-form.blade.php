@@ -132,6 +132,7 @@
                             <button type="button" class="btn sm o" data-act="add-kosha" wire:click="openLine('kosha')"><x-icon name="plus" /> كوشة</button>
                             <button type="button" class="btn sm o" data-act="add-inventory" wire:click="openLine('inventory_item')"><x-icon name="plus" /> غرض من المخزون</button>
                             <button type="button" class="btn sm o" data-act="add-product" wire:click="openLine('product')"><x-icon name="plus" /> منتج</button>
+                            <button type="button" class="btn sm o" data-act="add-external" wire:click="openLine('external_item')"><x-icon name="plus" /> غرض من مورد</button>
                         </div>
                     </div>
                     @forelse ($lineTree as $node)
@@ -155,6 +156,9 @@
                 @if ($differs)
                     <button type="button" class="btn sm o" data-act="accept-suggested" wire:click="acceptSuggested">اعتماد السعر المقترح</button>
                 @endif
+
+                {{-- «+ مورد جديد» in BKG-08 (field 10) opens SUP-02 in its short form (US-034-c) --}}
+                <livewire:suppliers.supplier-form />
 
                 @if ($lineWindow !== null)
                     <livewire:bookings.line-editor :branch-id="(int) $branch_id" :kind="$lineWindow['kind']" :index="$lineWindow['index']" :prefill="$lineWindow['prefill']" :timing="$timing" :held="$lineWindow['held']" :event-date="$bookingDate" :booking-id="$bookingId" :key="'line-'.($lineWindow['index'] ?? 'new').'-'.$lineWindow['kind']" />
