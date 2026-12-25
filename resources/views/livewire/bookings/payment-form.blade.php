@@ -59,7 +59,7 @@
                         </div>
                     </x-field>
 
-                    @if ($method !== 'customer_credit')
+                    @if (! in_array($method, ['customer_credit', 'loyalty_points'], true))
                         <x-field name="branch_id" label="الصندوق" required>
                             <select id="branch_id" class="sel" wire:model="branch_id" aria-describedby="branch_id-error">
                                 <option value="">اختاري…</option>

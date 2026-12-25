@@ -18,6 +18,7 @@ use App\Support\BookingCopy;
 use App\Support\BookingNumbers;
 use App\Support\ConfirmationEffects;
 use App\Support\HennaShare;
+use App\Support\LoyaltyPoints;
 use App\Support\Money;
 use App\Support\PaymentRecorder;
 use App\Support\Settings;
@@ -33,7 +34,7 @@ use Livewire\Component;
  *   PaymentRecorder (a revenue entry «رسم حنة», pending). «إنهاء الحجز الآن» (A-32) completes it when it is paid in full and
  *   dated today or before. The share is recalculated for the creator's day (BR-151).
  * - Edit («حفظ التعديلات», route bkg04.edit): the fields only; the share of the old and the new day is recalculated.
- * No loyalty points here (US-084), no commission on henna (BR-150).
+ * Loyalty points are offered like customer credit (US-084); no commission on henna (BR-150).
  */
 class HennaBookingForm extends Component
 {
@@ -177,7 +178,7 @@ class HennaBookingForm extends Component
         ]);
     }
 
-    /** The payment methods: cash, CliQ, bank, and «رصيد العميل» when the customer has credit. «نقاط الولاء» comes with US-084. */
+    /** The payment methods: cash, CliQ, bank, and «رصيد العميل» when the customer has credit. «نقاط الولاء» when the customer's balance reaches the minimum (US-084). */
     public function payMethods(): array
     {
         $methods = [];
@@ -186,6 +187,10 @@ class HennaBookingForm extends Component
         }
         if ($this->customer_id && ($credit = PaymentRecorder::creditOf($this->customer_id)) > 0) {
             $methods[PaymentMethod::CustomerCredit->value] = PaymentMethod::CustomerCredit->label().' (المتاح '.Money::format($credit).')';
+        }
+        $customer = $this->customer_id ? (int) $this->customer_id : null;
+        if (LoyaltyPoints::offered($customer)) {
+            $methods[PaymentMethod::LoyaltyPoints->value] = LoyaltyPoints::methodLabel($customer);
         }
 
         return $methods;

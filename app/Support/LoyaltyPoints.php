@@ -30,6 +30,91 @@ final class LoyaltyPoints
     /** The methods that earn: cash, CliQ and bank transfer. Credit, points, security, opening and fines never earn. */
     public const EARNING_METHODS = [PaymentMethod::Cash, PaymentMethod::Cliq, PaymentMethod::Bank];
 
+    /** The points the customer has now: the sum of the points book (BR-195). Never negative. */
+    public static function balanceOf(?int $customerId): int
+    {
+        if (! $customerId) {
+            return 0;
+        }
+
+        return max(0, (int) PointsEntry::query()->where('customer_id', $customerId)->sum('points'));
+    }
+
+    /** Points worth 1 د.أ (SET-07 points_per_jod, BR-193). */
+    public static function pointsPerJod(): int
+    {
+        return max(1, Settings::int('points_per_jod'));
+    }
+
+    /** The fewest points one payment may use (SET-07 points_min_redeem, BR-193). */
+    public static function minRedeem(): int
+    {
+        return max(1, Settings::int('points_min_redeem'));
+    }
+
+    /** The points for an amount in fils, or null when they are not a whole number of points (E-129, no floats). */
+    public static function pointsFor(int $fils, int $perJod): ?int
+    {
+        $raw = $fils * $perJod;
+
+        return $raw % 1000 === 0 ? intdiv($raw, 1000) : null;
+    }
+
+    /** The value in fils of a points balance, rounded down to the fil. */
+    public static function valueFils(int $points, int $perJod): int
+    {
+        return intdiv($points * 1000, $perJod);
+    }
+
+    /** Whether «نقاط الولاء» is offered: the booking has a customer whose balance reaches the minimum (A-106). */
+    public static function offered(?int $customerId): bool
+    {
+        return $customerId !== null && self::balanceOf($customerId) >= self::minRedeem();
+    }
+
+    /**
+     * Why a «نقاط الولاء» payment of this amount cannot be taken, or null when it can (US-084, BR-193): the field it
+     * belongs to, and the message code with its values. It reads the balance as it is now; the recorder reads it under
+     * the customer's row lock, so the check it makes is the one the deduction uses.
+     *
+     * @return array{field: string, code: string, vars: array<string, string|int>}|null
+     */
+    public static function problem(?int $customerId, int $fils): ?array
+    {
+        $perJod = self::pointsPerJod();
+        if ($customerId === null) {
+            return ['field' => 'method', 'code' => 'E-128', 'vars' => ['الرصيد' => 0, 'القيمة' => Money::number(0)]];
+        }
+
+        $balance = self::balanceOf($customerId);
+        $points = self::pointsFor($fils, $perJod);
+        if ($points === null) {
+            return ['field' => 'amount', 'code' => 'E-129', 'vars' => ['قيمة_النقطة' => Money::number((int) round(1000 / $perJod))]];
+        }
+
+        $min = self::minRedeem();
+        if ($points < $min) {
+            return ['field' => 'amount', 'code' => 'E-127', 'vars' => ['الحد' => $min, 'الرصيد' => $balance]];
+        }
+
+        if ($points > $balance) {
+            return ['field' => 'method', 'code' => 'E-128', 'vars' => [
+                'الرصيد' => $balance,
+                'القيمة' => Money::number(self::valueFils($balance, $perJod)),
+            ]];
+        }
+
+        return null;
+    }
+
+    /** The label with the balance, as the prototype shows it: «نقاط الولاء (52 نقطة = 5.200 د.أ)». */
+    public static function methodLabel(int $customerId): string
+    {
+        $balance = self::balanceOf($customerId);
+
+        return PaymentMethod::LoyaltyPoints->label().' ('.$balance.' نقطة = '.Money::format(self::valueFils($balance, self::pointsPerJod())).')';
+    }
+
     /**
      * The audit rows of the points this confirmation earned (none when it earns nothing).
      *

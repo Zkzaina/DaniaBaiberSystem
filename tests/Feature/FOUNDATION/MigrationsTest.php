@@ -44,6 +44,7 @@ const FOUNDATION_DEPENDENTS = [
     '2026_12_31_100014_add_fines_to_bookings',   // US-039 (bookings.fines_fils, remaining_fils counts the fines)
     '2026_12_31_100015_add_copied_from_to_bookings',   // US-044-a (bookings.copied_from_id)
     '2026_12_31_100016_create_customer_points_ledger_table',   // US-083 (customer_points_ledger, keys to customers and bookings)
+    '2026_12_31_100017_add_points_to_booking_payments',   // US-084 (booking_payments.points_used, points_per_jod)
 ];
 
 const FOUNDATION_TABLES = [

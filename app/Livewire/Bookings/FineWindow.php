@@ -11,6 +11,7 @@ use App\Models\Branch;
 use App\Models\ViolationType;
 use App\Rules\Amount;
 use App\Support\BookingFines;
+use App\Support\LoyaltyPoints;
 use App\Support\Money;
 use App\Support\Refusal;
 use App\Support\SecurityDeposits;
@@ -80,7 +81,7 @@ class FineWindow extends Component
             'amount' => ['required', Amount::positive()],
             'note' => ['nullable', 'string', 'max:255'],
             'collection' => ['required', 'in:'.implode(',', array_column(FineCollection::cases(), 'value'))],
-            'method' => [$this->collection === FineCollection::Now->value ? 'required' : 'nullable', 'in:cash,cliq,bank,customer_credit'],
+            'method' => [$this->collection === FineCollection::Now->value ? 'required' : 'nullable', 'in:'.implode(',', array_keys($this->methodOptions($this->booking())))],
             'branch_id' => [$this->collection === FineCollection::Now->value && $this->movesBox() ? 'required' : 'nullable', 'in:'.Branch::choices()->pluck('id')->implode(',')],
         ], [
             'violation_type_id.required' => msg('E-001'), 'violation_type_id.in' => msg('E-001'),
@@ -133,10 +134,30 @@ class FineWindow extends Component
         return view('livewire.bookings.fine-window', [
             'violationTypes' => ViolationType::choices(),
             'branches' => Branch::choices(),
-            'methods' => [PaymentMethod::Cash, PaymentMethod::Cliq, PaymentMethod::Bank, PaymentMethod::CustomerCredit],
+            'methods' => $this->methodOptions($b),
             'collections' => FineCollection::cases(),
             'securityLeft' => $deposit ? SecurityDeposits::available($deposit) : 0,
         ]);
+    }
+
+    /**
+     * The methods of the fine (value => label): cash, CliQ, bank, «رصيد العميل» as before, and «نقاط الولاء» when the
+     * customer's balance reaches the minimum (US-084, A-106). The recorder checks the points again when the fine is saved.
+     *
+     * @return array<string, string>
+     */
+    private function methodOptions(?Booking $b): array
+    {
+        $methods = [];
+        foreach ([PaymentMethod::Cash, PaymentMethod::Cliq, PaymentMethod::Bank, PaymentMethod::CustomerCredit] as $m) {
+            $methods[$m->value] = $m->label();
+        }
+        $customer = $b?->customer_id;
+        if (LoyaltyPoints::offered($customer)) {
+            $methods[PaymentMethod::LoyaltyPoints->value] = LoyaltyPoints::methodLabel($customer);
+        }
+
+        return $methods;
     }
 
     private function movesBox(): bool

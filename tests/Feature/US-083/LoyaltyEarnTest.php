@@ -26,6 +26,7 @@ use App\Models\User;
 use App\Models\ViolationType;
 use App\Support\AmmanTime;
 use App\Support\BookingFines;
+use App\Support\LoyaltyPoints;
 use App\Support\PaymentRecorder;
 use App\Support\RevenueEntries;
 use App\Support\SecurityDeposits;
@@ -156,14 +157,17 @@ test('US-083 AC-3 a 45 JOD deposit then a 35 JOD payment earn +4 and +4, a balan
 
 test('US-083 AC-4 a points payment in a 100 JOD booking does not earn: 80 JOD in cash earns 8 points', function () {
     $b = pointsBooking($this->customer);
+    // the customer needs the points before paying with them (US-084 checks the balance); they are not earnings
+    PointsEntry::create(['customer_id' => $this->customer->id, 'kind' => PointsKind::Earned, 'points' => 250, 'earn_amount_fils' => 10_000, 'points_per_jod' => 10, 'note' => 'اختبار', 'created_by' => $this->ad->id]);
     $byPoints = pointsPay($b, 20_000, PaymentMethod::LoyaltyPoints, PaymentKind::Payment);
     $cash = pointsPay($b, 80_000, PaymentMethod::Cash, PaymentKind::Payment);
 
     RevenueEntries::confirm($byPoints->id, $this->ad);
     RevenueEntries::confirm($cash->id, $this->ad);
 
-    expect(PointsEntry::query()->pluck('points')->all())->toBe([8])
-        ->and(pointsOf($this->customer))->toBe(8);
+    $earnedHere = PointsEntry::query()->where('booking_id', $b->id)->where('kind', PointsKind::Earned->value)->pluck('points')->all();
+    expect($earnedHere)->toBe([8])
+        ->and(LoyaltyPoints::balanceOf($this->customer->id))->toBe(58);   // 250 given, 200 used, 8 earned
 });
 
 test('US-083 AC-5 a booking without a customer earns no points anywhere', function () {

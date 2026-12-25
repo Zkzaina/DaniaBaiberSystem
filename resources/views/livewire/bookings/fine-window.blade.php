@@ -50,12 +50,12 @@
                 @if ($collection === FineCollection::Now->value)
                     <x-field name="method" label="طريقة الدفع" required>
                         <div class="seg" role="radiogroup" aria-label="طريقة الدفع">
-                            @foreach ($methods as $m)
-                                <label class="chip pick"><input type="radio" name="method" value="{{ $m->value }}" wire:model.live="method" data-method="{{ $m->value }}"> {{ $m->label() }}</label>
+                            @foreach ($methods as $value => $label)
+                                <label class="chip pick"><input type="radio" name="method" value="{{ $value }}" wire:model.live="method" data-method="{{ $value }}"> {{ $label }}</label>
                             @endforeach
                         </div>
                     </x-field>
-                    @if ($method !== 'customer_credit')
+                    @if (! in_array($method, ['customer_credit', 'loyalty_points'], true))
                         <x-field name="branch_id" label="الصندوق" required>
                             <select id="branch_id" class="sel" wire:model="branch_id" aria-describedby="branch_id-error">
                                 <option value="">اختاري…</option>

@@ -17,6 +17,7 @@ use App\Rules\TimeField;
 use App\Support\AmmanTime;
 use App\Support\BookingBalance;
 use App\Support\BookingConfirmation;
+use App\Support\LoyaltyPoints;
 use App\Support\Money;
 use App\Support\PaymentRecorder;
 use Carbon\CarbonImmutable;
@@ -31,7 +32,7 @@ use Throwable;
  * «payment-closed»; route bkg10 opens BKG-07 with the window open. SA, AD and EM; never WH (checked on every request).
  * The amount may not pass the remaining (E-102); a draft must have its confirmation fields (E-124) and is confirmed
  * by the payment after C-103; a closed box day refuses it (E-401). After saving the window shows S-109 with
- * «طباعة الإيصال» (DOC-02, US-053) and «إغلاق». «نقاط الولاء» comes with US-084.
+ * «طباعة الإيصال» (DOC-02, US-053) and «إغلاق». «نقاط الولاء» is offered when the customer's balance reaches the minimum (US-084).
  */
 class PaymentForm extends Component
 {
@@ -116,7 +117,10 @@ class PaymentForm extends Component
         return PaymentRecorder::creditOf($this->booking()->customer_id);
     }
 
-    /** @return array<string, string> the methods offered (field 3): «رصيد العميل» only with credit, showing it. */
+    /**
+     * @return array<string, string> the methods offered (field 3): «رصيد العميل» only with credit, showing it;
+     *                               «نقاط الولاء» only for a customer whose balance reaches the minimum (A-106).
+     */
     public function methods(): array
     {
         $methods = [];
@@ -125,6 +129,10 @@ class PaymentForm extends Component
         }
         if (($credit = $this->credit()) > 0) {
             $methods[PaymentMethod::CustomerCredit->value] = PaymentMethod::CustomerCredit->label().' (المتاح '.Money::format($credit).')';
+        }
+        $customer = $this->booking()->customer_id;
+        if (LoyaltyPoints::offered($customer)) {
+            $methods[PaymentMethod::LoyaltyPoints->value] = LoyaltyPoints::methodLabel($customer);
         }
 
         return $methods;

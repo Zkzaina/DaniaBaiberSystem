@@ -38,6 +38,7 @@ use App\Support\BookingLines;
 use App\Support\BookingNumbers;
 use App\Support\BookingTeam;
 use App\Support\BookingTransport;
+use App\Support\LoyaltyPoints;
 use App\Support\Money;
 use App\Support\PaymentRecorder;
 use App\Support\Refusal;
@@ -393,7 +394,7 @@ class EventBookingForm extends Component
             ->orderByDesc('id')->limit(300)->pluck('venue')->unique()->take(50)->values();
     }
 
-    /** Field 23: cash, CliQ, bank, and «رصيد العميل» only when the customer has credit. «نقاط الولاء» comes with US-084. */
+    /** Field 23: cash, CliQ, bank, and «رصيد العميل» only when the customer has credit. «نقاط الولاء» when the customer's balance reaches the minimum (US-084). */
     public function payMethods(): array
     {
         $methods = [];
@@ -402,6 +403,10 @@ class EventBookingForm extends Component
         }
         if (($credit = PaymentRecorder::creditOf($this->customer_id)) > 0) {
             $methods[PaymentMethod::CustomerCredit->value] = PaymentMethod::CustomerCredit->label().' (المتاح '.Money::format($credit).')';
+        }
+        $customer = $this->customer_id ? (int) $this->customer_id : null;
+        if (LoyaltyPoints::offered($customer)) {
+            $methods[PaymentMethod::LoyaltyPoints->value] = LoyaltyPoints::methodLabel($customer);
         }
 
         return $methods;
