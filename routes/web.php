@@ -24,6 +24,7 @@ use App\Livewire\Customers\CustomerPage;
 use App\Livewire\Customers\CustomersPage;
 use App\Livewire\Dashboards\ManagementPage;
 use App\Livewire\Dashboards\TodayPage;
+use App\Livewire\Documents\ContractPage;
 use App\Livewire\Documents\ReceiptPage;
 use App\Livewire\Finance\PayablesPage;
 use App\Livewire\Finance\RevenuePage;
@@ -135,7 +136,7 @@ Route::middleware('auth')->group(function () use ($soon) {
     Route::middleware('role:sa,admin,employee')->group(function () use ($soon) {
         Route::get('/bookings/{booking}/modify', $soon('تعديل الحجز', 'BKG-03'))->whereNumber('booking')->name('bkg.modify');   // US-087
         Route::get('/bookings/{booking}/organisation', $soon('التنظيمات', 'ORG-01'))->whereNumber('booking')->name('org01');   // US-050
-        Route::get('/bookings/{booking}/contract', $soon('العقد', 'DOC-01'))->whereNumber('booking')->name('doc01');   // US-052
+        Route::get('/bookings/{booking}/contract', ContractPage::class)->whereNumber('booking')->name('doc01');   // US-052
         Route::get('/bookings/{booking}/copy', $soon('نسخ الحجز', 'BKG-17'))->whereNumber('booking')->name('bkg17');   // US-044-a
         // BKG-07 «المزيد» (US-048a review): actions of later stories open «قيد البناء» until they are built.
         Route::get('/bookings/{booking}/postpone', $soon('تأجيل الحجز', 'BKG-13'))->whereNumber('booking')->name('bkg13');   // US-040
