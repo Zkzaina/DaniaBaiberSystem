@@ -537,3 +537,14 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - The number stays used: bookings.number has a plain unique index, so soft-deleted drafts keep their numbers.
 - A draft with a payment cannot be made in the interface (a draft's first payment confirms it): AC-2 makes one with the factory.
 - Restore now also brings back the draft's external payments (RecycleBin::restore, booking source).
+
+## Loyalty points earned on payments (US-083, 25-12-2026)
+- customer_points_ledger (migration 2026_12_31_100016, App\Models\PointsEntry, App\Enums\PointsKind) is the points book. A row is never edited; the balance is the sum of its points. Each row snapshots the earn amount and points per dinar (earn_amount_fils, points_per_jod). kind is text (ERD values), not a MySQL enum. The FOUNDATION round-trip test lists the migration.
+- App\Support\LoyaltyPoints::confirmed() is the one place that earns. RevenueEntries::confirm() calls it for every confirmed entry, so FIN-01 #5 and #7 both earn; its audit rows (نقاط الولاء +N) join the «تأكيد» audit line.
+- A booking's points = floor(its confirmed qualifying payments in fils ÷ points_earn_amount). Each confirmation adds only the positive difference from the points the booking already earned, by any customer (A-103, A-109). The difference goes to the booking's current customer (A-107).
+- Qualifying: kind deposit, payment or completion (عربون، دفعة، تكملة), method cash, CliQ or bank, on a booking with a customer (BR-190). Credit, points, security, fines, opening balances and standalone entries never earn (BR-191, BR-194, A-108).
+- The booking row and the customer row are locked (FOR UPDATE) during the recalculation, after the revenue entry's own lock.
+- A cancelled payment gives no points back here: reversals are US-086-a. A decrease in the total is ignored (the difference is never negative).
+- The ledger line note is «مكتسبة من الحجز {الرقم}» (lang/ar/loyalty.php).
+- CUS-03 shows the balance and the history only with US-085. Until then the tests read the ledger, not the screen.
+- Open (team): henna and sale payments do not earn, because their kinds (henna, sale) are not in the review's list of deposit, payment and top-up. Confirm with the team whether they should.
