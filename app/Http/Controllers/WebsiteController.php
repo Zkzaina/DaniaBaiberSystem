@@ -1,0 +1,147 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Media;
+use App\Support\WebsiteCatalogue;
+use App\Support\WebsiteContent;
+use App\Support\WebsitePage;
+use App\Support\WebsitePhotos;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\Response;
+
+/**
+ * The public website (US-071): WEB-01 الرئيسية and the four lists WEB-02 to WEB-05, drawn on the server for everyone, with
+ * no session. WEB-06 (US-072), WEB-07 (US-073) and WEB-08 (US-074) are «قيد البناء» in the website's own frame.
+ */
+class WebsiteController extends Controller
+{
+    /** Cards per section on WEB-01 (AC-1); packages are three, as the prototype. */
+    private const HOME_CARDS = ['service' => 4, 'package' => 3, 'kosha' => 4, 'product' => 4];
+
+    private const HOME_GALLERY = 6;
+
+    /** «عرض المزيد» adds this many (A-95). */
+    public const MORE = 24;
+
+    /** WEB-01 · الرئيسية */
+    public function home(string $lang): View
+    {
+        return $this->homePage(new WebsitePage('WEB-01', $lang));
+    }
+
+    private function homePage(WebsitePage $page): View
+    {
+        $home = $page->content('home');
+
+        return view('site.home', [
+            'page' => $page,
+            'home' => $home,
+            'hero' => WebsiteContent::photos('home', $page->preview),
+            'featured' => WebsiteCatalogue::rows((array) ($home['featured'] ?? []))->take(WebsiteContent::FEATURED_MAX),
+            // a section with nothing to show is not drawn at all (AC-2)
+            'sections' => collect(WebsitePage::KINDS)->intersectByKeys(WebsiteCatalogue::$sources)
+                ->map(fn (array $k, string $kind) => WebsiteCatalogue::query($kind)->limit(self::HOME_CARDS[$kind])->get())
+                ->filter->isNotEmpty(),
+            'gallery' => WebsiteContent::gallery($page->preview)->take(self::HOME_GALLERY),
+            'about' => $page->text($page->content('about')['text'] ?? null),
+            'aboutPhoto' => WebsiteContent::photos('about', $page->preview)[0] ?? null,
+        ]);
+    }
+
+    /** WEB-02 · الخدمات، WEB-03 · الباقات، WEB-04 · الكوشات والديكور، WEB-05 · المنتجات */
+    public function items(Request $request, string $lang, string $section): View
+    {
+        $kind = WebsitePage::kindOf($section);
+
+        return $this->itemsPage(new WebsitePage(WebsitePage::KINDS[$kind][0], $lang, $kind, query: $this->shown($request)));
+    }
+
+    private function itemsPage(WebsitePage $page): View
+    {
+        $shown = $page->query['show'] ?? self::MORE;
+        $items = WebsiteCatalogue::query($page->kind)->limit($shown + 1)->get();
+
+        return view('site.items', [
+            'page' => $page,
+            'kind' => $page->kind,
+            'items' => $items->take($shown),
+            'more' => $items->count() > $shown ? $shown + self::MORE : null,
+            'featured' => (array) ($page->content('home')['featured'] ?? []),
+        ]);
+    }
+
+    /** What «عرض المزيد» asks for (?show=48), always in whole groups of 24. */
+    private function shown(Request $request): array
+    {
+        $groups = min(100, (int) ceil((int) $request->query('show') / self::MORE));
+
+        return $groups > 1 ? ['show' => $groups * self::MORE] : [];
+    }
+
+    /** WEB-06 · صفحة العنصر: US-072. Only for an item that shows on the website. */
+    public function item(string $lang, string $section, int $item): View
+    {
+        $kind = WebsitePage::kindOf($section);
+        $row = WebsiteCatalogue::query($kind)->find($item);
+        abort_unless($row !== null, 404);
+
+        return view('site.soon', ['page' => new WebsitePage('WEB-06', $lang, $kind, $row, indexed: false)]);
+    }
+
+    /** WEB-07 · المعرض (US-073) and WEB-08 · الفروع وتواصل معنا (US-074). */
+    public function soon(string $lang, string $screen): View
+    {
+        return view('site.soon', ['page' => new WebsitePage($screen, $lang, indexed: false)]);
+    }
+
+    /** SET-12 «معاينة الموقع»: the pages with its unsaved content, for SA and AD (US-018 AC-3); an item's page is the public one. */
+    public function preview(Request $request, string $token): View
+    {
+        $content = WebsiteContent::preview($token);
+        abort_unless($content !== null, 404);
+        $screen = isset(WebsitePage::MENU[$request->query('page')]) ? $request->query('page') : 'WEB-01';
+        $kind = collect(WebsitePage::KINDS)->search(fn (array $k) => $k[0] === $screen) ?: null;
+        $page = new WebsitePage($screen, $request->query('lang') === 'en' ? 'en' : 'ar', $kind,
+            indexed: false, query: $this->shown($request), preview: $content, token: $token);
+
+        return match (true) {
+            $screen === 'WEB-01' => $this->homePage($page),
+            $kind !== null => $this->itemsPage($page),
+            default => view('site.soon', ['page' => $page]),
+        };
+    }
+
+    /** A photo open to everyone (FSD §7.2), at one of the widths the pages ask for. */
+    public function photo(int $media, ?int $width = null): Response
+    {
+        $photo = Media::find($media);
+        abort_unless($photo && WebsitePhotos::isOpen($photo) && Storage::disk($photo->disk())->exists($photo->path), 404);
+
+        return Storage::disk($photo->disk())->response(WebsitePhotos::path($photo, $width), null, [
+            'Cache-Control' => 'public, max-age=604800', 'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    /** sitemap.xml (NFR-17): every page and every visible item, each in both languages. */
+    public function sitemap(): Response
+    {
+        $entries = [];
+        foreach (WebsitePage::LANGUAGES as $lang) {
+            foreach (array_keys(WebsitePage::MENU) as $screen) {
+                $entries[] = [new WebsitePage($screen, $lang), null];
+            }
+        }
+        foreach (array_keys(WebsitePage::KINDS) as $kind) {
+            foreach (WebsiteCatalogue::query($kind)->get() as $item) {
+                foreach (WebsitePage::LANGUAGES as $lang) {
+                    $entries[] = [new WebsitePage('WEB-06', $lang, $kind, $item), $item->updated_at];
+                }
+            }
+        }
+
+        return response()->view('site.sitemap', ['entries' => $entries], 200, ['Content-Type' => 'application/xml; charset=UTF-8']);
+    }
+}
