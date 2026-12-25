@@ -481,3 +481,9 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - Ready products of a sale that sit in «المستودع» produce the same preparation task as an event's (ConfirmationEffects::warehouseLines). The story does not say this; check with the team.
 - Open: this form checks the final price with E-004 (CMP-07: prices accept zero); the rental form (US-046) checks it with E-003. Decide and align both.
 - Tested: tests/Feature/US-047/SaleBookingTest.php (AC-1 to AC-4, and the stock, cancellation, payment and warehouse rules).
+
+## Transfer follow-up (US-043, 26-12-2026)
+- BKG-16 is App\Livewire\Bookings\FollowUpWindow, a window over BKG-07 at route bkg16 (BookingPage with `transfer`, `transferring`). The action is «المزيد» #17; BookingPage::can($b, 'transfer') is the one rule (not completed or cancelled).
+- App\Support\BookingFollowUp is the one place that moves the follower (bookings.responsible_user_id): transfer() locks the booking, checks E-118 and the candidate, saves at the opened version (E-905), writes the audit line «نقل متابعة» and sends N-23 after the commit. The creator and the commission (BR-039) do not change. US-005 reuses transfer() for a bulk hand-over.
+- Candidates are active AD and EM users except the current follower (candidates()). The note is not stored; it only appears in N-23.
+- BookingPage::mount() takes `transfer` after `cancel`. Laravel fills mount arguments from route defaults by position, so keep the order: a flag placed after `complete` made route bkg16 fail with a TypeError.
