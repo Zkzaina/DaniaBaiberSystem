@@ -39,24 +39,26 @@
             @endif
         </section>
 
-        <section class="card bsec on" aria-labelledby="products-title">
-            <div class="hd"><h3 id="products-title">المنتجات</h3></div>
+        <section class="card bsec on" aria-labelledby="lines-title">
+            <div class="hd"><h3 id="lines-title">البنود</h3></div>
 
             <div id="lines" data-lines>
-                @forelse ($lineRows as $i => $row)
-                    <div class="pline" data-line="{{ $i }}">
-                        <span>{{ $row['name'] }}</span>
-                        <span class="num">× {{ $row['qty'] }}</span>
-                        <button type="button" class="btn o" wire:click="openLine({{ $i }})">تعديل</button>
-                        <button type="button" class="btn o" wire:click="removeLine({{ $i }})">حذف</button>
+                @forelse ($lineRows as $row)
+                    <div class="pline" data-line="{{ $row['index'] }}">
+                        <span>{{ $row['name'] }} <span class="muted">({{ $row['kind'] }})</span></span>
+                        <span class="num">@if ($row['kindValue'] === 'product') × {{ $row['qty'] }} @endif {{ $row['amount'] }}</span>
+                        <button type="button" class="btn o" wire:click="openLine('{{ $row['kindValue'] }}', {{ $row['index'] }})">تعديل</button>
+                        <button type="button" class="btn o" wire:click="removeLine({{ $row['index'] }})">حذف</button>
                     </div>
                 @empty
-                    <p class="hint">لا توجد منتجات بعد.</p>
+                    <p class="hint">لا توجد بنود بعد.</p>
                 @endforelse
             </div>
             @error('lines')<div class="ferr" role="alert" data-lines-error>{{ $message }}</div>@enderror
 
-            <button type="button" class="btn o" wire:click="openLine()" data-add-product>+ منتج</button>
+            <button type="button" class="btn o" wire:click="openLine('product')" data-add-product>+ منتج</button>
+            <button type="button" class="btn o" wire:click="openLine('other_request')" data-add-other>+ طلب آخر</button>
+            <button type="button" class="btn o" wire:click="openLine('external_payment')" data-add-payment>+ مدفوع خارجي</button>
 
             @if ($lineWindow !== null)
                 <livewire:bookings.line-editor :branch-id="(int) $branch_id" :kind="$lineWindow['kind']" :index="$lineWindow['index']" :prefill="$lineWindow['prefill']" :timing="[]" :held="$lineWindow['held']" :event-date="$sale_date" :key="'line-'.($lineWindow['index'] ?? 'new')" />
@@ -64,7 +66,16 @@
         </section>
 
         <section class="card bsec on">
+            <dl class="sum" data-amounts>
+                <dt>السعر المقترح</dt><dd class="num" data-suggested>{{ $suggestedText }}</dd>
+            </dl>
             <x-amount name="final_price" label="السعر النهائي" required wire:model.live.blur="final_price" />
+            @if ($finalDiff)
+                <p class="small" data-final-diff>{{ $finalDiff }}</p>
+            @endif
+            @if ($differs)
+                <button type="button" class="btn sm o" data-act="accept-suggested" wire:click="acceptSuggested">اعتماد السعر المقترح</button>
+            @endif
 
             <x-amount name="paid_now" label="المدفوع الآن" wire:model.live.blur="paid_now" />
 
