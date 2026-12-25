@@ -76,14 +76,27 @@ final class BookingChanges
      * After the save, inside its transaction: the commission line takes the new price, and the open warehouse tasks take
      * the new day when the time changed. Returns [task, N-18 variant] for each task that moved.
      *
-     * @param  array{schedule: bool, commission: ?array{id: int, base: int, amount: int}}  $plan
+     * @param  array{schedule: bool, commission: ?array{id: int, user: int, rate: int, paid: bool, delta_base: int, delta_amount: int, line_base: int, line_amount: int}}  $plan
      * @return list<array{0: WarehouseTask, 1: string}>
      */
     public static function apply(Booking $fresh, array $plan): array
     {
-        if ($plan['commission'] !== null) {
-            Commission::query()->whereKey($plan['commission']['id'])
-                ->update(['base_fils' => $plan['commission']['base'], 'amount_fils' => $plan['commission']['amount']]);
+        $c = $plan['commission'];
+        if ($c !== null && $c['paid']) {
+            // the month of the line is paid (A-90): the line stays as it was paid, and the difference goes to this month
+            Commission::create([
+                'user_id' => $c['user'],
+                'month' => Commissions::currentMonth(),
+                'kind' => CommissionKind::Adjustment,
+                'booking_id' => $fresh->id,
+                'source_date' => CarbonImmutable::now(AmmanTime::ZONE)->toDateString(),
+                'base_fils' => $c['delta_base'],
+                'rate' => $c['rate'],
+                'amount_fils' => $c['delta_amount'],
+            ]);
+        } elseif ($c !== null) {
+            Commission::query()->whereKey($c['id'])
+                ->update(['base_fils' => $c['line_base'], 'amount_fils' => $c['line_amount']]);
         }
 
         return $plan['schedule'] ? self::moveTasks($fresh) : [];
@@ -193,23 +206,42 @@ final class BookingChanges
     }
 
     /**
-     * The commission line of the booking with its new base, rounded as ConfirmationEffects rounds it (A-37): the line is
-     * updated in place, because no statement can be marked paid before COM-01 (US-081) exists.
+     * The commission of the booking for its new price, rounded as ConfirmationEffects rounds it (A-37). The booking's net
+     * base and amount come from all its lines (the counted line and its adjustments). When the line's month is not paid,
+     * the line itself takes the difference; when it is paid (A-90), the difference is written as an adjustment in the
+     * current month (see apply()).
      *
-     * @return array{id: int, base: int, amount: int, old: int}|null
+     * @return array{id: int, user: int, rate: int, paid: bool, delta_base: int, delta_amount: int, line_base: int, line_amount: int, amount: int, old: int}|null
      */
     private static function commissionOf(Booking $b, int $newPriceFils): ?array
     {
         $line = Commission::query()->where('booking_id', $b->id)->where('kind', CommissionKind::Commission->value)->first();
-        if ($line === null || (int) $line->base_fils === $newPriceFils) {
+        if ($line === null) {
             return null;
         }
 
+        $lines = Commission::query()->where('booking_id', $b->id)
+            ->whereIn('kind', [CommissionKind::Commission->value, CommissionKind::Adjustment->value])->get();
+        $baseNow = (int) $lines->sum('base_fils');
+        $amountNow = (int) $lines->sum('amount_fils');
+        if ($baseNow === $newPriceFils) {
+            return null;
+        }
+
+        $rate = (int) $line->rate;
+        $amount = intdiv($newPriceFils * $rate + 5000, 10000);
+
         return [
             'id' => $line->id,
-            'base' => $newPriceFils,
-            'amount' => intdiv($newPriceFils * (int) $line->rate + 5000, 10000),
-            'old' => (int) $line->amount_fils,
+            'user' => (int) $line->user_id,
+            'rate' => $rate,
+            'paid' => Commissions::isPaid((int) $line->user_id, (string) $line->month),
+            'delta_base' => $newPriceFils - $baseNow,
+            'delta_amount' => $amount - $amountNow,
+            'line_base' => (int) $line->base_fils + ($newPriceFils - $baseNow),
+            'line_amount' => (int) $line->amount_fils + ($amount - $amountNow),
+            'amount' => $amount,
+            'old' => $amountNow,
         ];
     }
 

@@ -597,3 +597,7 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - BookingProfit::of() subtracts the points used by non-cancelled points payments (key `pts`), shown in BKG-07 as «− خصم نقاط الولاء» (review change, BR-198). Tests: tests/Feature/US-086-b.
 - Commission (ConfirmationEffects, BookingChanges) and the henna share (HennaShare) use bookings.final_price_fils, so a points payment does not lower them (AC-3, review change).
 - The RPT-04 part of AC-1 (section 4 «نقاط الولاء» outside the box, section 6 points discount) is built in US-079 (RevenueReport) and tested in tests/Feature/US-086-b. COM-01 (US-081) is not built yet, so its review check waits for US-081.
+
+## Commission on a cancelled booking (US-081, 27-12-2026; approved by Zeina)
+- A cancelled booking does not make its commission line 0. Each commission line stays as it was written, and a negative line is written in the current month for it (BR-150, as US-041 does). The total of the booking is 0, and the history stays visible on COM-01 with the «تسوية» tag.
+- Because of this, a cancellation reverses every commission line of the booking (commission and adjustment lines), not only the positive ones, so the total is 0 whatever the lines were.

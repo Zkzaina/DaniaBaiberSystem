@@ -111,9 +111,13 @@ final class BookingCancellation
                 }
             }
 
-            // the commissions: a negative line in the current month for each counted line (BR-150)
+            // the commissions: a negative line in the current month for each line of the booking, counted lines and
+            // adjustments alike (BR-150, CLAUDE.md «Commission on a cancelled booking»), so the total ends at 0
             $month = $now->format('Y-m');
-            Commission::query()->where('booking_id', $b->id)->where('amount_fils', '>', 0)->get()
+            Commission::query()->where('booking_id', $b->id)
+                ->whereIn('kind', [CommissionKind::Commission->value, CommissionKind::Adjustment->value])
+                ->where(fn ($q) => $q->where('amount_fils', '!=', 0)->orWhere('base_fils', '!=', 0))
+                ->get()
                 ->each(function (Commission $c) use ($b, $month, $now, &$rows) {
                     Commission::create([
                         'user_id' => $c->user_id,

@@ -66,6 +66,7 @@
             <b class="h">إنجازي هذا الشهر</b>
             <span><b class="num" data-fig="count">{{ $month['count'] }}</b><span class="small muted">حجوزات</span></span>
             <span><b class="num" data-fig="sales">{{ money($month['sales_fils']) }}</b><span class="small muted">مبيعات</span></span>
+            <span><b class="num" data-fig="earned">{{ money($month['earned_fils']) }}</b><span class="small muted">العمولة حتى اليوم</span></span>
         </a>
     @endif
 </div>

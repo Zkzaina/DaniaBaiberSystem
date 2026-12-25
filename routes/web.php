@@ -26,6 +26,7 @@ use App\Livewire\Catalogue\ProductForm;
 use App\Livewire\Catalogue\ProductsPage;
 use App\Livewire\Catalogue\ServiceForm;
 use App\Livewire\Catalogue\ServicesPage;
+use App\Livewire\Commissions\CommissionsPage;
 use App\Livewire\Customers\CustomerPage;
 use App\Livewire\Customers\CustomersPage;
 use App\Livewire\Dashboards\ManagementPage;
@@ -126,6 +127,7 @@ Route::middleware('auth')->group(function () use ($soon) {
         'WH-01' => MyTasksPage::class,   // US-055
         'DSH-01' => ManagementPage::class,   // US-062
         'CAL-01' => CalendarPage::class,   // US-064
+        'COM-01' => CommissionsPage::class,   // US-081
         'DSH-02' => TodayPage::class,   // US-063
     ];
 
