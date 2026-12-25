@@ -1,0 +1,55 @@
+<?php
+
+/*
+ * The fixed texts of the public website in English, with the keys of lang/ar/website.php (US-071). They are the
+ * prototype's translations, not approved yet (team decision 15).
+ */
+return [
+    'pages' => [
+        'WEB-01' => 'Home',
+        'WEB-02' => 'Services',
+        'WEB-03' => 'Packages',
+        'WEB-04' => 'Kosha and decor',
+        'WEB-05' => 'Products',
+        'WEB-07' => 'Gallery',
+        'WEB-08' => 'Branches and contact',
+    ],
+    'brand' => 'Dania Baibars',   // in Arabic: the business name of SET-07
+    'menu' => 'Menu',
+    'other_language' => 'عربي',
+
+    'order' => 'Order on WhatsApp',
+    'ask_general' => 'Hello, I would like to ask about your services.',
+
+    'currency' => 'JOD',
+    'from' => 'From :price',
+    'ask_price' => 'Ask us about the price',
+    'includes' => 'Includes :count items',
+    'ready_in' => 'Ready in :days days',
+    'details' => 'Details and photos',
+
+    'photo' => 'Photo :number',
+    'previous' => 'Previous',
+    'next' => 'Next',
+    'featured' => 'Featured',
+    'view_all' => 'View all',
+    'full_gallery' => 'Full gallery',
+    'about' => 'About us',
+    'our_branches' => 'Our branches',
+
+    'more' => 'Show more',
+
+    'call' => 'Call',
+    'whatsapp' => 'WhatsApp',
+    'map' => 'Location on map',
+    'branches_in_irbid' => 'Our branches in Irbid',
+    'instagram' => 'Instagram',
+    'facebook' => 'Facebook',
+    'tiktok' => 'TikTok',
+
+    'preview' => 'Unpublished preview',
+    'back_to_content' => 'Back to website content',
+
+    'retry' => 'Try again',
+    'soon' => 'Under construction',
+];

@@ -3,9 +3,11 @@
 namespace App\Support;
 
 use App\Models\Kosha;
+use App\Models\Media;
 use App\Models\Package;
 use App\Models\Product;
 use App\Models\Service;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 
@@ -47,5 +49,37 @@ final class WebsiteCatalogue
         $visible = self::visible();
 
         return collect($keys)->filter(fn ($k) => $visible->has($k))->mapWithKeys(fn ($k) => [$k => $visible[$k]]);
+    }
+
+    /**
+     * The visible rows of a kind for the public pages (US-071), in the catalogue's order, by name (A-95): each with
+     * photo_id, its first photo, and a package with items_count, its lines («تشمل {العدد} عناصر»).
+     */
+    public static function query(string $kind): Builder
+    {
+        $class = self::$sources[$kind][1];
+        $model = new $class;
+        $table = $model->getTable();
+
+        return $class::query()->onWebsite()->select("$table.*")
+            ->selectSub(Media::query()->select('id')->where('owner_type', $model->getMorphClass())->whereColumn('owner_id', "$table.id")
+                ->where('collection', 'photos')->orderBy('sort')->orderBy('id')->limit(1), 'photo_id')
+            ->when($model instanceof Package, fn (Builder $q) => $q->withCount('items'))
+            ->orderBy("$table.name")->orderBy("$table.id");
+    }
+
+    /** The chosen keys («service:5») that are still visible, as rows of query(), in their order. */
+    public static function rows(array $keys): Collection
+    {
+        $rows = collect();
+        foreach (collect($keys)->map(fn ($k) => explode(':', (string) $k, 2))->groupBy(0) as $kind => $pairs) {
+            if (isset(self::$sources[$kind])) {
+                foreach (self::query($kind)->findMany($pairs->pluck(1)) as $row) {
+                    $rows->put($kind.':'.$row->getKey(), $row);
+                }
+            }
+        }
+
+        return collect($keys)->filter(fn ($k) => $rows->has($k))->mapWithKeys(fn ($k) => [$k => $rows[$k]]);
     }
 }

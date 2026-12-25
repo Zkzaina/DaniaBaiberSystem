@@ -99,7 +99,7 @@ final class Photos
 
     public static function delete(Media $media): void
     {
-        Storage::disk($media->disk())->delete($media->path);
+        Storage::disk($media->disk())->delete([$media->path, ...WebsitePhotos::copies($media)]);   // and its smaller copies (US-071)
         $media->delete();
     }
 }
