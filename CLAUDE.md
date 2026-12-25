@@ -530,3 +530,10 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - Dates move by the same days: an event's lines and supplier dates, a rental's pickup and return. A supplier line starts «مطلوب» and unconfirmed.
 - CopyWindow is BKG-17 at route bkg17 (a page of its own, opened from BKG-07 #16 and the BKG-01 row menu). A henna or a sale does not open it: bkg04.new and bkg06.new take ?copy={id} and pre-fill everything but the date.
 - An event copy opens its form at step 4 (?step=4 on bkg03, review change 22-12-2026); a rental copy opens bkg05.
+
+## Delete a draft (US-044-b, 26-12-2026)
+- App\Support\BookingDeletion is the one place that deletes a draft: canDelete() is the rule (a draft with no payment), delete() locks the booking, checks E-905 (version) and E-118, soft-deletes the booking and then its items, team rows and external payments with the same deleted_at, so RecycleBin::restore() brings back exactly those rows. BookingPage::can($b, 'delete') uses canDelete().
+- «حذف المسودة» (BKG-07 #18) opens DeleteDraftWindow at route bkg.delete (BookingPage with `deleting`). C-002 asks in the browser; «حذف» goes to BKG-01 with S-002, «تراجع» goes back to the booking.
+- The number stays used: bookings.number has a plain unique index, so soft-deleted drafts keep their numbers.
+- A draft with a payment cannot be made in the interface (a draft's first payment confirms it): AC-2 makes one with the factory.
+- Restore now also brings back the draft's external payments (RecycleBin::restore, booking source).

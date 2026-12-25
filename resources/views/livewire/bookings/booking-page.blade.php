@@ -130,6 +130,9 @@
             <livewire:bookings.security-window :booking-id="$b->id" :version="$b->version" :mode="$securityMode" :key="'security-'.$securityMode.'-'.$b->id.'-'.$b->version" />
         @endif
         {{-- US-039: BKG-12 «إضافة غرامة» and the C-111 cancel window, windows over the page --}}
+        @if ($deleting)
+            <livewire:bookings.delete-draft-window :booking-id="$b->id" :version="$b->version" :key="'delete-'.$b->id" />
+        @endif
         @if ($fining)
             <livewire:bookings.fine-window :booking-id="$b->id" :version="$b->version" :key="'fine-'.$b->id.'-'.$b->version" />
         @endif

@@ -162,7 +162,7 @@ final class RecycleBin
         DB::transaction(function () use ($source, $record) {
             if ($source === 'booking') {
                 $at = $record->deleted_at;
-                foreach (['items', 'assignments', 'payables', 'transactions'] as $relation) {
+                foreach (['items', 'assignments', 'payables', 'transactions', 'externalPayments'] as $relation) {
                     $record->{$relation}()->onlyTrashed()->where('deleted_at', $at)->get()->each->restore();
                 }
                 $record->restore();
