@@ -1,0 +1,164 @@
+/* Dania Baibars: the public website (WEB-01 to WEB-08 · US-071). Copied from the «.site» styles of the prototype
+   («04e Prototype - Dania Baibars System.html») and the Brand Kit v1.0. A file of its own: a visitor loads nothing of the
+   internal system (dania.css). Arabic right to left and English left to right come from the page's «dir»: use
+   inline-start and inline-end, never left and right. Phone first from 360 px; the wide layout starts above 900 px. */
+
+:root{color-scheme:light;--wine:#771d36;--deep:#451127;--gold:#ac783e;--ink:#302323;--sub:#725f56;--paper:#faf5ea;--line:#decdb5;--card:#fffdf9;--band:#f3ebdd;--cream:#fffaf1;
+    --rose:url("../img/rose.svg");--lattice:url("../img/lattice.svg");--stripe:url("../img/stripe.svg")}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.site{--edge:max(5%,calc((100% - 1220px)/2));margin:0;background:var(--paper);color:var(--ink);font:15px/1.85 "Noto Kufi Arabic",Tahoma,Arial,sans-serif;overflow-x:clip}
+a{color:inherit;text-decoration:none}
+h1,h2,h3,p{margin:0}
+button{font:inherit}
+.site :focus-visible{outline:3px solid #bd782b;outline-offset:4px}
+.site .i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.site .num{font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* ===== «معاينة الموقع» ===== */
+.pvbar{background:#8a5a24;color:#fff;text-align:center;padding:6px;font-size:13px}
+.pvbar a{text-decoration:underline}
+
+/* ===== header ===== */
+.whd{height:82px;display:flex;align-items:center;gap:22px;padding:0 var(--edge);position:sticky;top:0;z-index:8;background:#fffaf2;border-bottom:1px solid var(--line);box-shadow:0 3px 16px #49132108}
+.wlogo{display:flex;align-items:center;gap:12px}
+.wlogo img{width:58px;height:58px;border-radius:50%;outline:1px solid #bb9355;outline-offset:3px;object-fit:cover;flex:none}
+.wlogo b{font:26px "Aref Ruqaa",serif;color:var(--wine);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wnav{display:flex;gap:18px;align-items:center;margin-inline-start:auto;font-size:14px}
+.wnav a{position:relative;padding:6px 2px;white-space:nowrap}
+.wnav a.on,.wnav a:hover{color:var(--wine)}
+.wnav a.on:not(.pill)::after{content:"";width:6px;height:6px;background:var(--gold);transform:rotate(45deg);position:absolute;inset-inline-start:calc(50% - 3px);bottom:-4px}
+.wnav a.pill{border:1px solid var(--wine);border-radius:6px;padding:7px 14px;color:var(--wine);background:var(--cream)}
+.wlang{display:inline-flex;align-items:center;min-height:40px;padding:6px 16px;border:1px solid var(--line);border-radius:999px;background:var(--cream);color:var(--wine);font-size:13px;flex:none}
+.wmenu{display:none;min-height:44px;min-width:44px;align-items:center;justify-content:center;padding:6px 12px;font:20px/1 Arial,sans-serif;border:1px solid var(--line);border-radius:8px;background:var(--cream);color:var(--wine);cursor:pointer}
+@media(max-width:1080px){
+    .whd{height:71px;gap:10px}
+    .wlogo img{width:46px;height:46px}
+    .wlogo b{font-size:22px}
+    [lang=en] .wlogo{gap:9px}
+    [lang=en] .wlogo b{font-size:clamp(18px,5.4vw,22px)}   /* «Dania Baibars» is longer: whole at 360 px */
+    .wmenu{display:inline-flex;margin-inline-start:auto}
+    .wnav{display:none;position:absolute;top:100%;inset-inline:0;flex-direction:column;align-items:stretch;gap:4px;padding:14px 6% 22px;background:#fffaf2;border-bottom:1px solid var(--gold);box-shadow:0 15px 20px #3316231c;max-height:calc(100vh - 71px);overflow-y:auto}
+    .wnav.open{display:flex}
+    .wnav a{padding:10px 4px;border-bottom:1px solid var(--band)}
+    .wnav a.on{font-weight:700}
+    .wnav a.on::after{display:none}
+    .wnav a.pill{text-align:center;margin-top:6px}
+    .wlang{min-height:44px}
+}
+
+/* ===== buttons, titles, sections ===== */
+.wbtn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:47px;background:var(--wine);color:var(--cream);border:1px solid var(--wine);border-radius:6px;font-size:14px;text-align:center;padding:11px 22px;cursor:pointer;transition:background .22s,box-shadow .22s,transform .22s}
+.wbtn:hover{background:var(--deep);box-shadow:0 6px 14px #3b102524;transform:translateY(-2px)}
+.wbtn.o{background:var(--cream);color:var(--wine)}
+.wbtn.o:hover{background:#f6e8d5}
+.wbtn.sm{min-height:44px;padding:6px 14px;font-size:13px}
+.heading{font:clamp(32px,3.8vw,50px)/1.48 "Aref Ruqaa",serif;color:var(--wine);display:flex;align-items:center;justify-content:center;gap:.42em;margin:0 0 22px;text-align:center}
+.heading::before,.heading::after{content:"";background:var(--rose) center/contain no-repeat;width:.52em;height:.52em;flex:none}
+.lead{text-align:center;margin:-10px auto 22px;color:var(--sub);max-width:640px}
+.orn{width:158px;height:50px;margin:0 auto 10px;background:var(--rose) center/49px no-repeat,var(--rose) 25px center/23px no-repeat,var(--rose) right 25px center/23px no-repeat,linear-gradient(90deg,transparent,#c3a16a 16%,transparent 16%,transparent 84%,#c3a16a 84%,transparent) center/100% 1px no-repeat}
+.wsec{padding:40px 5%}
+.wsec.soft{background:#fff9ee;border-block:1px solid var(--line)}
+.center{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:24px}
+.wempty{text-align:center;padding:30px}
+.wempty p{margin-bottom:18px}
+@media(min-width:901px){.wsec{padding:56px var(--edge)}}
+
+/* ===== the front of WEB-01 ===== */
+.hero{display:grid;border-bottom:1px solid var(--line)}
+.htext{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:48px 6%}
+.htext::before{content:"";position:absolute;inset:0;background:var(--lattice);opacity:.16;pointer-events:none}
+.htext>*{position:relative}
+.hero h1{font:clamp(48px,5.6vw,88px)/1.35 "Aref Ruqaa",serif;color:var(--deep);max-width:560px}
+.hero p{max-width:420px;color:var(--sub);margin:16px 0 26px}
+.himg{order:-1;position:relative;min-height:400px;background:radial-gradient(ellipse,#85253d,#490e24);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:36px;overflow:hidden}
+.himg::before{content:"";position:absolute;inset:0;background:var(--stripe);opacity:.22;pointer-events:none}
+.hframe{position:relative;width:min(360px,82%);aspect-ratio:3/4;border:1px solid #d9b67e;outline:1px solid #d9b67e;outline-offset:6px;border-radius:12px;overflow:hidden;background:#3d0c1f}
+.hframe img,.hframe .noimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.hframe img{opacity:0;transition:opacity .8s}
+.hframe img.on{opacity:1}
+.hctl{position:relative;display:flex;gap:4px;align-items:center;margin-top:18px}
+.hb{width:44px;height:44px;border-radius:50%;border:1px solid #d9b67e;background:var(--cream);color:var(--wine);cursor:pointer;font:20px/1 Arial,sans-serif;flex:none;padding:0;margin-inline:6px}
+/* the dot is 11 px as the prototype, inside a target a finger can hit */
+.dot{width:26px;height:44px;border:0;padding:0;background:radial-gradient(circle,transparent 4.5px,#d9b67e 5px,#d9b67e 5.5px,transparent 6px);cursor:pointer}
+.dot.on{background:radial-gradient(circle,#d9b67e 5.5px,transparent 6px)}
+.hero :focus-visible{outline-color:#d9b67e}
+@media(min-width:901px){.hero{grid-template-columns:1fr 1fr;min-height:560px}.himg{order:0}}
+
+/* ===== the cards ===== */
+.wgrid4{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+[id^="item-"]{scroll-margin-top:96px}
+.wcard2,.plan{position:relative;background:var(--card);border:1px solid #dac3a4;border-radius:14px;box-shadow:0 7px 26px #59273809}
+.wcard2{display:flex;flex-direction:column;gap:6px;text-align:center;align-items:center;padding:14px 12px 16px;transition:transform .2s}
+.wcard2:hover{transform:translateY(-3px)}
+.wcard2 h2,.wcard2 h3{font:20px/1.5 "Aref Ruqaa",serif;color:var(--wine);margin-top:8px;overflow-wrap:anywhere}
+/* the whole card opens the item; its button does not move under the mouse, or the link would shrink to the button */
+.go::after{content:"";position:absolute;inset:0;border-radius:14px}
+.wbtn.go:hover{transform:none}
+.go:focus-visible{outline:0}
+.go:focus-visible::after{outline:3px solid #bd782b;outline-offset:3px}
+.wprice{font-size:14px;color:var(--deep);font-weight:600}
+.wprice.ask{position:relative;z-index:1;text-decoration:underline;color:var(--wine);padding:6px 8px;margin:-6px -8px}   /* a link of its own above the card's */
+.wmeta{font-size:12px;color:var(--sub)}
+.arch{display:block;width:100%;aspect-ratio:4/5;border-radius:45% 45% 7px 7px;overflow:hidden;border:1px solid #c9a46c;box-shadow:0 0 0 6px var(--cream),0 0 0 7px #e1c9a3;background:#f3e3cc}
+.arch img,.arch .noimg{width:100%;height:100%;object-fit:cover;display:block}
+.noimg{display:block;background:var(--rose) center/30% no-repeat,#f3e3cc}
+
+.plan-row{display:grid;gap:21px}
+.plan{overflow:hidden;display:flex;flex-direction:column}
+.plan.chosen{border-color:var(--wine);box-shadow:0 0 0 1px var(--wine)}
+.plan .cover{display:block;background:#e8dfd4;width:100%;aspect-ratio:3/2;overflow:hidden}
+.plan .cover img,.plan .cover .noimg{width:100%;height:100%;object-fit:cover;display:block}
+.plan .cover .noimg{background-size:18%}
+.plan-body{padding:18px 20px;display:flex;flex-direction:column;flex:1}
+.plan .meta{display:flex;justify-content:space-between;align-items:baseline;gap:4px 10px;flex-wrap:wrap}
+.plan h2,.plan h3{font:28px/1.5 "Aref Ruqaa",serif;color:var(--wine);overflow-wrap:anywhere}
+.plan .wprice{font-size:18px;color:var(--ink);white-space:nowrap}
+.plan .wprice.ask{font-size:14px;color:var(--wine)}
+.plan p{font-size:13px;line-height:2.2;margin:9px 0 18px;flex:1}
+/* two package cards in a row on a phone (WEB-03) */
+@media(max-width:900px){
+    .wgrid4 .plan-body{padding:12px}
+    .wgrid4 .plan h2,.wgrid4 .plan h3{font-size:21px}
+    .wgrid4 .plan .wprice{font-size:14px;white-space:normal}
+    .wgrid4 .plan p{line-height:1.9;margin:6px 0 12px}
+    .wgrid4 .plan .wbtn{padding:8px 10px;font-size:13px;line-height:1.6}
+}
+@media(min-width:901px){
+    .wgrid4{gap:20px;grid-template-columns:repeat(4,minmax(0,1fr))}
+    .wcard2 h2,.wcard2 h3{font-size:22px}
+    .plan-row{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+
+/* ===== gallery strip, «من نحن», branches ===== */
+.gstrip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 17px}
+.aboutw{display:flex;gap:30px;align-items:center;justify-content:center;max-width:900px;margin:auto}
+.aboutw .arch{max-width:230px;flex:none}
+.aboutw p{white-space:pre-line}
+@media(max-width:700px){.aboutw{flex-direction:column;text-align:center}}
+.brgrid{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));max-width:900px;margin:auto}
+.brc{background:var(--card);border:1px solid #dac3a4;border-radius:14px;padding:18px 20px;box-shadow:0 7px 26px #59273809}
+.brc h3{font:26px/1.5 "Aref Ruqaa",serif;color:var(--wine)}
+.brc p{margin:4px 0}
+.brc .small{font-size:12.5px}
+.brbtn{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+@media(min-width:901px){.gstrip{grid-template-columns:repeat(6,minmax(0,1fr));gap:18px}}
+
+/* ===== foot ===== */
+.wfoot .dark{background:radial-gradient(ellipse,#85253d,#490e24);color:#fff7eb;text-align:center;padding:52px var(--edge);position:relative;overflow:hidden}
+.wfoot .dark::before{content:"";position:absolute;inset:0;background:var(--lattice);opacity:.19;pointer-events:none}
+.wfoot .dark>*{position:relative}
+.wfoot h2{font:clamp(34px,3.6vw,52px)/1.5 "Aref Ruqaa",serif;color:#fff7eb;margin:0 0 16px}
+.wfoot .dark :focus-visible{outline-color:#d9b67e}
+.fbrs{display:flex;gap:34px;justify-content:center;flex-wrap:wrap;margin-bottom:18px}
+.fbrs>div{display:flex;flex-direction:column;align-items:center;gap:6px}
+.chip2{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:5px 16px;border-radius:999px;border:1px solid #d9b67e;font-size:13px}
+.soc a{display:inline-block;border:1px solid #d9b67e;border-radius:5px;margin:6px;padding:9px 18px}
+.copy{text-align:center;font-size:12px;color:var(--sub);padding:18px}
+
+/* ===== «اطلب عبر واتساب» at the bottom of a phone ===== */
+.wfloat{display:flex;align-items:center;justify-content:center;gap:8px;position:fixed;bottom:14px;inset-inline:14px;z-index:7;min-height:50px;border-radius:999px;background:var(--wine);color:var(--cream);box-shadow:0 10px 24px #3b102555}
+.wfoot.has-float{padding-bottom:70px}
+@media(min-width:901px){.wfloat{display:none}.wfoot.has-float{padding-bottom:0}}
