@@ -9,6 +9,7 @@ use App\Livewire\Auth\SignInPage;
 use App\Livewire\Bookings\BookingPage;
 use App\Livewire\Bookings\BookingsPage;
 use App\Livewire\Bookings\EventBookingForm;
+use App\Livewire\Calendar\CalendarPage;
 use App\Livewire\Catalogue\ItemForm;
 use App\Livewire\Catalogue\ItemsPage;
 use App\Livewire\Catalogue\KoshaForm;
@@ -105,6 +106,7 @@ Route::middleware('auth')->group(function () use ($soon) {
         'FIN-01' => RevenuePage::class,   // US-065
         'WH-06' => WarehouseItemsPage::class,   // US-058
         'DSH-01' => ManagementPage::class,   // US-062
+        'CAL-01' => CalendarPage::class,   // US-064
         'DSH-02' => TodayPage::class,   // US-063
     ];
 
