@@ -1,4 +1,4 @@
-@php use App\Support\Phone; @endphp
+@php use App\Support\LoyaltyPoints; use App\Support\Money; use App\Support\Phone; @endphp
 {{-- CMP-10 · اختيار العميل (US-019), as the prototype: a search field, or the chosen customer with «تغيير». --}}
 <div class="f cpick" data-customer-picker
      x-data="{ shown: false }"
@@ -14,6 +14,9 @@
             <span class="num muted" dir="ltr">{{ Phone::format($this->chosen->phone) }}</span>
             <button type="button" class="btn sm g" wire:click="clear" data-change>تغيير</button>
         </div>
+        @if ($line = $this->balanceLine($this->chosen))
+            <div class="hint" data-balances>{{ $line }}</div>
+        @endif
         @unless ($this->chosen->phone)
             <div class="hint cpick-warn" data-w109>{{ msg('W-109') }}</div>
         @endunless
@@ -27,7 +30,10 @@
         <div class="pick card" x-show="shown" x-cloak data-pick>
             @foreach ($this->results as $c)
                 <button type="button" wire:click="choose({{ $c->id }})" x-on:click="shown = false" data-result wire:key="pc-{{ $c->id }}">
-                    <span>{{ $c->displayName() }} <span class="muted small">· {{ $c->bookings_count }} حجوزات</span></span>
+                    <span>{{ $c->displayName() }} <span class="muted small">· {{ $c->bookings_count }} حجوزات</span>
+                        @if ($c->credit > 0)<span class="muted small" data-result-credit>· رصيد {{ Money::number($c->credit) }} د.أ</span>@endif
+                        @if ($c->points !== 0)<span class="muted small" data-result-points>· {{ LoyaltyPoints::signedNumber($c->points) }} نقطة</span>@endif
+                    </span>
                     <span class="num muted" dir="ltr">{{ Phone::format($c->phone) }}</span>
                 </button>
             @endforeach

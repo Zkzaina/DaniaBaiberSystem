@@ -229,7 +229,8 @@ it('US-020 AC-6 CUS-01 shows no loyalty points column or balance', function () {
     Customer::factory()->create(['name' => 'هبة']);
 
     customersList()->assertDontSee('نقاط')->assertDontSee('نقطة');
-    customerFile(Customer::first())->assertDontSee('نقاط الولاء')->assertDontSee('سجل النقاط');
+    // CUS-03 has the points figure and the points tab from US-085 on (its AC-2 and AC-3 test them)
+    customerFile(Customer::first())->assertSee('سجل النقاط');
 });
 
 /* ---------- figures, sort, filters ---------- */

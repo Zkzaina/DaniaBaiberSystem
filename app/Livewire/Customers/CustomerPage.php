@@ -8,6 +8,7 @@ use App\Livewire\Customers\Concerns\DeletesCustomers;
 use App\Models\Booking;
 use App\Models\CreditEntry;
 use App\Models\Customer;
+use App\Models\PointsEntry;
 use App\Support\CustomerStats;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
@@ -15,14 +16,14 @@ use Livewire\Component;
 
 /**
  * CUS-03 · ملف العميل (US-020): the header card, the figures, and the tabs «الحجوزات», «سجل الرصيد», «التقييمات»
- * and «السجل» (SA and AD only). «سجل النقاط» and the points figure come with US-085 (BR-195).
+ * and «السجل» (SA and AD only), with «سجل النقاط» and the points figure (US-085, BR-195).
  * SA, AD and EM; never WH (BR-004). «حذف» for SA and AD (A-08). A deleted customer shows E-904.
  */
 class CustomerPage extends Component
 {
     use DeletesCustomers, WithFormFeedback;
 
-    public const TABS = ['bookings' => 'الحجوزات', 'credit' => 'سجل الرصيد', 'reviews' => 'التقييمات', 'log' => 'السجل'];
+    public const TABS = ['bookings' => 'الحجوزات', 'credit' => 'سجل الرصيد', 'points' => 'سجل النقاط', 'reviews' => 'التقييمات', 'log' => 'السجل'];
 
     #[Locked]
     public int $customerId;
@@ -76,6 +77,7 @@ class CustomerPage extends Component
             $data['stats'] = CustomerStats::for($customer);
             $data['bookings'] = $this->tab === 'bookings' ? $this->bookings($customer) : collect();
             $data['credit'] = $this->tab === 'credit' ? $this->creditLines($customer) : [];
+            $data['pointLines'] = $this->tab === 'points' ? $this->pointLines($customer) : [];
         }
 
         return view('livewire.customers.customer', $data)
@@ -90,6 +92,23 @@ class CustomerPage extends Component
         $paid = CustomerStats::paidByBooking($bookings->pluck('id')->all());
 
         return $bookings->each(fn (Booking $b) => $b->setAttribute('remaining_fils', max(0, (int) $b->final_price_fils - ($paid[$b->id] ?? 0))));
+    }
+
+    /** «سجل النقاط» (BR-195, WF-85): newest first, each line with the balance after it. Read only (AC-3). */
+    private function pointLines(Customer $customer): array
+    {
+        $entries = PointsEntry::query()->with(['booking:id,number', 'creator:id,name'])
+            ->where('customer_id', $customer->id)
+            ->orderBy('created_at')->orderBy('id')->get();
+
+        $lines = [];
+        $balance = 0;
+        foreach ($entries as $e) {
+            $balance += $e->points;
+            $lines[] = ['entry' => $e, 'balance' => $balance];
+        }
+
+        return array_reverse($lines);
     }
 
     /** «سجل الرصيد»: newest first, each line with the balance after it. */

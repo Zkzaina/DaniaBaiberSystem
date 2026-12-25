@@ -561,3 +561,12 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - Messages E-127, E-128 and E-129 are in lang/ar/messages.php, copied from the FSD. Their points value is shown like other amounts: whole dinars without decimals, three decimals only with fils («3», «0.100»).
 - Not built here: cancelling a points payment gives the points back (US-086-a); the points balance and history screen (CUS-03, US-085); points in the profit and the boxes' report (US-086-b, BR-198). DOC-02 shows the method name only, never the balance (BR-195).
 - Open: the sale form and the fine window rely on the recorder's own errors for points, as they already do for customer credit (the field names of those errors are not mapped on every form).
+
+## A customer's points balance and history (US-085, 25-12-2026)
+- CUS-03 has the figure «نقاط الولاء» («{ن} نقطة = {ق} د.أ», red with a real minus sign when negative: CustomerStats::for()['points']) and the tab «سجل النقاط» (App\Livewire\Customers\CustomerPage, pointLines()): newest first, the balance after each line, the booking (opens BKG-07) and the user who made it. Read only, no adjustment action (AC-3). Empty text «لا توجد حركات نقاط.».
+- LoyaltyPoints::signedBalanceOf() keeps the sign (BR-197: a cancelled payment can take more than the customer has); balanceOf() still never goes below 0 and is what the rules and the payment choices use. LoyaltyPoints::figure() and signedNumber() are the one place for the text.
+- CMP-10 (CustomerPicker): each result shows «{ن} نقطة» and the credit when they exist; the chosen customer gets «رصيد {س} د.أ · نقاط الولاء {ن} نقطة = {ق} د.أ», only the parts that exist (balanceLine()).
+- CUS-01 shows no balance, on purpose (BR-195): US-020 AC-6 now checks the CUS-01 side only.
+- PointsKind::label() names a movement that has no note.
+- Tests: tests/Feature/US-085. AC-1 writes the ledger rows directly (the cancel flow is US-086-a). AC-4 tests only that each tab shows her own lines (the earning rule is US-083). The imported customer with no points shows 0 (moved from US-015-a AC-4).
+- Not done here: the reversal line «خصم بعد إلغاء دفعة» written by a cancellation (US-086-a); the points in the profit and reports (US-086-b).
