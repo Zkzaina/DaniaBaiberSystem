@@ -37,12 +37,17 @@ class LineEditor extends Component
         'service' => 'إضافة خدمة', 'kosha' => 'إضافة كوشة',
         'inventory_item' => 'إضافة غرض من المخزون', 'product' => 'إضافة منتج',
         'external_item' => 'إضافة غرض من مورد',
+        'other_request' => 'إضافة طلب آخر', 'external_payment' => 'إضافة مدفوع خارجي',
     ];
+
+    /** US-034-d: the kinds with a name and an amount and no quantity (BKG-08 fields 15–17). */
+    public const AMOUNT_KINDS = [LineType::OtherRequest->value, BookingLines::EXTERNAL_PAYMENT];
 
     /** The label of field 2 by line type (a supplier item has no catalogue: its name is typed in field 11). */
     public const ITEM_LABELS = [
         'service' => 'الخدمة', 'kosha' => 'الكوشة', 'inventory_item' => 'الغرض', 'product' => 'المنتج',
         'external_item' => 'الغرض',
+        'other_request' => 'الطلب', 'external_payment' => 'المدفوع',
     ];
 
     #[Locked]
@@ -93,6 +98,9 @@ class LineEditor extends Component
 
     public string $extName = '';
 
+    /** Field 17 «الجهة المستفيدة» of an external payment (US-034-d). */
+    public string $payee = '';
+
     public string $unitCost = '';
 
     public string $pickup = '';
@@ -130,6 +138,10 @@ class LineEditor extends Component
             $this->unit = Money::forInput((int) $prefill['unit']);
             $this->due = ($prefill['due'] ?? null) ? CarbonImmutable::parse($prefill['due'])->format('d/m/Y') : '';
             $this->note = (string) ($prefill['note'] ?? '');
+            if (in_array($this->kind, self::AMOUNT_KINDS, true)) {
+                $this->extName = (string) ($prefill['name'] ?? '');
+                $this->payee = (string) ($prefill['payee'] ?? '');
+            }
             if ($this->kind === LineType::ExternalItem->value) {
                 $this->supplierId = (string) ($prefill['supplier'] ?? '');
                 $this->extName = (string) ($prefill['name'] ?? '');
@@ -166,6 +178,11 @@ class LineEditor extends Component
     {
         if ($this->kind === LineType::ExternalItem->value) {
             $this->saveExternal();
+
+            return;
+        }
+        if (in_array($this->kind, self::AMOUNT_KINDS, true)) {
+            $this->saveAmount();
 
             return;
         }
@@ -232,6 +249,55 @@ class LineEditor extends Component
             'options' => $this->kind === LineType::Kosha->value ? BookingLines::optionsText($this->choices) : null,
             'note' => trim($this->note) === '' ? null : trim($this->note),
             'due' => $due,
+        ], index: $this->index);
+    }
+
+    /**
+     * US-034-d (BKG-08 fields 15–17): an other request («طلب آخر», BR-085) or an external payment («مدفوع خارجي», BR-083).
+     * Both have a name and an amount and no quantity. An other request may be 0 or more (E-004) and joins the suggested
+     * price; an external payment must be more than 0 (E-003) and is a cost, so it stays out of the price. The payee is for
+     * external payments only. Nothing is saved here: the form saves the row with the booking.
+     */
+    private function saveAmount(): void
+    {
+        $this->resetErrorBag();
+        $isPayment = $this->kind === BookingLines::EXTERNAL_PAYMENT;
+
+        // Field 15: the name.
+        $name = trim($this->extName);
+        if ($name === '') {
+            $this->failField('extName', msg('E-001'));
+        }
+        if (mb_strlen($name) > 100) {
+            $this->failField('extName', msg('E-009', ['الحد' => 100]));
+        }
+
+        // Field 16: the amount.
+        if (trim($this->unit) === '') {
+            $this->failField('unit', msg('E-001'));
+        }
+        $amount = Money::parse($this->unit);
+        if ($amount === null || ($isPayment ? $amount <= 0 : $amount < 0)) {
+            $this->failField('unit', msg($isPayment ? 'E-003' : 'E-004'));
+        }
+
+        // Field 17: the payee (external payments only).
+        $payee = $isPayment ? trim($this->payee) : '';
+        if (mb_strlen($payee) > 100) {
+            $this->failField('payee', msg('E-009', ['الحد' => 100]));
+        }
+
+        $this->dispatch('line-saved', row: [
+            'type' => $this->kind,
+            'ref_id' => null,
+            'name' => $name,
+            'qty' => 1,
+            'unit' => $amount,
+            'edited' => false,
+            'options' => null,
+            'note' => null,
+            'due' => null,
+            'payee' => $payee === '' ? null : $payee,
         ], index: $this->index);
     }
 
@@ -454,6 +520,8 @@ class LineEditor extends Component
             'isKosha' => $this->kind === LineType::Kosha->value,
             'isProduct' => $item instanceof Product,
             'isExternal' => $this->kind === LineType::ExternalItem->value,
+            'isAmount' => in_array($this->kind, self::AMOUNT_KINDS, true),
+            'isPayment' => $this->kind === BookingLines::EXTERNAL_PAYMENT,
             'supplierChoices' => $this->kind === LineType::ExternalItem->value ? $this->supplierChoices() : collect(),
             'nameSuggestions' => $this->kind === LineType::ExternalItem->value ? $this->nameSuggestions() : [],
             'madeToOrder' => $item instanceof Product && ! $item->isReady(),
