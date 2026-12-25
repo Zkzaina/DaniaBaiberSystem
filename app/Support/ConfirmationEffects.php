@@ -37,7 +37,8 @@ use Illuminate\Support\Facades\DB;
  * - one commission line for the creator when she is a staff member and the booking is an event (BR-150);
  * - N-01 to the customer and N-10 to each supplier, queued after the commit.
  * The team (US-037-a): a payable per amount and N-02/N-27 to each person, through BookingTeam::announceAll().
- * The external payments come with US-034-d, koshas with US-024.
+ * The external payments (US-034-d): one payable «مدفوع خارجي» per payment, due on the event day (review change, prototype makePayables).
+ * Koshas come with US-024.
  */
 final class ConfirmationEffects
 {
@@ -56,6 +57,7 @@ final class ConfirmationEffects
         if ($b->is_imported) {
             self::warehouseTasks($b, $lines, notify: false);
             self::supplierPayables($b, $lines);
+            self::externalPayables($b);
 
             return;
         }
@@ -65,6 +67,7 @@ final class ConfirmationEffects
             self::takeReadyProducts($b, $lines, $actor);
         }
         $suppliers = self::supplierPayables($b, $lines);
+        self::externalPayables($b);
         self::commission($b, $now);
 
         // the messages leave only once the booking, its payment and its records are saved
@@ -198,6 +201,27 @@ final class ConfirmationEffects
         }
 
         return $bySupplier;
+    }
+
+    /**
+     * US-034-d (BR-083, BR-091): a payable for each «مدفوع خارجي» that has none yet, due on the event day (the day the
+     * prototype uses). The reference is the item's name, with the payee when there is one. The payment keeps the payable's id.
+     */
+    private static function externalPayables(Booking $b): void
+    {
+        $due = ($b->type === BookingType::Rental ? $b->delivery_at : null) ?? $b->event_date ?? now();
+        foreach ($b->externalPayments()->whereNull('payable_id')->get() as $p) {
+            $payable = Payable::create([
+                'type' => PayableType::ExternalPayment,
+                'booking_id' => $b->id,
+                'description' => $p->payee ? $p->name.' — '.$p->payee : $p->name,
+                'amount_fils' => (int) $p->amount_fils,
+                'paid_fils' => 0,
+                'due_date' => CarbonImmutable::parse($due)->toDateString(),
+                'status' => PayableStatus::Due,
+            ]);
+            $p->update(['payable_id' => $payable->id]);
+        }
     }
 
     /* ---------- commission (BR-150) ---------- */
