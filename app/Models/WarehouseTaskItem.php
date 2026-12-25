@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
@@ -24,5 +25,15 @@ class WarehouseTaskItem extends Model
     public function item(): MorphTo
     {
         return $this->morphTo();
+    }
+
+    /** Adds «thumb_id»: the first photo of the item, product or kosha (US-054). */
+    public function scopeWithThumb(Builder $query): Builder
+    {
+        return $query->select('warehouse_task_items.*')->selectSub(
+            Media::query()->select('media.id')
+                ->whereColumn('media.owner_type', 'warehouse_task_items.item_type')
+                ->whereColumn('media.owner_id', 'warehouse_task_items.item_id')
+                ->where('media.collection', 'photos')->orderBy('media.sort')->orderBy('media.id')->limit(1), 'thumb_id');
     }
 }

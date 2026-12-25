@@ -34,6 +34,7 @@ const FOUNDATION_DEPENDENTS = [
     '2026_12_31_100003_add_calendar_index_to_bookings',   // US-064 (bookings calendar index)
     '2026_12_31_100004_add_paid_directly_to_payables',   // US-066 (payables.paid_directly)
     '2026_12_31_100005_add_reclosing_to_cash_closings',   // US-068 (cash_closings.reclosed_by, reclosed_at)
+    '2026_12_31_100006_make_warehouse_tasks_due_at_nullable',   // US-054 (warehouse_tasks.due_at)
 ];
 
 const FOUNDATION_TABLES = [

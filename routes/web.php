@@ -46,6 +46,7 @@ use App\Livewire\Settings\TemplatesPage;
 use App\Livewire\Settings\UsersPage;
 use App\Livewire\Settings\WebsiteContentPage;
 use App\Livewire\Suppliers\SuppliersPage;
+use App\Livewire\Warehouse\TasksPage;
 use App\Livewire\Warehouse\WarehouseItemsPage;
 use App\Models\Backup;
 use App\Models\ImportJob;
@@ -111,6 +112,7 @@ Route::middleware('auth')->group(function () use ($soon) {
         'FIN-02' => PayablesPage::class,   // US-066
         'FIN-04' => CashBoxPage::class,   // US-068
         'WH-06' => WarehouseItemsPage::class,   // US-058
+        'INV-06' => TasksPage::class,   // US-054
         'DSH-01' => ManagementPage::class,   // US-062
         'CAL-01' => CalendarPage::class,   // US-064
         'DSH-02' => TodayPage::class,   // US-063

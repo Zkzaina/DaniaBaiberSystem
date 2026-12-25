@@ -15,4 +15,13 @@ enum WarehouseTaskType: string
             self::Return => 'مهمة إرجاع',
         };
     }
+
+    /** The one word of the lists and the type chip (US-054). */
+    public function short(): string
+    {
+        return match ($this) {
+            self::Prep => 'تجهيز',
+            self::Return => 'إرجاع',
+        };
+    }
 }
