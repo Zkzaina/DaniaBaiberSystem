@@ -112,6 +112,9 @@ class BookingPage extends Component
     /** US-037-c: «تعديل المواصلات» (#34) window is open. */
     public bool $transporting = false;
 
+    /** US-040: «تأجيل» / «تحديد الموعد» (BKG-13) window is open, over the page (route bkg13). */
+    public bool $postponing = false;
+
     /** US-037-c: a freelancer chosen as driver who is not in the team yet: BKG-09 opens with the role «سائق». */
     #[Locked]
     public ?string $driverKey = null;
@@ -123,7 +126,7 @@ class BookingPage extends Component
     }
 
     /** $pay comes from route bkg10, $assign from route bkg09: the page with the window open. */
-    public function mount(int $booking, bool $pay = false, bool $assign = false): void
+    public function mount(int $booking, bool $pay = false, bool $assign = false, bool $postpone = false): void
     {
         $this->bookingId = $booking;
         if ($pay && ($b = Booking::find($booking)) && PaymentForm::canPay($b)) {
@@ -132,6 +135,24 @@ class BookingPage extends Component
         if ($assign) {
             $this->assign();
         }
+        if ($postpone && ($b = Booking::find($booking)) && self::can($b, 'postpone')) {
+            $this->postponing = true;
+        }
+    }
+
+    /** US-040: «تأجيل» or «تحديد الموعد» in «المزيد» (BKG-07 #11) opens BKG-13 over the page; only when the status allows it. */
+    public function openPostpone(): void
+    {
+        $b = Booking::find($this->bookingId);
+        if ($b && self::can($b, 'postpone')) {
+            $this->postponing = true;
+        }
+    }
+
+    #[On('postpone-closed')]
+    public function closePostpone(): void
+    {
+        $this->postponing = false;
     }
 
     /**

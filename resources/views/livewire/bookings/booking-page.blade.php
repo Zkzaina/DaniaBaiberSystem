@@ -117,5 +117,9 @@
         @if ($transporting)
             <livewire:bookings.transport-window :booking-id="$b->id" :key="'transport-'.$b->id" />
         @endif
+        {{-- US-040: BKG-13 «تأجيل الحجز» / «تحديد الموعد», a window over the page --}}
+        @if ($postponing)
+            <livewire:bookings.postpone-window :booking-id="$b->id" :version="$b->version" :key="'postpone-'.$b->id" />
+        @endif
     @endif
 </div>
