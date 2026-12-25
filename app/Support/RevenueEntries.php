@@ -49,8 +49,9 @@ final class RevenueEntries
                 'status' => TransactionStatus::Confirmed->value, 'confirmed_by' => $by->id, 'confirmed_at' => $now,
                 'version' => DB::raw('version + 1'), 'updated_at' => $now,
             ]);
-            Audit::log('confirm', $tx, [Audit::row('الحالة', self::label(TransactionStatus::Pending), self::label(TransactionStatus::Confirmed))]);
-            self::confirmed($tx->fresh());
+            // loyalty points of the confirmation (US-083) are written before the audit line, so it names them
+            $points = self::confirmed($tx->fresh(), $by);
+            Audit::log('confirm', $tx, [Audit::row('الحالة', self::label(TransactionStatus::Pending), self::label(TransactionStatus::Confirmed)), ...$points]);
 
             return null;
         });
@@ -133,8 +134,11 @@ final class RevenueEntries
             : null;
     }
 
-    /** What a confirmation does besides the entry: loyalty points for an eligible payment come with US-083. */
-    private static function confirmed(Transaction $tx): void {}
+    /** What a confirmation does besides the entry: the loyalty points of an eligible payment (US-083). Returns their audit rows. */
+    private static function confirmed(Transaction $tx, User $by): array
+    {
+        return LoyaltyPoints::confirmed($tx, $by);
+    }
 
     /**
      * What a cancellation does besides the entry (US-065 review): the booking's remaining grows, and a «رصيد العميل»
