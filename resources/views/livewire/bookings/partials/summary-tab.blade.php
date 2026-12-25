@@ -35,6 +35,7 @@
         @if (in_array($b->type, [BookingType::Rental, BookingType::Sale], true))
             <dt>طريقة التسليم</dt><dd>{{ $b->delivery_method === 'delivery' ? 'توصيل — '.$b->delivery_address : 'استلام من الفرع' }}</dd>
         @endif
+        @if ($isEvent)<dt>المواصلات</dt><dd data-transport-summary>{{ $transport }}</dd>@endif
         <dt>الملاحظات</dt><dd>{{ $b->notes ?: '—' }}</dd>
         @if ($photos->isNotEmpty())
             <dt>الصور</dt>

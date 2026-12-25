@@ -36,6 +36,7 @@ const FOUNDATION_DEPENDENTS = [
     '2026_12_31_100005_add_reclosing_to_cash_closings',   // US-068 (cash_closings.reclosed_by, reclosed_at)
     '2026_12_31_100006_make_warehouse_tasks_due_at_nullable',   // US-054 (warehouse_tasks.due_at)
     '2026_12_31_100007_create_booking_external_payments_table',   // US-034-d (booking_external_payments)
+    '2026_12_31_100008_add_transport_to_bookings',   // US-037-c (bookings.transport_type, driver_assignment_id)
 ];
 
 const FOUNDATION_TABLES = [

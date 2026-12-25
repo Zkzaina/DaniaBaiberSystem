@@ -203,8 +203,11 @@
                     <dt>المسؤولة عن المتابعة</dt><dd data-follower>{{ $follower }}</dd>
                 </dl>
 
-                <div class="row" style="margin:8px 0">
+                <div class="row" style="margin:8px 0;flex-wrap:wrap;gap:6px">
                     <button type="button" class="btn sm" data-act="assign-form" wire:click="openTeam()"><x-icon name="plus" /> تعيين شخص</button>
+                    @if (count($teamRows) >= 2)
+                        <button type="button" class="btn sm o" data-act="colour-form" wire:click="openColour">لون اللباس للمجموعة</button>
+                    @endif
                 </div>
                 @forelse ($teamRows as $i => $r)
                     <div class="trow" data-form-assignment="{{ $i }}">
@@ -221,8 +224,34 @@
                     <p class="muted small" data-team-empty>لم يُعيَّن أحد بعد.</p>
                 @endforelse
 
+                {{-- BKG-03 fields 18–19 «المواصلات» and «السائق» (US-037-c): a driver is a team row with the role «سائق» --}}
+                <div class="sep"></div>
+                <fieldset class="f" data-trans-form>
+                    <legend class="lbl req">المواصلات</legend>
+                    <div class="segw" role="radiogroup" aria-label="المواصلات">
+                        @foreach ($transportTypes as $t)
+                            <label><input type="radio" name="f-tr" value="{{ $t->value }}" wire:model.live="transport_type" data-transport-type="{{ $t->value }}"><span>{{ $t->label() }}</span></label>
+                        @endforeach
+                    </div>
+                </fieldset>
+                @if ($transport_type === 'driver')
+                    <div class="f" data-driver-field>
+                        <label class="lbl req" for="f-driver">السائق</label>
+                        <select id="f-driver" class="in" wire:model.live="transport_key" aria-describedby="transport-key-error" data-driver-select>
+                            <option value="">اختر السائق</option>
+                            @foreach ($transportOptions as $o)
+                                <option value="{{ $o['key'] }}">{{ $o['name'] }}</option>
+                            @endforeach
+                        </select>
+                        @error('transport_key')<div class="ferr" role="alert" id="transport-key-error" data-driver-error>{{ $message }}</div>@enderror
+                    </div>
+                @endif
+
                 @if ($teamWindow !== null)
                     <livewire:bookings.team-assignment :index="$teamWindow['index']" :prefill="$teamWindow['prefill']" :others="$teamOthers" :key="'team-form-'.($teamWindow['index'] ?? 'new')" />
+                @endif
+                @if ($colouring)
+                    <livewire:bookings.group-colour :members="$colourMembers" :key="'colour-form-'.$bookingId" />
                 @endif
             </section>
 

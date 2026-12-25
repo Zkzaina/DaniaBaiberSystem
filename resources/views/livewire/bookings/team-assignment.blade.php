@@ -61,7 +61,7 @@
                 </div>
 
                 <x-field name="role" label="الدور" required>
-                    <input id="role" class="in" list="team-roles" maxlength="50" autocomplete="off" wire:model="role" wire:change="fillAmount" aria-describedby="role-error">
+                    <input id="role" class="in" list="team-roles" maxlength="50" autocomplete="off" wire:model="role" wire:change="fillAmount" aria-describedby="role-error" @readonly($driverKey !== null)>
                     <datalist id="team-roles">
                         @foreach ($roleNames as $name)
                             <option value="{{ $name }}"></option>
