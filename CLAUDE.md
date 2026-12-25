@@ -389,6 +389,7 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - A draft creates no payable (A-25, review change of AC-3): payables come on confirmation (US-036).
 - Audit lines written by BookingLines::syncPayments: «إضافة مدفوع خارجي», «حذف مدفوع خارجي», «اسم مدفوع خارجي», «مبلغ «…»». These labels are ours (not from the FSD text) until the team approves them.
 - Not yet shown: BKG-07 (BookingPage) lists booking_items and payables only, so a draft's external payment is visible only in the form until US-036.
+- Follow-up done: ConfirmationEffects::externalPayables() makes one payable «مدفوع خارجي» per external payment on confirmation (due on the event day, like the prototype's makePayables), and sets the row's payable_id, so BookingProfit counts it once. Tests: tests/Feature/US-036/ExternalPaymentPayableTest.php.
 
 ## Public website (US-071, 25-12-2026)
 - The website is Blade drawn on the server at /ar/… (default) and /en/…, with no Livewire component: App\Http\Controllers\WebsiteController, routes web01 to web08 and sitemap. Its routes are `withoutMiddleware('web')`: no session, no cookie and no route-model binding (look rows up by id). Alpine runs only the phone menu and the photos of WEB-01 (public/js/dania-site.js).
