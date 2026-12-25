@@ -129,5 +129,9 @@
         @if ($completing)
             <livewire:bookings.completion-window :booking-id="$b->id" :version="$b->version" :key="'complete-'.$b->id" />
         @endif
+        {{-- US-046: BKG-07 #14 «تسليم الأغراض» and #15 «استلام الأغراض من العميل», a window over the page --}}
+        @if ($handover)
+            <livewire:bookings.handover-window :booking-id="$b->id" :version="$b->version" :mode="$handoverMode" :key="'handover-'.$b->id.'-'.$handoverMode" />
+        @endif
     @endif
 </div>

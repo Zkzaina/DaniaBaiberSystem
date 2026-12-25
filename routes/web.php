@@ -12,6 +12,7 @@ use App\Livewire\Bookings\BookingPage;
 use App\Livewire\Bookings\BookingsPage;
 use App\Livewire\Bookings\EventBookingForm;
 use App\Livewire\Bookings\HennaBookingForm;
+use App\Livewire\Bookings\RentalBookingForm;
 use App\Livewire\Calendar\CalendarPage;
 use App\Livewire\Catalogue\ItemForm;
 use App\Livewire\Catalogue\ItemsPage;
@@ -135,9 +136,10 @@ Route::middleware('auth')->group(function () use ($soon) {
     // in US-045, US-046 and US-047: «قيد البناء» until then.
     Route::get('/bookings/new/event', EventBookingForm::class)->middleware('role:sa,admin,employee')->name('bkg03.new');
     Route::get('/bookings/{booking}/edit', EventBookingForm::class)->middleware('role:sa,admin,employee')->whereNumber('booking')->name('bkg03');
+    Route::get('/bookings/new/rental', RentalBookingForm::class)->middleware('role:sa,admin,employee')->name('bkg05.new');   // US-046
+    Route::get('/bookings/{booking}/rental', RentalBookingForm::class)->middleware('role:sa,admin,employee')->whereNumber('booking')->name('bkg05');   // US-046
     Route::get('/bookings/new/henna', HennaBookingForm::class)->middleware('role:sa,admin,employee')->name('bkg04.new');
     Route::get('/bookings/{booking}/henna', HennaBookingForm::class)->middleware('role:sa,admin,employee')->whereNumber('booking')->name('bkg04');
-    Route::get('/bookings/new/rental', $soon('نموذج حجز تأجير', 'BKG-05'))->middleware('role:sa,admin,employee')->name('bkg05.new');
     Route::get('/bookings/new/sale', $soon('نموذج حجز بيع', 'BKG-06'))->middleware('role:sa,admin,employee')->name('bkg06.new');
 
     // BKG-07 · تفاصيل الحجز (US-048a): header, financial strip, actions, tabs and «الملخص»; ?tab= opens a tab
@@ -155,8 +157,8 @@ Route::middleware('auth')->group(function () use ($soon) {
         Route::get('/bookings/{booking}/cancel', BookingPage::class)->whereNumber('booking')->defaults('cancel', true)->name('bkg14');   // US-041: BKG-14 over BKG-07
         Route::get('/bookings/{booking}/complete', BookingPage::class)->whereNumber('booking')->defaults('complete', true)->name('bkg15');   // US-042: BKG-15 over BKG-07
         Route::get('/bookings/{booking}/transfer', $soon('نقل المتابعة', 'BKG-16'))->whereNumber('booking')->name('bkg16');   // US-043
-        Route::get('/bookings/{booking}/deliver', $soon('تسليم الأغراض', 'BKG-07'))->whereNumber('booking')->name('bkg.deliver');   // US-046
-        Route::get('/bookings/{booking}/collect', $soon('استلام الأغراض من العميل', 'BKG-07'))->whereNumber('booking')->name('bkg.collect');   // US-046
+        Route::get('/bookings/{booking}/deliver', BookingPage::class)->whereNumber('booking')->defaults('handover', 'deliver')->name('bkg.deliver');   // US-046: BKG-07 #14
+        Route::get('/bookings/{booking}/collect', BookingPage::class)->whereNumber('booking')->defaults('handover', 'collect')->name('bkg.collect');   // US-046: BKG-07 #15
         Route::get('/bookings/{booking}/delete', $soon('حذف المسودة', 'BKG-07'))->whereNumber('booking')->name('bkg.delete');   // US-044-b
         Route::get('/reports/day', $soon('تقرير اليوم', 'RPT-02'))->name('rpt02');   // US-077
         // BKG-07 tabs (US-048b): windows of later stories open «قيد البناء» until they are built.

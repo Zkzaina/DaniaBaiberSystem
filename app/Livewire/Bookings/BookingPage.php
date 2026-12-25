@@ -121,6 +121,12 @@ class BookingPage extends Component
     /** US-042: «تأكيد انتهاء الحجز» (BKG-15) window is open, over the page (route bkg15). */
     public bool $completing = false;
 
+    /** US-046: «تسليم الأغراض» (BKG-07 #14) or «استلام الأغراض من العميل» (#15) window is open, over the page (routes bkg.deliver, bkg.collect). */
+    public bool $handover = false;
+
+    #[Locked]
+    public string $handoverMode = 'deliver';
+
     /** US-037-c: a freelancer chosen as driver who is not in the team yet: BKG-09 opens with the role «سائق». */
     #[Locked]
     public ?string $driverKey = null;
@@ -132,7 +138,7 @@ class BookingPage extends Component
     }
 
     /** $pay comes from route bkg10, $assign from route bkg09: the page with the window open. */
-    public function mount(int $booking, bool $pay = false, bool $assign = false, bool $postpone = false, bool $cancel = false, bool $complete = false): void
+    public function mount(int $booking, bool $pay = false, bool $assign = false, bool $postpone = false, bool $cancel = false, bool $complete = false, ?string $handover = null): void
     {
         $this->bookingId = $booking;
         if ($pay && ($b = Booking::find($booking)) && PaymentForm::canPay($b)) {
@@ -150,6 +156,16 @@ class BookingPage extends Component
         if ($complete && ($b = Booking::find($booking)) && self::can($b, 'complete')) {
             $this->completing = true;
         }
+        if ($handover && ($b = Booking::find($booking)) && in_array($handover, ['deliver', 'collect'], true) && self::can($b, $handover)) {
+            $this->handover = true;
+            $this->handoverMode = $handover;
+        }
+    }
+
+    #[On('handover-closed')]
+    public function closeHandover(): void
+    {
+        $this->handover = false;
     }
 
     /** US-040: «تأجيل» or «تحديد الموعد» in «المزيد» (BKG-07 #11) opens BKG-13 over the page; only when the status allows it. */
