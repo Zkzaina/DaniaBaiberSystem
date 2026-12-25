@@ -12,6 +12,7 @@ use App\Enums\PaymentMethod;
 use App\Enums\PersonType;
 use App\Enums\Role;
 use App\Enums\TransactionStatus;
+use App\Enums\TransportType;
 use App\Livewire\Concerns\WithFormFeedback;
 use App\Messaging\Messenger;
 use App\Messaging\WhatsAppSendFailed;
@@ -31,8 +32,10 @@ use App\Support\AuditHistory;
 use App\Support\BookingBalance;
 use App\Support\BookingProfit;
 use App\Support\BookingTeam;
+use App\Support\BookingTransport;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Url;
@@ -103,6 +106,16 @@ class BookingPage extends Component
     #[Locked]
     public ?int $assignmentId = null;
 
+    /** US-037-c: «لون اللباس للمجموعة» (#33) window is open. */
+    public bool $colouring = false;
+
+    /** US-037-c: «تعديل المواصلات» (#34) window is open. */
+    public bool $transporting = false;
+
+    /** US-037-c: a freelancer chosen as driver who is not in the team yet: BKG-09 opens with the role «سائق». */
+    #[Locked]
+    public ?string $driverKey = null;
+
     /** Every request, Livewire's included: never for WH (BR-004). */
     public function boot(): void
     {
@@ -158,6 +171,7 @@ class BookingPage extends Component
         $b = Booking::find($this->bookingId);
         if ($b && self::can($b, 'team')) {
             $this->assignmentId = $id;
+            $this->driverKey = null;
             $this->assigning = true;
         }
     }
@@ -168,6 +182,68 @@ class BookingPage extends Component
     {
         $this->assigning = false;
         $this->assignmentId = null;
+        $this->driverKey = null;
+    }
+
+    /** «تعديل المواصلات» (BKG-07 #34): a window over the page; only for a team that is not completed or cancelled. */
+    public function openTransport(): void
+    {
+        $b = Booking::find($this->bookingId);
+        if ($b && self::can($b, 'team')) {
+            $this->transporting = true;
+        }
+    }
+
+    #[On('transport-closed')]
+    public function closeTransport(): void
+    {
+        $this->transporting = false;
+    }
+
+    /** The transport window picked a freelancer driver with no assignment yet: BKG-09 opens with the role «سائق». */
+    #[On('open-driver-assign')]
+    public function openDriverAssign(string $key): void
+    {
+        $this->transporting = false;
+        $b = Booking::find($this->bookingId);
+        if (! $b || ! self::can($b, 'team')) {
+            return;
+        }
+        $this->assignmentId = null;
+        $this->driverKey = $key;
+        $this->assigning = true;
+    }
+
+    /** «لون اللباس للمجموعة» (BKG-07 #33): needs two assignments or more (review change). */
+    public function openColour(): void
+    {
+        $b = Booking::find($this->bookingId);
+        if ($b && self::can($b, 'team') && $b->assignments()->count() >= 2) {
+            $this->colouring = true;
+        }
+    }
+
+    #[On('group-colour-closed')]
+    public function closeColour(): void
+    {
+        $this->colouring = false;
+    }
+
+    /** The window checked its fields: the members get the colour at once, with no message (BR-047). */
+    #[On('group-colour-applied')]
+    public function applyColour(array $ids, int $colorId): void
+    {
+        $b = Booking::find($this->bookingId);
+        $this->colouring = false;
+        if (! $b || ! self::can($b, 'team')) {
+            return;
+        }
+        try {
+            BookingTeam::setGroupColour($b, $ids, $colorId, auth()->user());
+            $this->toast(msg('S-001'));
+        } catch (ValidationException) {
+            $this->toast(msg('E-001'), 'e');
+        }
     }
 
     /** «تأشير كمؤكد» (BKG-07 #30) on a team row: S-119. */
@@ -358,10 +434,20 @@ class BookingPage extends Component
 
         return [
             'team' => $team,
+            'transport' => BookingTransport::text($b->transport_type ?? TransportType::None, BookingTransport::driverOf($b)),
             'unconfirmed' => $team->where('confirmation_status', ConfirmationStatus::Unconfirmed)->count(),
             'messageOf' => $messageOf,
             'suppliers' => $b->items()->with('supplier:id,name')->where('line_type', LineType::ExternalItem->value)->orderBy('id')->get(),
         ];
+    }
+
+    /** The team as the colour window lists it: [id, name, role] (US-037-c). */
+    public static function colourMembers(Booking $b): array
+    {
+        return $b->assignments()->with(['freelancer:id,name', 'user:id,name', 'role:id,name'])
+            ->orderBy('group_no')->orderBy('id')->get()
+            ->map(fn (BookingAssignment $a) => ['id' => $a->id, 'name' => (string) ($a->person_type === PersonType::Freelancer ? $a->freelancer?->name : $a->user?->name), 'role' => (string) $a->role?->name])
+            ->values()->all();
     }
 
     /** The team row's message state (prototype MSGST): «لم تُرسل بعد» with no message. */
@@ -457,10 +543,14 @@ class BookingPage extends Component
             'remaining' => BookingBalance::remaining($b),
         ];
 
+        // the colour window's members: the team, as the window lists them (US-037-c)
+        $data['colourMembers'] = $this->colouring ? self::colourMembers($b) : [];
+
         // only the open tab's data is read (NFR-01)
         $data += match ($this->tab) {
             'summary' => [
                 'profit' => BookingProfit::of($b),
+                'transport' => BookingTransport::text($b->transport_type ?? TransportType::None, BookingTransport::driverOf($b)),
                 'suggested' => (int) $b->items()->sum('total_fils'),
                 'photos' => Media::query()->of($b, Booking::PHOTOS)->orderBy('id')->get(),
                 'confirmedAt' => self::confirmedAt($b),

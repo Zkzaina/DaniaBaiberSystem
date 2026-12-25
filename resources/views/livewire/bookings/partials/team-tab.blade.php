@@ -14,6 +14,7 @@
         <b class="grow" style="min-width:150px" data-team-count>{{ $team->count() }} معيّن، {{ $unconfirmed }} غير مؤكد</b>
         @if ($live)
             <button type="button" class="btn sm" data-act="assign" wire:click="assign"><x-icon name="plus" /> تعيين شخص</button>
+            @if (($team->count() ?? 0) >= 2)<button type="button" class="btn sm o" data-act="group-colour" wire:click="openColour">لون اللباس للمجموعة</button>@endif
         @endif
     </div>
 
@@ -69,7 +70,10 @@
     @endif
 
     <h4>المواصلات</h4>
-    <div class="row"><span class="grow" data-transport>بدون</span></div>
+    <div class="row" style="flex-wrap:wrap;gap:6px">
+        <span class="grow" data-transport>{{ $transport }}</span>
+        @if ($live)<button type="button" class="btn sm o" data-act="edit-transport" wire:click="openTransport">تعديل المواصلات</button>@endif
+    </div>
 
     <h4>الموردون</h4>
     @if ($suppliers->isEmpty())

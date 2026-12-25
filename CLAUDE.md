@@ -413,3 +413,12 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - BKG-07 #31 «إعادة الإرسال» (team row and messages tab) calls BookingPage::resendMessage() → Messenger::resend(): only a failed message with a phone can be sent again; the same text goes to the same number. A success adds a new line to the log and keeps the failed one (S-124). A refusal by the provider (App\Messaging\WhatsAppSendFailed) shows E-122 and adds no line.
 - The log driver never fails, so «فشلت» appears only in tests until US-090 makes the provider throw WhatsAppSendFailed. Tests simulate the refusal with FakeWhatsApp::$refuse.
 - Both actions follow BookingPage::can($b, 'team'): not on completed or cancelled bookings.
+
+## Transport and costume colours (US-037-c, 25-12-2026)
+- The transport is two columns on bookings: transport_type (App\Enums\TransportType: none, driver, app) and driver_assignment_id (the team row of the driver, nullOnDelete). Migration 2026_12_31_100008 adds them; the FOUNDATION round-trip test lists it.
+- A driver is one ordinary team assignment with the role «سائق». App\Support\BookingTransport::set() is the one place that changes the transport: it links or unlinks the driver row, and it logs «تعديل المواصلات». Removing or replacing a driver goes through BookingTeam::remove(), so N-04, the payable cancellation and the audit line apply as for any row. BookingTransport::text() gives the label on BKG-07 (summary and team tab).
+- A driver key is 'freelancer:{id}' or 'user:{id}' (BookingTransport::options(), parseKey()). A freelancer driver must already be on the team: TransportWindow (BKG-07 #34) opens BKG-09 with the role locked to «سائق» for him. An AD or staff driver is created with amount 0 and no payable; N-27 is sent when the booking is confirmed.
+- The same driver can serve two bookings at the same time; no conflict check (AC-4).
+- «لون اللباس للمجموعة» (BKG-07 #33, and BKG-03 step 3): BookingTeam::setGroupColour() sets costume_color_id for the checked members, needs at least two assignments, writes one «تعديل تعيين» audit line per member and sends no message. The form's colour is applied in the form and saved with the booking.
+- BKG-03 fields 18–19: the driver is chosen in the form; E-001 under the driver field when no driver is chosen (checkTransport()). The form's transport is saved with the booking through BookingTransport::set().
+- TransportWindow and GroupColour refuse the warehouse role on every request (boot()), and a completed or cancelled booking takes no change (BookingPage::can($b, 'team')).

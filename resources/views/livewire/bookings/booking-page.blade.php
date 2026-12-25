@@ -108,7 +108,14 @@
             <livewire:bookings.payment-form :booking="$b" :embedded="true" :key="'pay-'.$b->id" />
         @endif
         @if ($assigning)
-            <livewire:bookings.team-assignment :booking-id="$b->id" :assignment-id="$assignmentId" :key="'team-'.($assignmentId ?? 'new')" />
+            <livewire:bookings.team-assignment :booking-id="$b->id" :assignment-id="$assignmentId" :driver-key="$driverKey" :key="'team-'.($assignmentId ?? ($driverKey ?? 'new'))" />
+        @endif
+        {{-- US-037-c: «لون اللباس للمجموعة» (#33) and «تعديل المواصلات» (#34), windows over the page --}}
+        @if ($colouring)
+            <livewire:bookings.group-colour :members="$colourMembers" :key="'colour-'.$b->id" />
+        @endif
+        @if ($transporting)
+            <livewire:bookings.transport-window :booking-id="$b->id" :key="'transport-'.$b->id" />
         @endif
     @endif
 </div>
