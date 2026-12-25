@@ -28,7 +28,10 @@ final class BookingProfit
             'price' => (int) $b->final_price_fils,
             'fines' => BookingBalance::activeFines($b),
             'team' => $sum(PayableType::Freelancer, PayableType::UserAssignment),
-            'extpay' => $sum(PayableType::ExternalPayment),
+            // «مدفوع خارجي» (US-034-d): a line with no payable yet is a draft's cost and counts now; once the booking is
+            // confirmed its payable is counted instead (the line then has payable_id), so nothing is counted twice.
+            'extpay' => $sum(PayableType::ExternalPayment)
+                + (int) $b->externalPayments()->whereNull('payable_id')->sum('amount_fils'),
             'ext' => $sum(PayableType::ExternalStock),
             'prod' => (int) $b->items()->where('line_type', LineType::Product->value)->sum('cost_fils'),
             'pts' => (int) $b->payments()->where('method', PaymentMethod::LoyaltyPoints->value)

@@ -151,6 +151,12 @@ class Booking extends Model
         return $this->hasMany(Transaction::class);
     }
 
+    /** «مدفوع خارجي» lines (US-034-d, BR-083), in the order they were added. */
+    public function externalPayments(): HasMany
+    {
+        return $this->hasMany(BookingExternalPayment::class)->orderBy('sort_order')->orderBy('id');
+    }
+
     public function payables(): HasMany
     {
         return $this->hasMany(Payable::class);

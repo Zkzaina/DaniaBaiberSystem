@@ -133,6 +133,8 @@
                             <button type="button" class="btn sm o" data-act="add-inventory" wire:click="openLine('inventory_item')"><x-icon name="plus" /> غرض من المخزون</button>
                             <button type="button" class="btn sm o" data-act="add-product" wire:click="openLine('product')"><x-icon name="plus" /> منتج</button>
                             <button type="button" class="btn sm o" data-act="add-external" wire:click="openLine('external_item')"><x-icon name="plus" /> غرض من مورد</button>
+                            <button type="button" class="btn sm o" data-act="add-other" wire:click="openLine('other_request')"><x-icon name="plus" /> طلب آخر</button>
+                            <button type="button" class="btn sm o" data-act="add-payment" wire:click="openLine('external_payment')"><x-icon name="plus" /> مدفوع خارجي</button>
                         </div>
                     </div>
                     @forelse ($lineTree as $node)

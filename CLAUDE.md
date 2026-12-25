@@ -380,3 +380,12 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - Review change: a draft sends no message and creates no payable (A-25). The confirmed-booking part (N-10 and the supplier payable) belongs to US-036 and US-087.
 - Changes to a saved supplier item (supplier, cost, pickup, return) are audited with the same rows as the other line changes.
 - E-106 added to lang/ar/messages.php.
+
+## Other requests and external payments (US-034-d, 25-12-2026)
+- BKG-03 #14 «+ طلب آخر» and #15 «+ مدفوع خارجي» open BKG-08 (LineEditor, kinds other_request and external_payment): name (field 15), amount (16), payee (17, external payments only). No quantity, no note.
+- An other request is a booking_items line (line_type other_request, ref_id null, qty 1) and counts in the suggested price (BR-085). Amount 0 is allowed (E-004).
+- An external payment is a row of booking_external_payments (ERD table; payee added, FSD field 17). It is a cost: it never enters the suggested price (BR-083). The form's kind is BookingLines::EXTERNAL_PAYMENT; it is not a LineType, so booking_items never gets it. Amount must be above 0 (E-003).
+- BookingProfit counts an external payment with no payable yet (a draft, or a saved line not yet confirmed). Once the booking is confirmed, US-036 sets its payable_id and the payable is counted instead, so nothing counts twice. A cancelled payable drops out in both cases.
+- A draft creates no payable (A-25, review change of AC-3): payables come on confirmation (US-036).
+- Audit lines written by BookingLines::syncPayments: «إضافة مدفوع خارجي», «حذف مدفوع خارجي», «اسم مدفوع خارجي», «مبلغ «…»». These labels are ours (not from the FSD text) until the team approves them.
+- Not yet shown: BKG-07 (BookingPage) lists booking_items and payables only, so a draft's external payment is visible only in the form until US-036.

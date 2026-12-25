@@ -8,8 +8,9 @@
     use App\Support\Money;
     use Carbon\CarbonImmutable;
     $isPackage = $row['type'] === LineType::Package->value;
-    $editable = in_array($row['type'], [LineType::Service->value, LineType::Kosha->value, LineType::InventoryItem->value, LineType::Product->value, LineType::ExternalItem->value], true);
+    $editable = in_array($row['type'], [LineType::Service->value, LineType::Kosha->value, LineType::InventoryItem->value, LineType::Product->value, LineType::ExternalItem->value, LineType::OtherRequest->value, BookingLines::EXTERNAL_PAYMENT], true);
     $isSupplierItem = $row['type'] === LineType::ExternalItem->value;
+    $isPayment = $row['type'] === BookingLines::EXTERNAL_PAYMENT;
 @endphp
 <div @class(['ln', 'kid' => $kid]) data-form-line="{{ $index }}" wire:key="fl-{{ $row['uid'] }}">
     <div>
@@ -20,9 +21,11 @@
         @if ($row['options'])<div class="m" data-options>{{ $row['options'] }}</div>@endif
         @if ($row['note'])<div class="m">{{ $row['note'] }}</div>@endif
         @if (! empty($row['due']))<div class="m" data-due>موعد التسليم: <span class="num">{{ CarbonImmutable::parse($row['due'])->format('d/m/Y') }}</span></div>@endif
-        @unless ($isPackage)
+        @if ($isPayment)
+            <div class="m" data-payment-line>الجهة المستفيدة: {{ $row['payee'] ?? '—' }} · تكلفة، لا تدخل في السعر المقترح</div>
+        @elseif (! $isPackage)
             <div class="m"><span class="num">{{ $row['qty'] }} × {{ Money::number((int) $row['unit']) }} = <b>{{ Money::format(BookingLines::total($row)) }}</b></span></div>
-        @endunless
+        @endif
         @if ($isSupplierItem)
             <div class="m" data-supplier-line>المورد: {{ $row['supplier_name'] ?? '—' }} · التكلفة <span class="num">{{ Money::format((int) ($row['cost'] ?? 0)) }}</span></div>
             <div class="m">الاستلام {{ ! empty($row['pickup']) ? CarbonImmutable::parse($row['pickup'])->format('d/m/Y H:i') : '—' }} · الإرجاع {{ ! empty($row['back']) ? CarbonImmutable::parse($row['back'])->format('d/m/Y H:i') : '—' }}</div>
