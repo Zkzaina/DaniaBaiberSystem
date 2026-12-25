@@ -370,3 +370,13 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - warehouse_tasks.due_at may be empty: a held task of a booking postponed with no new date (US-040) says «بلا موعد» and comes after every date.
 - Koshas located in «المستودع» are in the prep and return tasks like stock items and products (US-024 AC-4, A-68), in ConfirmationEffects::warehouseLines().
 - The N-18 task texts are the variants task_changed, task_cancelled and task_suspended in lang/ar/notifications.php; the stories that change a task send them (US-040, US-041, US-087).
+
+## Supplier items (US-034-c, 25-12-2026)
+- BKG-03 #12 «+ غرض من مورد» opens BKG-08 (LineEditor, kind external_item) for fields 10–14 and the customer price (field 5). A supplier item has no catalogue row: ref_id stays null, and its name is typed (field 11, suggestions from the supplier's earlier items).
+- The supplier is booking_items.supplier_id; cost_fils is the cost to the supplier (never in the suggested price or a customer total, BR-071). supplier_receive_at and supplier_return_at hold the pickup and return (E-106 when the return is before the pickup).
+- A new line starts with supplier_return_status 'ordered' («مطلوب») and supplier_confirmed_at null («غير مؤكد»). Saved lines keep both. BKG-07 reads the same status (BookingPage::EXTERNAL_STATUS).
+- The supplier list is Supplier::active(). A saved line keeps its own supplier even when it is disabled now (A-58).
+- «+ مورد جديد» in BKG-08 opens SUP-02 in its short form (picker 'line'), which is embedded in the booking form. It returns with the new supplier chosen.
+- Review change: a draft sends no message and creates no payable (A-25). The confirmed-booking part (N-10 and the supplier payable) belongs to US-036 and US-087.
+- Changes to a saved supplier item (supplier, cost, pickup, return) are audited with the same rows as the other line changes.
+- E-106 added to lang/ar/messages.php.

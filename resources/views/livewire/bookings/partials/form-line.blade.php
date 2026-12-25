@@ -8,7 +8,8 @@
     use App\Support\Money;
     use Carbon\CarbonImmutable;
     $isPackage = $row['type'] === LineType::Package->value;
-    $editable = in_array($row['type'], [LineType::Service->value, LineType::Kosha->value, LineType::InventoryItem->value, LineType::Product->value], true);
+    $editable = in_array($row['type'], [LineType::Service->value, LineType::Kosha->value, LineType::InventoryItem->value, LineType::Product->value, LineType::ExternalItem->value], true);
+    $isSupplierItem = $row['type'] === LineType::ExternalItem->value;
 @endphp
 <div @class(['ln', 'kid' => $kid]) data-form-line="{{ $index }}" wire:key="fl-{{ $row['uid'] }}">
     <div>
@@ -22,6 +23,11 @@
         @unless ($isPackage)
             <div class="m"><span class="num">{{ $row['qty'] }} × {{ Money::number((int) $row['unit']) }} = <b>{{ Money::format(BookingLines::total($row)) }}</b></span></div>
         @endunless
+        @if ($isSupplierItem)
+            <div class="m" data-supplier-line>المورد: {{ $row['supplier_name'] ?? '—' }} · التكلفة <span class="num">{{ Money::format((int) ($row['cost'] ?? 0)) }}</span></div>
+            <div class="m">الاستلام {{ ! empty($row['pickup']) ? CarbonImmutable::parse($row['pickup'])->format('d/m/Y H:i') : '—' }} · الإرجاع {{ ! empty($row['back']) ? CarbonImmutable::parse($row['back'])->format('d/m/Y H:i') : '—' }}</div>
+            <div class="m">الحالة: <b data-ext-status>{{ \App\Livewire\Bookings\BookingPage::EXTERNAL_STATUS[$row['ext_status'] ?? 'ordered'] ?? 'مطلوب' }}</b></div>
+        @endif
         @if ($warning)
             <div class="banner w" role="alert" data-w101><x-icon name="alert" /><span>{{ $warning }}</span></div>
         @endif

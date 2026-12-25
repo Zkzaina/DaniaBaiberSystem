@@ -26,6 +26,9 @@ use Illuminate\Support\Str;
  *   note    the line note
  *   due     the delivery date of a made-to-order product (Y-m-d), or null (US-034-b)
  *   parent  the uid of the package line this row belongs to, or null
+ *   supplier, supplier_name, cost, pickup, back, ext_status  a supplier item only (US-034-c): the supplier id and name,
+ *           the cost to the supplier in fils, the pickup and return times (Y-m-d H:i), and the supplier return status
+ *           («مطلوب» for a new line). ref_id is null for a supplier item: it has no catalogue row.
  *
  * A package line is one line at its branch price; its contents sit under it at price 0 («ضمن الباقة»). The suggested
  * price is the sum of every line (A-36): team amounts and external payments are costs and never part of it.
@@ -37,6 +40,9 @@ final class BookingLines
         'package' => 'باقة', 'service' => 'خدمة', 'kosha' => 'كوشة', 'inventory_item' => 'غرض تأجير',
         'product' => 'منتج', 'external_item' => 'مخزون خارجي', 'other_request' => 'طلب آخر',
     ];
+
+    /** The supplier return status of a new supplier item («مطلوب»; BookingPage::EXTERNAL_STATUS). */
+    public const ORDERED = 'ordered';
 
     public static function uid(): string
     {
@@ -56,7 +62,7 @@ final class BookingLines
     /** The rows of a saved booking, in their order. */
     public static function rowsOf(Booking $b): array
     {
-        return $b->items()->orderBy('sort_order')->orderBy('id')->get()->map(fn (BookingItem $i) => [
+        return $b->items()->with('supplier:id,name')->orderBy('sort_order')->orderBy('id')->get()->map(fn (BookingItem $i) => [
             'uid' => 'b'.$i->id,
             'id' => $i->id,
             'type' => $i->line_type->value,
@@ -69,6 +75,12 @@ final class BookingLines
             'note' => $i->notes,
             'due' => $i->delivery_due_at?->toDateString(),
             'parent' => $i->parent_line_id ? 'b'.$i->parent_line_id : null,
+            'supplier' => $i->supplier_id,
+            'supplier_name' => $i->supplier?->name,
+            'cost' => $i->cost_fils !== null ? (int) $i->cost_fils : null,
+            'pickup' => $i->supplier_receive_at?->format('Y-m-d H:i'),
+            'back' => $i->supplier_return_at?->format('Y-m-d H:i'),
+            'ext_status' => $i->supplier_return_status,
         ])->values()->all();
     }
 
@@ -218,14 +230,47 @@ final class BookingLines
             'sort_order' => $sort,
         ];
 
+        $external = $r['type'] === LineType::ExternalItem->value;
+        if ($external) {
+            // US-034-c: a supplier item keeps its supplier, its cost and its dates. A new line starts «مطلوب» (ordered) and
+            // «غير مؤكد» (no supplier confirmation yet); a saved line keeps its status and confirmation.
+            $data += [
+                'supplier_id' => $r['supplier'] ?? null,
+                'cost_fils' => $r['cost'] ?? null,
+                'supplier_receive_at' => $r['pickup'] ?? null,
+                'supplier_return_at' => $r['back'] ?? null,
+            ];
+        }
+
         $old = $r['id'] ? $before->get($r['id']) : null;
         if ($old === null) {
+            if ($external) {
+                $data += ['supplier_return_status' => self::ORDERED, 'supplier_confirmed_at' => null];
+            }
             $line = $b->items()->create($data);
             if (! $creating) {
                 $audit[] = Audit::row('إضافة بند', null, $r['name'].' × '.$r['qty'].' ('.Money::number($r['unit']).')');
             }
 
             return $line->id;
+        }
+
+        if ($external && ! $creating) {
+            $oldSupplier = $old->supplier?->name;
+            if ((int) $old->supplier_id !== (int) ($r['supplier'] ?? 0)) {
+                $audit[] = Audit::row('مورد «'.$r['name'].'»', $oldSupplier, $r['supplier_name'] ?? null);
+            }
+            if ((int) $old->cost_fils !== (int) ($r['cost'] ?? 0)) {
+                $audit[] = Audit::row('تكلفة «'.$r['name'].'»', Money::number((int) $old->cost_fils), Money::number((int) ($r['cost'] ?? 0)));
+            }
+            $oldPickup = $old->supplier_receive_at?->format('Y-m-d H:i');
+            if ($oldPickup !== ($r['pickup'] ?? null)) {
+                $audit[] = Audit::row('استلام «'.$r['name'].'» من المورد', $oldPickup, $r['pickup'] ?? null);
+            }
+            $oldBack = $old->supplier_return_at?->format('Y-m-d H:i');
+            if ($oldBack !== ($r['back'] ?? null)) {
+                $audit[] = Audit::row('إرجاع «'.$r['name'].'» للمورد', $oldBack, $r['back'] ?? null);
+            }
         }
 
         if (! $creating && (int) $old->qty !== (int) $r['qty']) {
