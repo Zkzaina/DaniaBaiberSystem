@@ -48,12 +48,16 @@
                         @if ($a->costumeColor) · <span class="sw" style="background:{{ $a->costumeColor->color }}"></span> {{ $a->costumeColor->name }} @else · بدون لون @endif
                         · الرسالة: <b @class([$msgClass === 'st-void' ? 'err-t' : ''])>{{ $msgLabel }}</b>
                         · <span data-confirmation="{{ $a->confirmation_status->value }}" style="color:var(--{{ $confirmed ? 'ok' : 'warn' }})">{{ $confirmed ? 'مؤكد' : 'غير مؤكد' }}</span>
+                        @if ($confirmed && $a->confirmer && $a->confirmed_at)<span class="small muted" data-confirmed-by>بواسطة {{ $a->confirmer->name }} في {{ \App\Support\AmmanTime::dateTime($a->confirmed_at) }}</span>@endif
                     </div>
                     @if ($phone)
                         <div class="row" style="gap:4px;flex-wrap:wrap;margin-top:4px"><x-phone-links :number="$phone" /></div>
                     @endif
                     @if ($live)
                         <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px" x-data>
+                            @unless ($confirmed)<button type="button" class="btn sm o" data-act="confirm-assign" wire:click="confirmAssignment({{ $a->id }})">تأشير كمؤكد</button>@endunless
+                            @php $failedMsg = $messageOf[$a->id] ?? null; @endphp
+                            @if ($failedMsg && $failedMsg->status === \App\Models\Message::FAILED && $failedMsg->phone)<button type="button" class="btn sm o" data-act="resend-message" wire:click="resendMessage({{ $failedMsg->id }})">إعادة الإرسال</button>@endif
                             <button type="button" class="btn sm o" data-act="edit-assign" wire:click="assign({{ $a->id }})">تعديل</button>
                             <button type="button" class="btn sm o" data-act="remove-assign" style="color:var(--err)"
                                     x-on:click="Dania.confirm({ code: 'C-105', title: 'إلغاء التعيين', danger: true, vars: { 'الاسم': @js($person?->name ?? ''), 'الدور': @js($a->role?->name ?? '') }, then: () => $wire.removeRow({{ $a->id }}) })">إلغاء التعيين</button>

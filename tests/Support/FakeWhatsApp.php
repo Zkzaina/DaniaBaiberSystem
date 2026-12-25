@@ -4,12 +4,16 @@ namespace Tests\Support;
 
 use App\Contracts\WhatsApp;
 use App\Messaging\WhatsAppConnectionFailed;
+use App\Messaging\WhatsAppSendFailed;
 
 /** Keeps the WhatsApp messages a test sent, full text included, and sends nothing. */
 class FakeWhatsApp implements WhatsApp
 {
     /** @var list<array{phone: string, text: string, masked: string}> */
     public array $sent = [];
+
+    /** US-037-b: when true, the next send is refused like a provider failure (E-122). */
+    public bool $refuse = false;
 
     public static function install(): self
     {
@@ -21,6 +25,9 @@ class FakeWhatsApp implements WhatsApp
 
     public function send(string $phone, string $text, string $masked): ?string
     {
+        if ($this->refuse) {
+            throw new WhatsAppSendFailed('refused by the fake');
+        }
         $this->sent[] = compact('phone', 'text', 'masked');
 
         return null;

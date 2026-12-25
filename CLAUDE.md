@@ -390,3 +390,9 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - Audit lines written by BookingLines::syncPayments: «إضافة مدفوع خارجي», «حذف مدفوع خارجي», «اسم مدفوع خارجي», «مبلغ «…»». These labels are ours (not from the FSD text) until the team approves them.
 - Not yet shown: BKG-07 (BookingPage) lists booking_items and payables only, so a draft's external payment is visible only in the form until US-036.
 - Follow-up done: ConfirmationEffects::externalPayables() makes one payable «مدفوع خارجي» per external payment on confirmation (due on the event day, like the prototype's makePayables), and sets the row's payable_id, so BookingProfit counts it once. Tests: tests/Feature/US-036/ExternalPaymentPayableTest.php.
+
+## Team confirmation and resend (US-037-b, 25-12-2026)
+- BKG-07 #30 «تأشير كمؤكد» (team row) calls BookingTeam::confirm(): stores confirmed_by and confirmed_at, writes the audit line «تأكيد حضور», and does nothing when the assignment is already confirmed. The row shows who and when (S-119). N-20 stays with US-091.
+- BKG-07 #31 «إعادة الإرسال» (team row and messages tab) calls BookingPage::resendMessage() → Messenger::resend(): only a failed message with a phone can be sent again; the same text goes to the same number. A success adds a new line to the log and keeps the failed one (S-124). A refusal by the provider (App\Messaging\WhatsAppSendFailed) shows E-122 and adds no line.
+- The log driver never fails, so «فشلت» appears only in tests until US-090 makes the provider throw WhatsAppSendFailed. Tests simulate the refusal with FakeWhatsApp::$refuse.
+- Both actions follow BookingPage::can($b, 'team'): not on completed or cancelled bookings.

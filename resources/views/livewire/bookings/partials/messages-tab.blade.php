@@ -1,6 +1,6 @@
 {{-- BKG-07 «الرسائل» (US-048b), as the prototype's PANE.msg: the booking's messages from the log (FSD 6.11), newest
      first: the recipient and their type, the template, the time, the status and the failure reason; «عرض النص» shows
-     the text. «إعادة الإرسال» of a failed message comes with US-037-b. --}}
+     the text. «إعادة الإرسال» of a failed message (US-037-b) shows for a message with a number. --}}
 @php
     use App\Livewire\Bookings\BookingPage;
     use App\Support\AmmanTime;
@@ -30,6 +30,9 @@
                                 <button type="button" class="btn sm o" data-message-text="{{ $m->id }}"
                                         x-on:click="const r = $el.closest('tr'); text = { title: r.dataset.template, to: r.dataset.to, at: r.dataset.at, body: r.querySelector('[data-message-body]').textContent }">عرض النص</button>
                                 <div hidden data-message-body>{{ $m->body }}</div>
+                                @if ($m->status === 'failed' && $m->phone && \App\Livewire\Bookings\BookingPage::can($b, 'team'))
+                                    <button type="button" class="btn sm o" data-message-resend="{{ $m->id }}" wire:click="resendMessage({{ $m->id }})">إعادة الإرسال</button>
+                                @endif
                             </td>
                         </tr>
                     @endforeach
