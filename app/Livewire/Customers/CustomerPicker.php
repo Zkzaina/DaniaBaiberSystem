@@ -5,6 +5,9 @@ namespace App\Livewire\Customers;
 use App\Enums\Role;
 use App\Models\Customer;
 use App\Support\ArabicText;
+use App\Support\CustomerStats;
+use App\Support\LoyaltyPoints;
+use App\Support\Money;
 use Illuminate\Database\Eloquent\Collection;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Modelable;
@@ -45,7 +48,7 @@ class CustomerPicker extends Component
         $folded = ArabicText::normalize($text);
         $digits = ArabicText::digits($text);
 
-        return Customer::query()
+        $customers = Customer::query()
             ->withCount('bookings')
             ->where(function ($q) use ($folded, $digits) {
                 $q->where('name_search', 'like', ArabicText::contains($folded));
@@ -54,12 +57,35 @@ class CustomerPicker extends Component
                 }
             })
             ->orderBy('name')->orderBy('id')->limit(self::LIMIT)->get();
+
+        // the credit and points shown in each result (BR-195): one points query for all of them
+        $points = LoyaltyPoints::signedBalances($customers->pluck('id')->all());
+        foreach ($customers as $c) {
+            $c->setAttribute('credit', CustomerStats::credit($c));
+            $c->setAttribute('points', $points[$c->id] ?? 0);
+        }
+
+        return $customers;
     }
 
     #[Computed]
     public function chosen(): ?Customer
     {
         return $this->customerId ? Customer::find($this->customerId) : null;
+    }
+
+    /** The line under the chosen customer (BR-195): «رصيد {س} د.أ · نقاط الولاء {ن} نقطة = {ق} د.أ», only the parts that exist. */
+    public function balanceLine(Customer $c): string
+    {
+        $parts = [];
+        if (($credit = CustomerStats::credit($c)) > 0) {
+            $parts[] = 'رصيد '.Money::number($credit).' د.أ';
+        }
+        if (($points = LoyaltyPoints::signedBalanceOf($c->id)) !== 0) {
+            $parts[] = 'نقاط الولاء '.LoyaltyPoints::figure($points);
+        }
+
+        return implode(' · ', $parts);
     }
 
     public function choose(int $id): void

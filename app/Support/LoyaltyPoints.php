@@ -107,6 +107,45 @@ final class LoyaltyPoints
         return null;
     }
 
+    /** The balance as it is, negative included: CUS-03 and CMP-10 show it (BR-197). balanceOf() never goes below 0. */
+    public static function signedBalanceOf(?int $customerId): int
+    {
+        if (! $customerId) {
+            return 0;
+        }
+
+        return (int) PointsEntry::query()->where('customer_id', $customerId)->sum('points');
+    }
+
+    /**
+     * The signed balances of several customers at once (CMP-10 results): customer id => points.
+     *
+     * @param  list<int>  $customerIds
+     * @return array<int, int>
+     */
+    public static function signedBalances(array $customerIds): array
+    {
+        if ($customerIds === []) {
+            return [];
+        }
+
+        return PointsEntry::query()->whereIn('customer_id', $customerIds)->groupBy('customer_id')
+            ->selectRaw('customer_id, SUM(points) AS total')
+            ->pluck('total', 'customer_id')->map(fn ($v) => (int) $v)->all();
+    }
+
+    /** A signed number of points with a real minus sign (NFR-14): 52, −5. */
+    public static function signedNumber(int $points): string
+    {
+        return ($points < 0 ? '−' : '').number_format(abs($points));
+    }
+
+    /** The figure as the screens show it: «52 نقطة = 5.200 د.أ», «−5 نقطة = −0.500 د.أ». */
+    public static function figure(int $points): string
+    {
+        return self::signedNumber($points).' نقطة = '.Money::format(self::valueFils($points, self::pointsPerJod()));
+    }
+
     /** The label with the balance, as the prototype shows it: «نقاط الولاء (52 نقطة = 5.200 د.أ)». */
     public static function methodLabel(int $customerId): string
     {

@@ -10,4 +10,16 @@ enum PointsKind: string
     case ReturnedPayment = 'returned_payment';    // US-086-a: a points payment cancelled
     case Deducted = 'deducted';                   // US-086-a: points taken back
     case ReturnedBooking = 'returned_booking';    // US-086-a: a booking cancelled
+
+    /** The movement's name, used when a line has no note. */
+    public function label(): string
+    {
+        return match ($this) {
+            self::Earned => 'مكتسبة',
+            self::Redeemed => 'مستخدمة',
+            self::ReturnedPayment => 'إرجاع بعد إلغاء دفعة',
+            self::Deducted => 'خصم',
+            self::ReturnedBooking => 'إرجاع بعد إلغاء حجز',
+        };
+    }
 }

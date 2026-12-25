@@ -73,6 +73,7 @@ final class CustomerStats
             'paid' => array_sum($paid),
             'remaining' => $remaining,
             'credit' => self::credit($customer),
+            'points' => LoyaltyPoints::signedBalanceOf($customer->id),   // negative when a cancelled payment took back more (BR-197)
             'rating' => null, // average rating: reviews come with US-069
         ];
     }

@@ -1,6 +1,7 @@
 {{-- CUS-03 · ملف العميل (US-020), as the prototype: header card, figures, tabs. --}}
 @php
     use App\Support\AmmanTime;
+    use App\Support\LoyaltyPoints;
     use App\Support\Phone;
 @endphp
 <div>
@@ -37,6 +38,7 @@
             <span><small>المدفوع</small><b data-fig="paid">{{ money($stats['paid']) }}</b></span>
             <span><small>المتبقي عليه</small><b data-fig="remaining" @class(['err-t' => $stats['remaining'] > 0])>{{ money($stats['remaining']) }}</b></span>
             <span><small>الرصيد الدائن</small><b data-fig="credit" class="ok-t">{{ money($stats['credit']) }}</b></span>
+            <span><small>نقاط الولاء</small><b data-fig="points" @class(['err-t' => $stats['points'] < 0])>{{ LoyaltyPoints::figure($stats['points']) }}</b></span>
             <span><small>متوسط تقييمه</small><b data-fig="rating">{{ $stats['rating'] ? number_format($stats['rating'], 1).' ★' : '—' }}</b></span>
         </div>
 
@@ -86,6 +88,29 @@
                                         <td class="num {{ $signed > 0 ? 'ok-t' : 'err-t' }}" data-amount>{{ $signed > 0 ? '+' : '−' }}{{ money(abs($signed)) }}</td>
                                         <td class="num" data-balance><b>{{ money($balance) }}</b></td>
                                         <td class="num" dir="ltr">{{ $e->booking?->number ?? '—' }}</td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @endif
+            @elseif ($tab === 'points')
+                @if (! $pointLines)
+                    <p class="muted">لا توجد حركات نقاط.</p>
+                @else
+                    <div class="scroll">
+                        <table class="tbl btbl">
+                            <thead><tr><th>التاريخ</th><th>الحركة</th><th>النقاط</th><th>الرصيد بعدها</th><th>الحجز</th><th>من نفّذ</th></tr></thead>
+                            <tbody>
+                                @foreach ($pointLines as ['entry' => $e, 'balance' => $balance])
+                                    <tr data-points="{{ $e->id }}" wire:key="pt{{ $e->id }}"
+                                        @if ($e->booking) data-go x-data x-on:click="location.href = @js(route('bkg07', $e->booking_id))" @endif>
+                                        <td class="num">{{ $e->created_at ? AmmanTime::dateTime($e->created_at) : '—' }}</td>
+                                        <td>{{ $e->note ?: $e->kind->label() }}</td>
+                                        <td class="num {{ $e->points < 0 ? 'err-t' : 'ok-t' }}" data-amount>{{ $e->points > 0 ? '+' : '' }}{{ LoyaltyPoints::signedNumber($e->points) }}</td>
+                                        <td class="num {{ $balance < 0 ? 'err-t' : '' }}" data-balance><b>{{ LoyaltyPoints::signedNumber($balance) }} نقطة</b></td>
+                                        <td class="num" dir="ltr">{{ $e->booking?->number ?? '—' }}</td>
+                                        <td>{{ $e->creator?->name ?? '—' }}</td>
                                     </tr>
                                 @endforeach
                             </tbody>
