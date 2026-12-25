@@ -164,7 +164,7 @@ Route::middleware('auth')->group(function () use ($soon) {
         Route::get('/reports/day', $soon('تقرير اليوم', 'RPT-02'))->name('rpt02');   // US-077
         // BKG-07 tabs (US-048b): windows of later stories open «قيد البناء» until they are built.
         Route::get('/bookings/{booking}/assign', BookingPage::class)->whereNumber('booking')->defaults('assign', true)->name('bkg09');   // US-037-a: BKG-09 over BKG-07
-        Route::get('/bookings/{booking}/security', $soon('التأمين وإرجاعه', 'BKG-11'))->whereNumber('booking')->name('bkg11');   // US-038
+        Route::get('/bookings/{booking}/security', BookingPage::class)->whereNumber('booking')->name('bkg11');   // US-038: BKG-11 over BKG-07
         Route::get('/bookings/{booking}/fine', $soon('إضافة غرامة', 'BKG-12'))->whereNumber('booking')->name('bkg12');   // US-039
         // BKG-10 · تسجيل دفعة (US-035): since US-048b a window over BKG-07; this route opens the page with the window open
         // (BKG-01 and the other screens that record a payment). DOC-02 «إيصال» is US-053.

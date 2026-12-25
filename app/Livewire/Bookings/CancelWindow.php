@@ -10,6 +10,7 @@ use App\Support\BookingBalance;
 use App\Support\BookingCancellation;
 use App\Support\BookingPostponement;
 use App\Support\Money;
+use App\Support\SecurityDeposits;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 
@@ -130,6 +131,8 @@ class CancelWindow extends Component
             'paidText' => Money::number($paid),
             'unpaidText' => Money::number($unpaid),
             'recipients' => $b ? collect(BookingPostponement::parties($b))->pluck('name')->all() : [],
+            // W-103 (US-038): a refundable deposit not returned yet; it never blocks the cancellation
+            'securityWarning' => $b ? SecurityDeposits::warning($b) : null,
         ]);
     }
 

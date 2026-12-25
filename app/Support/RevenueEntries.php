@@ -143,6 +143,7 @@ final class RevenueEntries
      */
     private static function cancelled(Transaction $tx, User $by): void
     {
+        SecurityDeposits::entryCancelled($tx);   // US-038: a cancelled deposit entry frees the deposit (A-53)
         $payment = $tx->payment;
         if ($tx->booking) {
             BookingBalance::refresh($tx->booking);

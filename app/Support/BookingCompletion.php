@@ -55,7 +55,7 @@ final class BookingCompletion
             'dayOk' => $dayOk,
             'dayRequired' => $dayRequired,
             'productsOk' => $productsOk,
-            'warnings' => self::warnings($b),
+            'warnings' => [...self::warnings($b), ...array_filter([SecurityDeposits::warning($b)])],   // W-103 (US-038)
             'blocked' => $blocked,
         ];
     }

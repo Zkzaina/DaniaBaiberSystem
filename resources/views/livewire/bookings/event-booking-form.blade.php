@@ -290,7 +290,7 @@
                         @endforeach
                     </div>
                 </x-field>
-                @if ($this->showsBox())
+                @if ($this->showsBox() || trim($security) !== '')
                     <x-field name="cash_branch_id" label="الصندوق" required>
                         <select id="cash_branch_id" class="in" wire:model="cash_branch_id">
                             <option value="">اختاري…</option>
@@ -304,6 +304,26 @@
                     <x-field name="reference_no" label="رقم المرجع">
                         <input id="reference_no" class="in" dir="ltr" maxlength="50" wire:model="reference_no">
                     </x-field>
+                @endif
+                {{-- US-038 · fields 26–28, the security deposit (BKG-03 #26): a draft keeps it unrecorded; «حفظ وتأكيد» records it --}}
+                @if ($securityOpen)
+                    <x-amount name="security" label="مبلغ التأمين" wire:model.live.blur="security" />
+                    <x-field name="security_type" label="النوع" required>
+                        <div class="seg" role="radiogroup" aria-label="النوع">
+                            @foreach (\App\Enums\SecurityType::cases() as $t)
+                                <label class="chip pick"><input type="radio" name="security_type" value="{{ $t->value }}" wire:model.live="security_type" data-security-type="{{ $t->value }}"> {{ $t->label() }}</label>
+                            @endforeach
+                        </div>
+                    </x-field>
+                    <x-field name="security_method" label="طريقة الدفع" required>
+                        <div class="seg" role="radiogroup" aria-label="طريقة دفع التأمين">
+                            @foreach ([PaymentMethod::Cash, PaymentMethod::Cliq, PaymentMethod::Bank] as $m)
+                                <label class="chip pick"><input type="radio" name="security_method" value="{{ $m->value }}" wire:model.live="security_method" data-security-method="{{ $m->value }}"> {{ $m->label() }}</label>
+                            @endforeach
+                        </div>
+                    </x-field>
+                @else
+                    <div class="row" style="justify-content:flex-end"><button type="button" class="btn sm o" wire:click="$set('securityOpen', true)" data-act="sec-open"><x-icon name="plus" /> تأمين</button></div>
                 @endif
                 @endunless
                 <div class="sep"></div>
