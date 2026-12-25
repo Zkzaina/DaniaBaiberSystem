@@ -4,12 +4,13 @@
     The buttons wait for the sheet to load (FSD DOC-01 #2 and #3); a grey sheet shows until then.
 
         <x-doc-page :sheet="$sheet" note="نصف A4 أفقي على ورقة A4" />
+        <x-doc-page :sheet="$sheet" note="A4 عمودي" :warn="msg('W-701')" />       a line above the sheet, never printed
 
     On a phone «تنزيل PDF» opens the device's share menu; without one, or if it cannot open, the file is downloaded.
     Without a connection the loaded sheet still prints (its audit line is written when the connection is back), and
     «تنزيل PDF», which the server makes, waits for the connection.
 --}}
-@props(['sheet', 'note'])
+@props(['sheet', 'note', 'warn' => null])
 <div data-doc-page x-data="{
         ready: false,
         online: navigator.onLine,
@@ -22,13 +23,16 @@
         },
         async loaded() {
             // the Arabic fonts too, so a quick «طباعة» does not print in another font; 3 seconds at most
-            await Promise.race([this.$refs.frame.contentDocument.fonts.ready, new Promise(r => setTimeout(r, 3000))]);
+            const sheet = this.$refs.frame.contentWindow;
+            await Promise.race([sheet.document.fonts.ready, new Promise(r => setTimeout(r, 3000))]);
+            await sheet.sheetReady; // a long document is dealt out to its pages first (print-pages.blade.php)
             this.ready = true;
             this.fit();
+            sheet.document.fonts.ready.then(() => this.fit()); // slow fonts change the height
         },
         fit() {
             const f = this.$refs.frame, box = this.$refs.box;
-            const h = f.contentDocument.documentElement.scrollHeight;
+            const h = f.contentDocument.body.offsetHeight; // not scrollHeight, which never goes below the frame's own height
             const size = () => {
                 const w = box.clientWidth, s = Math.min(1, w / 794);
                 f.style.height = h + 'px';
@@ -70,6 +74,9 @@
         <span class="grow"></span>
         <span class="muted small">{{ $note }}</span>
     </div>
+    @if ($warn)
+        <div class="banner w" data-warn><x-icon name="alert" /><span>{{ $warn }}</span></div>
+    @endif
     <div class="docs" wire:ignore>
         <div class="skel" x-show="! ready" data-state="loading" aria-busy="true" aria-label="جارٍ التحميل"></div>
         {{-- always laid out, with no height until it has loaded: a hidden frame cannot be measured --}}

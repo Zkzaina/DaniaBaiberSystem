@@ -2,6 +2,8 @@
 
 namespace App\Support;
 
+use App\Enums\BookingStatus;
+use App\Models\Booking;
 use DOMDocument;
 use DOMElement;
 use DOMNode;
@@ -51,6 +53,41 @@ final class ContractTerms
         $all = Settings::all();
 
         return array_combine(self::keys(), array_map(fn ($k) => (string) ($all[$k] ?? ''), self::keys()));
+    }
+
+    /**
+     * A booking keeps the terms of the moment it is confirmed (team decision 2, US-052), called by ConfirmationEffects.
+     * It is not an edit of the booking: no audit line and no new version.
+     */
+    public static function keep(Booking $b): void
+    {
+        Settings::forget();   // read again: the import confirms bookings in a worker that stays on between jobs
+        $kept = ['contract_terms_snapshot' => json_encode(self::current(), JSON_UNESCAPED_UNICODE), 'contract_terms_snapshot_at' => now()];
+        Booking::query()->whereKey($b->getKey())->update($kept);
+        $b->forceFill($kept)->syncOriginalAttributes(array_keys($kept));
+    }
+
+    /**
+     * The terms the contract of this booking prints: the ones it kept when it was confirmed. A draft prints the terms
+     * saved now, and so does a booking confirmed before any term was written, which has none to keep.
+     */
+    public static function of(Booking $b): array
+    {
+        $kept = $b->status === BookingStatus::Draft ? null : json_decode((string) $b->contract_terms_snapshot, true);
+
+        return is_array($kept) && ! self::isEmpty($kept) ? $kept : self::current();
+    }
+
+    /** None of the five terms is written (W-701). The footer note alone does not count, as in the prototype. */
+    public static function isEmpty(array $terms): bool
+    {
+        foreach (array_keys(self::TERMS) as $key) {
+            if (self::text($terms[$key] ?? '') !== '') {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /** The label of a key in SET-06 (also the audit line's field). */

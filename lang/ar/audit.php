@@ -36,6 +36,8 @@ return [
         'confirm' => 'تأكيد',   // US-065: FIN-01 «تأكيد» of a revenue entry
         'print_receipt' => 'طباعة إيصال',   // US-053: DOC-02 on the booking
         'download_receipt' => 'تنزيل إيصال',   // US-053
+        'print_contract' => 'طباعة العقد',   // US-052: DOC-01 on the booking
+        'download_contract' => 'تنزيل العقد',   // US-052
     ],
 
     // Who did it, when it was not a staff member's own action (FSD §4.1, SET-10).

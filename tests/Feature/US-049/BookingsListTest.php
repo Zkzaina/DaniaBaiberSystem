@@ -294,7 +294,7 @@ it('US-049 «اتصال بالعميل» and «واتساب العميل» show 
 
 it('US-049 placeholders of later stories open «قيد البناء» for staff only', function () {
     $b = bookingAt('2026-12-26 18:00');
-    foreach ([route('org01', $b->id), route('doc01', $b->id), route('bkg17', $b->id), route('bkg.modify', $b->id), route('rpt02'), route('rpt03')] as $url) {
+    foreach ([route('org01', $b->id), route('bkg17', $b->id), route('bkg.modify', $b->id), route('rpt02'), route('rpt03')] as $url) {
         $this->actingAs($this->em)->get($url)->assertOk()->assertSee('قيد البناء');
     }
     $this->actingAs(User::factory()->role(Role::WH)->create())->get(route('doc01', $b->id))->assertForbidden();

@@ -32,6 +32,7 @@ use Illuminate\Support\Facades\DB;
  * - warehouse: one prep and one return task for the lines located in «المستودع», and N-17 to every warehouse user (BR-061);
  * - ready products of an event booking taken out of stock, with a «sale» movement and an audit line (A-51);
  * - payables «مستحق» for the external stock cost of each supplier line (BR-127);
+ * - the contract terms of this moment, kept for every later print (team decision 2, US-052);
  * - one commission line for the creator when she is a staff member and the booking is an event (BR-150);
  * - N-01 to the customer and N-10 to each supplier, queued after the commit.
  * The team (US-037-a): a payable per amount and N-02/N-27 to each person, through BookingTeam::announceAll().
@@ -43,6 +44,8 @@ final class ConfirmationEffects
     {
         $now = CarbonImmutable::now(AmmanTime::ZONE);
         $lines = $b->items()->get();
+
+        ContractTerms::keep($b);   // US-052: an imported booking too
 
         // The team: a payable for each amount and N-02/N-27 to each person, but no message for an imported booking.
         BookingTeam::announceAll($b, ! $b->is_imported);
