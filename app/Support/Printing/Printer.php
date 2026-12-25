@@ -70,8 +70,8 @@ class Printer
             $page = $browser->createPage();
             $page->setViewport(...($doc->landscape ? [1123, 794] : [794, 1123]))->await();
             $page->setHtml($this->html($doc), 30000);
-            // Wait for the Arabic fonts and the logo before taking the page.
-            $page->evaluate('document.fonts.ready.then(() => true)')->getReturnValue(15000);
+            // Wait for the Arabic fonts and the logo before taking the page, and for <x-print-pages> to deal it out to pages.
+            $page->evaluate('document.fonts.ready.then(() => window.sheetReady).then(() => true)')->getReturnValue(15000);
 
             return $make($page);
         } finally {
