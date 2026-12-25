@@ -44,6 +44,42 @@ final class Xlsx
         $writer->close();
     }
 
+    /**
+     * A workbook with one sheet per part (RPT-04, US-079): a bold header row, then the rows. The cells listed in
+     * `money` hold fils (whole numbers) and are written as dinars with three decimals.
+     *
+     * @param  list<array{name: string, header: list<string>, rows: list<list<string|int|float|null>>, money: list<int>}>  $sheets
+     */
+    public static function writeSheets(string $path, array $sheets): void
+    {
+        $writer = new Writer;
+        $writer->openToFile($path);
+
+        $bold = (new Style)->setFontBold();
+        $money = (new Style)->setFormat('#,##0.000');
+        foreach ($sheets as $i => $sheet) {
+            $current = $i === 0 ? $writer->getCurrentSheet() : $writer->addNewSheetAndMakeItCurrent();
+            $current->setName(self::sheetName($sheet['name']));
+            $current->setSheetView((new SheetView)->setRightToLeft(true));
+            foreach ($sheet['header'] as $col => $_) {
+                $current->setColumnWidth(in_array($col, $sheet['money'], true) ? 16 : 22, $col + 1);
+            }
+
+            $writer->addRow(Row::fromValues($sheet['header'], $bold));
+            foreach ($sheet['rows'] as $row) {
+                $writer->addRow(new Row(array_map(
+                    fn ($value, $col) => in_array($col, $sheet['money'], true) && is_int($value)
+                        ? Cell::fromValue(round($value / 1000, 3), $money)
+                        : Cell::fromValue($value),
+                    $row,
+                    array_keys($row),
+                )));
+            }
+        }
+
+        $writer->close();
+    }
+
     /** Excel allows 31 characters and no : \ / ? * [ ] in a sheet name. */
     private static function sheetName(string $name): string
     {

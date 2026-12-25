@@ -581,3 +581,13 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - Tests: tests/Feature/US-086-a. Settings::forget() before and after each test: the settings cache is static and leaks across tests.
 - Not done here: the points in the profit and the reports (US-086-b).
 - Pre-existing, not changed here: a «رصيد العميل» payment cancelled after the booking was cancelled gives its credit back twice (the booking cancellation already returns the paid money to credit).
+
+## Revenue and payments report (US-079, 26-12-2026)
+- RPT-04 is App\Livewire\Reports\RevenueReportPage (route rpt04, `/reports/revenue`, from FIN-01 «تقرير الفترة» with ?from=&to=&branch=). SA, AD and EM; WH refused. The period defaults to the first of this month to today.
+- Every number is App\Support\Reports\RevenueReport::build(): the cards follow FSD §9 (KPI-05 received and KPI-07 paid count the box methods only; KPI-06 pending; KPI-08 net = KPI-05 − KPI-07; KPI-09 booking profit from BookingProfit::of over BookingAgenda::counted()/between(); KPI-10 open payables: due, amount less paid, due by the period's end). The workbook and the print use the same array (RevenueReport::sheets()).
+- «مؤكد فقط» is the default; «يشمل بانتظار التأكيد» adds pending entries to section 2 only. W-760 shows the pending count when the filter is «مؤكد فقط».
+- A «تكملة» payment counts under «دفعة»; the fee of an assigned internal user counts under «فري لانسرز» (team review).
+- Section 6 shows the points discount (BookingProfit's pts), so its columns add up to the profit. Section 4 lists «نقاط الولاء» outside the boxes (BR-198, team review).
+- The Excel file has one sheet per section (App\Support\Xlsx::writeSheets). Print and PDF use WithDocPage with view print/report (A4 landscape, x-print-pages); audit lines print_report and download_report, export for «تصدير إكسل».
+- Known gap: the cells of sections 2–5 link to FIN-01 (period, branch, and «مؤكد فقط» or «ملغى» status); the method and kind of a cell are not URL filters yet, and FIN-02 does not read the period from the address.
+- Tests: tests/Feature/US-079 (AC-1 to AC-3, period messages, warehouse refusal, print preview, one sheet per section). Manual QA: the 360 px phone layout, the PDF from Chrome, and the Excel file opened in Excel.

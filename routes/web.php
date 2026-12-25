@@ -40,6 +40,7 @@ use App\Livewire\Freelancers\FreelancersPage;
 use App\Livewire\Notifications\NotificationsPage;
 use App\Livewire\Purchases\PurchaseForm;
 use App\Livewire\Purchases\PurchasesPage;
+use App\Livewire\Reports\RevenueReportPage;
 use App\Livewire\Settings\AuditLogPage;
 use App\Livewire\Settings\BranchesPage;
 use App\Livewire\Settings\ContractSettingsPage;
@@ -210,11 +211,11 @@ Route::middleware('auth')->group(function () use ($soon) {
     Route::get('/catalogue/packages/{package}', PackageForm::class)
         ->middleware('role:sa,admin,employee')->whereNumber('package')->name('cat06');
 
-    // FIN-03 · حركة مستقلة (US-067) from FIN-01 «+ إيراد مستقل» and FIN-02 «+ مصروف مستقل». RPT-04 · تقرير الإيرادات (US-079) from
-    // «تقرير الفترة»: «قيد البناء» until then.
+    // FIN-03 · حركة مستقلة (US-067) from FIN-01 «+ إيراد مستقل» and FIN-02 «+ مصروف مستقل».
     Route::get('/finance/entries/new', StandaloneEntryForm::class)
         ->middleware('role:sa,admin,employee')->name('fin03');
-    Route::get('/reports/revenue', fn () => view('placeholder', ['title' => 'تقرير الفترة', 'screen' => 'RPT-04']))
+    // RPT-04 · تقرير الإيرادات والمدفوعات (US-079) from FIN-01 «تقرير الفترة».
+    Route::get('/reports/revenue', RevenueReportPage::class)
         ->middleware('role:sa,admin,employee')->name('rpt04');
 
     // SUP-05 · نموذج أمر شراء (US-033), from INV-03 «+ أمر شراء» with ?product=: «قيد البناء» until then.
