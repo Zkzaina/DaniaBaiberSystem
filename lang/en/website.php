@@ -13,6 +13,7 @@ return [
         'WEB-05' => 'Products',
         'WEB-07' => 'Gallery',
         'WEB-08' => 'Branches and contact',
+        'WEB-10' => 'Page not found',
     ],
     'brand' => 'Dania Baibars',   // in Arabic: the business name of SET-07
     'menu' => 'Menu',
@@ -38,6 +39,10 @@ return [
     'our_branches' => 'Our branches',
 
     'more' => 'Show more',
+
+    'not_found' => 'Page not found.',
+    'back_home' => 'Back to home',
+    'contact' => 'Contact on WhatsApp',
 
     'call' => 'Call',
     'whatsapp' => 'WhatsApp',

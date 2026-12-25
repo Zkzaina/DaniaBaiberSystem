@@ -9,7 +9,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
 /**
- * One page of the public website (WEB-01 to WEB-08) in one language, with the rules every page shares (FSD 6.16 ·
+ * One page of the public website (WEB-01 to WEB-08, and WEB-10) in one language, with the rules every page shares (FSD 6.16 ·
  * US-071). The controller makes it and every website view gets it as $page:
  * - addresses: /ar/… and /en/…; url() a page, itemUrl() an item, inOtherLanguage() this page in the other language;
  * - texts: t() a fixed text, text() a SET-12 field, name() and description() of an item, branch() of a branch; an empty
@@ -51,6 +51,7 @@ final class WebsitePage
     /**
      * @param  ?array  $preview  the unsaved sections of «معاينة الموقع», with their $token
      * @param  array  $query  kept by the language button («عرض المزيد»)
+     * @param  list<string>  $path  WEB-10 only: what the address had after its language
      */
     public function __construct(
         public readonly string $screen,
@@ -61,12 +62,21 @@ final class WebsitePage
         public readonly array $query = [],
         public readonly ?array $preview = null,
         private readonly ?string $token = null,
+        private readonly array $path = [],
     ) {}
 
-    /** The language of a website address, or null for any other address (the error page asks). */
+    /** The language of a website address, or null for any other address (the error pages ask). «/AR/…» is Arabic too, as the prototype. */
     public static function languageOf(Request $request): ?string
     {
-        return in_array($request->segment(1), self::LANGUAGES, true) ? $request->segment(1) : null;
+        $first = strtolower((string) $request->segment(1));
+
+        return in_array($first, self::LANGUAGES, true) ? $first : null;
+    }
+
+    /** WEB-10 (US-075): the page of a website address that opens nothing. */
+    public static function notFound(Request $request): self
+    {
+        return new self('WEB-10', self::languageOf($request), indexed: false, path: array_slice($request->segments(), 1));
     }
 
     public static function kindOf(string $section): ?string
@@ -149,12 +159,16 @@ final class WebsitePage
         return route('web06', ['lang' => $lang ?? $this->lang, 'section' => self::KINDS[$kind][1], 'item' => $item->getKey()]);
     }
 
-    /** This page's own public address in a language: the one search engines keep. */
+    /** This page's own public address in a language: the one search engines keep; on WEB-10 the address that was asked for. */
     public function address(?string $lang = null): string
     {
-        return $this->item
-            ? $this->itemUrl($this->kind, $this->item, $lang)
-            : route(self::MENU[$this->screen], ['lang' => $lang ?? $this->lang]);
+        $lang ??= $this->lang;
+
+        return match (true) {
+            $this->item !== null => $this->itemUrl($this->kind, $this->item, $lang),
+            isset(self::MENU[$this->screen]) => route(self::MENU[$this->screen], ['lang' => $lang]),
+            default => url($lang, $this->path),
+        };
     }
 
     /** «English» or «عربي»: the same page in the other language. */
@@ -162,7 +176,7 @@ final class WebsitePage
     {
         $other = $this->lang === 'ar' ? 'en' : 'ar';
 
-        return $this->item ? $this->itemUrl($this->kind, $this->item, $other) : $this->url($this->screen, $this->query, $other);
+        return isset(self::MENU[$this->screen]) ? $this->url($this->screen, $this->query, $other) : $this->address($other);
     }
 
     /** The menu entry of this page: an item's page belongs to its list. */

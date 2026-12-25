@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The fixed texts of the public website (WEB-01 to WEB-08 · US-071), in Arabic: FSD 6.16 and the prototype. The English
+ * The fixed texts of the public website (WEB-01 to WEB-08 · US-071, WEB-10 · US-075), in Arabic: FSD 6.16 and the prototype. The English
  * ones are in lang/en/website.php with the same keys. Read through App\Support\WebsitePage::t(), in the page's language.
  * Texts the manager writes (SET-12) and the catalogue's names are not here.
  */
@@ -15,6 +15,7 @@ return [
         'WEB-05' => 'المنتجات',
         'WEB-07' => 'المعرض',
         'WEB-08' => 'الفروع وتواصل معنا',
+        'WEB-10' => 'الصفحة غير موجودة',   // not in the menu: the title in the browser
     ],
     'menu' => 'القائمة',
     'other_language' => 'English',
@@ -43,6 +44,11 @@ return [
 
     // WEB-02 to WEB-05
     'more' => 'عرض المزيد',
+
+    // WEB-10
+    'not_found' => 'الصفحة غير موجودة.',
+    'back_home' => 'العودة إلى الرئيسية',
+    'contact' => 'تواصل عبر واتساب',
 
     // a branch, and the foot of every page
     'call' => 'اتصال',

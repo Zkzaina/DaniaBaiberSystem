@@ -81,7 +81,7 @@ class WebsiteController extends Controller
         return $groups > 1 ? ['show' => $groups * self::MORE] : [];
     }
 
-    /** WEB-06 · صفحة العنصر: US-072. Only for an item that shows on the website. */
+    /** WEB-06 · صفحة العنصر: US-072. Only for an item that shows on the website; any other is WEB-10 (US-075, errors/404). */
     public function item(string $lang, string $section, int $item): View
     {
         $kind = WebsitePage::kindOf($section);
