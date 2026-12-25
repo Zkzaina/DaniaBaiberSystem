@@ -2,11 +2,12 @@
 
 /*
  * US-038 · Record a security deposit: BKG-11 «التأمين وإرجاعه» over BKG-07 (add, edit, refund), BKG-03 fields 26–28 (a draft keeps
- * its deposit unrecorded), W-103 on BKG-14 and BKG-15. AC-1 to AC-4 are the story's criteria. AC-2's fine deduction waits for
- * US-039 (fines), which is not built yet: that case is skipped below, not faked.
+ * its deposit unrecorded), W-103 on BKG-14 and BKG-15. AC-1 to AC-4 are the story's criteria. AC-2's fine deduction uses the
+ * fines of US-039 (BookingFines), and is tested below.
  */
 
 use App\Enums\BookingStatus;
+use App\Enums\FineCollection;
 use App\Enums\PaymentMethod;
 use App\Enums\Role;
 use App\Enums\SecurityType;
@@ -20,9 +21,11 @@ use App\Models\Branch;
 use App\Models\Payable;
 use App\Models\Transaction;
 use App\Models\User;
+use App\Models\ViolationType;
 use App\Support\AmmanTime;
 use App\Support\BookingBalance;
 use App\Support\BookingCompletion;
+use App\Support\BookingFines;
 use App\Support\BookingProfit;
 use App\Support\Refusal;
 use App\Support\RevenueEntries;
@@ -110,9 +113,17 @@ test('US-038 AC-2 a refundable deposit goes back as a paid «رد تأمين» o
     expect(SecurityDeposits::warning($this->booking->fresh()))->toBeNull();
 });
 
-test('US-038 AC-2 the refund is the deposit less the fines taken from it (needs US-039)', function () {
+test('US-038 AC-2 the refund is the deposit less the fines taken from it (US-039)', function () {
     // 100 JOD deposit, 30 JOD fine taken from it: 70 JOD goes back (BKG-11 AC-2)
-})->skip('US-039 (fines) is not built yet: a fine record does not exist to deduct from.');
+    $b = Booking::factory()->event()->create(['branch_id' => test()->souq->id, 'status' => BookingStatus::Confirmed, 'final_price_fils' => 100_000, 'created_by' => test()->ad->id, 'responsible_user_id' => test()->ad->id]);
+    SecurityDeposits::record($b, 100_000, SecurityType::Refundable, PaymentMethod::Cash, test()->souq->id, test()->at, test()->ad, null);
+    $violation = ViolationType::create(['name' => 'تأخير', 'default_amount_fils' => 30_000, 'sort' => 1, 'is_active' => true]);
+    BookingFines::add($b, ['violation_type_id' => $violation->id, 'amount' => 30_000, 'note' => null, 'collection' => FineCollection::FromSecurity, 'method' => null, 'branch_id' => null], test()->ad);
+
+    $deposit = SecurityDeposits::current($b->fresh());
+    expect(SecurityDeposits::available($deposit))->toBe(70_000)
+        ->and(SecurityDeposits::deducted($deposit))->toBe(30_000);
+});
 
 test('US-038 AC-3 a non-refundable deposit shows no refund', function () {
     recordDeposit(50_000, SecurityType::NonRefundable);

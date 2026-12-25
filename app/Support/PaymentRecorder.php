@@ -48,7 +48,13 @@ final class PaymentRecorder
             };
         }
 
-        return $amount === ($remaining ?? BookingBalance::remaining($b)) ? PaymentKind::Completion : PaymentKind::Payment;
+        $remaining ??= BookingBalance::remaining($b);
+        // a payment that settles the fines still owed is named «غرامة» (US-039 AC-1, A-34)
+        if ($amount === $remaining && $remaining <= BookingFines::unpaid($b)) {
+            return PaymentKind::Fine;
+        }
+
+        return $amount === $remaining ? PaymentKind::Completion : PaymentKind::Payment;
     }
 
     /** The customer's credit available now (BR-080): the sum of the credit book, never below 0. */
@@ -100,7 +106,7 @@ final class PaymentRecorder
                 ]);
             }
 
-            $kind = self::kindFor($b, $amount, $remaining);
+            $kind = $data['kind'] ?? self::kindFor($b, $amount, $remaining);
 
             $tx = Transaction::create([
                 'number' => TransactionNumbers::next(),

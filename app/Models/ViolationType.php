@@ -13,7 +13,7 @@ class ViolationType extends Model
     public const LIST = 'أنواع المخالفات';
 
     /** Records that point at an item (later: booking_fines, added by the story that builds them). */
-    public const USED_IN = [];
+    public const USED_IN = [['booking_fines', 'violation_type_id']];
 
     protected $fillable = ['name', 'default_amount_fils', 'sort', 'is_active'];
 

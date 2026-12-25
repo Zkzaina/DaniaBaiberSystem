@@ -2,8 +2,10 @@
 
 namespace App\Support;
 
+use App\Enums\FineStatus;
 use App\Enums\TransactionStatus;
 use App\Models\Booking;
+use App\Models\BookingFine;
 use App\Models\BookingPayment;
 
 /**
@@ -33,10 +35,11 @@ final class BookingBalance
             ->sum('amount_fils');
     }
 
-    /** Active fines on the booking: 0 until US-039. */
+    /** Active fines on the booking (US-039): the amounts that count in the total due and in the profit (BR-084). */
     public static function activeFines(Booking $b): int
     {
-        return 0;
+        return (int) BookingFine::query()->where('booking_id', $b->id)
+            ->where('status', FineStatus::Active->value)->sum('amount_fils');
     }
 
     public static function due(Booking $b): int
@@ -56,7 +59,8 @@ final class BookingBalance
     public static function refresh(Booking $b): void
     {
         $paid = self::paid($b);
-        Booking::query()->whereKey($b->getKey())->update(['paid_fils' => $paid]);
-        $b->setRawAttributes(array_merge($b->getAttributes(), ['paid_fils' => $paid]), true);
+        $fines = self::activeFines($b);
+        Booking::query()->whereKey($b->getKey())->update(['paid_fils' => $paid, 'fines_fils' => $fines]);
+        $b->setRawAttributes(array_merge($b->getAttributes(), ['paid_fils' => $paid, 'fines_fils' => $fines]), true);
     }
 }
