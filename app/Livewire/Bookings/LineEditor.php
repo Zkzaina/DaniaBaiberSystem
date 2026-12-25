@@ -3,17 +3,21 @@
 namespace App\Livewire\Bookings;
 
 use App\Enums\LineType;
+use App\Models\BookingItem;
 use App\Models\Kosha;
 use App\Models\Package;
 use App\Models\Product;
+use App\Models\Supplier;
 use App\Support\AmmanTime;
 use App\Support\BookingConflicts;
 use App\Support\BookingLines;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
 use Livewire\Component;
 
 /**
@@ -32,11 +36,13 @@ class LineEditor extends Component
     public const TITLES = [
         'service' => 'إضافة خدمة', 'kosha' => 'إضافة كوشة',
         'inventory_item' => 'إضافة غرض من المخزون', 'product' => 'إضافة منتج',
+        'external_item' => 'إضافة غرض من مورد',
     ];
 
-    /** The label of field 2 by line type. */
+    /** The label of field 2 by line type (a supplier item has no catalogue: its name is typed in field 11). */
     public const ITEM_LABELS = [
         'service' => 'الخدمة', 'kosha' => 'الكوشة', 'inventory_item' => 'الغرض', 'product' => 'المنتج',
+        'external_item' => 'الغرض',
     ];
 
     #[Locked]
@@ -81,6 +87,22 @@ class LineEditor extends Component
     /** Kosha: group name => the chosen option ('' for none). */
     public array $choices = [];
 
+    /** Supplier item (US-034-c, BKG-08 fields 10–14): the supplier's id, the item's name, its cost to the supplier, and
+     *  the pickup and return times (dd/mm/yyyy and a typed time, CMP-09). Field 5 (unit) is the customer's price. */
+    public string $supplierId = '';
+
+    public string $extName = '';
+
+    public string $unitCost = '';
+
+    public string $pickup = '';
+
+    public string $pickupTime = '';
+
+    public string $back = '';
+
+    public string $backTime = '';
+
     public function mount(
         ?int $branchId = null,
         string $kind = 'service',
@@ -108,6 +130,13 @@ class LineEditor extends Component
             $this->unit = Money::forInput((int) $prefill['unit']);
             $this->due = ($prefill['due'] ?? null) ? CarbonImmutable::parse($prefill['due'])->format('d/m/Y') : '';
             $this->note = (string) ($prefill['note'] ?? '');
+            if ($this->kind === LineType::ExternalItem->value) {
+                $this->supplierId = (string) ($prefill['supplier'] ?? '');
+                $this->extName = (string) ($prefill['name'] ?? '');
+                $this->unitCost = Money::forInput((int) ($prefill['cost'] ?? 0));
+                [$this->pickup, $this->pickupTime] = $this->splitMoment($prefill['pickup'] ?? null);
+                [$this->back, $this->backTime] = $this->splitMoment($prefill['back'] ?? null);
+            }
             $saved = BookingLines::optionsOf($prefill['options'] ?? null);
             $this->choices = $this->kind === LineType::Kosha->value
                 ? collect(array_keys($this->groups()))->mapWithKeys(fn ($group) => [$group => $saved[$group] ?? ''])->all()
@@ -135,6 +164,12 @@ class LineEditor extends Component
 
     public function save(): void
     {
+        if ($this->kind === LineType::ExternalItem->value) {
+            $this->saveExternal();
+
+            return;
+        }
+
         $this->resetErrorBag();
         $item = $this->item();
         $name = $item?->name ?? $this->prefill['name'] ?? null;
@@ -211,6 +246,159 @@ class LineEditor extends Component
         $this->dispatch('line-closed');
     }
 
+    /**
+     * US-034-c · a supplier item (BKG-03 #12 «+ غرض من مورد»): checks fields 10–14 and the customer price (field 5), then
+     * hands the row back. Its cost is not part of the customer's price (BR-071); the contract check is US-052's.
+     * A draft sends nothing and creates no payable (A-25): the form saves the row with the booking.
+     */
+    private function saveExternal(): void
+    {
+        $this->resetErrorBag();
+
+        // Field 10: an active supplier. A saved line keeps its own supplier even when it is disabled now (A-58).
+        $supplierId = (int) $this->supplierId;
+        $kept = $this->editing && $supplierId !== 0 && $supplierId === (int) ($this->prefill['supplier'] ?? 0);
+        if ($supplierId === 0 || (! $kept && ! Supplier::active()->whereKey($supplierId)->exists())) {
+            $this->failField('supplier', msg('E-001'));
+        }
+        $supplier = Supplier::withTrashed()->find($supplierId);
+
+        // Field 11: the name of the item.
+        $name = trim($this->extName);
+        if ($name === '') {
+            $this->failField('extName', msg('E-001'));
+        }
+        if (mb_strlen($name) > 100) {
+            $this->failField('extName', msg('E-009', ['الحد' => 100]));
+        }
+
+        // Quantity.
+        if (trim($this->qty) === '') {
+            $this->failField('qty', msg('E-001'));
+        }
+        if (! ctype_digit(trim($this->qty)) || (int) $this->qty < 1) {
+            $this->failField('qty', msg('E-008'));
+        }
+
+        // Field 12: the cost to the supplier (zero allowed).
+        if (trim($this->unitCost) === '') {
+            $this->failField('unitCost', msg('E-001'));
+        }
+        $cost = Money::parse($this->unitCost);
+        if ($cost === null || $cost < 0) {
+            $this->failField('unitCost', msg('E-004'));
+        }
+
+        // Field 5: the customer's unit price, typed (a supplier item has no catalogue price); zero allowed.
+        if (trim($this->unit) === '') {
+            $this->failField('unit', msg('E-001'));
+        }
+        $unit = Money::parse($this->unit);
+        if ($unit === null || $unit < 0) {
+            $this->failField('unit', msg('E-004'));
+        }
+
+        // Fields 13 and 14: the pickup and the return to the supplier; the return is not before the pickup (E-106).
+        $pickup = $this->dateTime($this->pickup, $this->pickupTime, 'pickup', 'pickupTime');
+        $back = $this->dateTime($this->back, $this->backTime, 'back', 'backTime');
+        if ($pickup && $back && $back->lessThan($pickup)) {
+            $this->failField('back', msg('E-106'));
+        }
+
+        if (mb_strlen($this->note) > 255) {
+            $this->failField('note', msg('E-009', ['الحد' => 255]));
+        }
+
+        $this->dispatch('line-saved', row: [
+            'type' => LineType::ExternalItem->value,
+            'ref_id' => null,
+            'name' => $name,
+            'qty' => (int) $this->qty,
+            'unit' => $unit,
+            'edited' => false,
+            'options' => null,
+            'note' => trim($this->note) === '' ? null : trim($this->note),
+            'due' => null,
+            'supplier' => $supplierId,
+            'supplier_name' => $supplier?->name,
+            'cost' => $cost,
+            'pickup' => $pickup?->format('Y-m-d H:i'),
+            'back' => $back?->format('Y-m-d H:i'),
+        ], index: $this->index);
+    }
+
+    /** «+ مورد جديد» (field 10): the short SUP-02 saved a supplier for this line, which is chosen. */
+    #[On('supplier-saved')]
+    public function supplierSaved(int $id, ?string $picker = null): void
+    {
+        if ($picker === 'line' && $this->kind === LineType::ExternalItem->value) {
+            $this->supplierId = (string) $id;
+            $this->resetErrorBag('supplier');
+        }
+    }
+
+    /** Field 10's choices: the active suppliers by name (A-58); a saved line keeps its own, even when disabled. */
+    private function supplierChoices(): Collection
+    {
+        $list = Supplier::active()->orderBy('name')->get(['id', 'name']);
+        $kept = $this->editing ? (int) ($this->prefill['supplier'] ?? 0) : 0;
+        if ($kept && ! $list->contains('id', $kept) && ($old = Supplier::withTrashed()->find($kept))) {
+            $list->push($old);
+        }
+
+        return $list->sortBy('name')->values();
+    }
+
+    /** Field 11's suggestions: the names of earlier supplier items of the chosen supplier (BR-068). */
+    private function nameSuggestions(): array
+    {
+        $supplier = (int) $this->supplierId;
+        if ($supplier === 0) {
+            return [];
+        }
+
+        return BookingItem::query()
+            ->where('line_type', LineType::ExternalItem->value)->where('supplier_id', $supplier)
+            ->distinct()->orderBy('name_snapshot')->limit(20)->pluck('name_snapshot')->all();
+    }
+
+    /** A date and a time typed on CMP-09, read as one moment in Amman time: both or neither (E-001 on the missing one). */
+    private function dateTime(string $date, string $time, string $dateField, string $timeField): ?CarbonImmutable
+    {
+        $hasDate = trim($date) !== '';
+        $hasTime = trim($time) !== '';
+        if (! $hasDate && ! $hasTime) {
+            return null;
+        }
+        if (! $hasDate) {
+            $this->failField($dateField, msg('E-001'));
+        }
+        $day = AmmanTime::parseDate($date);
+        if ($day === null) {
+            $this->failField($dateField, msg('E-005'));
+        }
+        if (! $hasTime) {
+            $this->failField($timeField, msg('E-001'));
+        }
+        $hm = AmmanTime::parseTime($time);
+        if ($hm === null) {
+            $this->failField($timeField, msg('E-006'));
+        }
+
+        return CarbonImmutable::parse($day->toDateString().' '.$hm, AmmanTime::ZONE);
+    }
+
+    /** A saved «Y-m-d H:i» as the date and the time the fields show: ['dd/mm/yyyy', 'h:mm ص'], or two empty strings. */
+    private function splitMoment(?string $moment): array
+    {
+        if (! $moment) {
+            return ['', ''];
+        }
+        $at = CarbonImmutable::parse($moment, AmmanTime::ZONE);
+
+        return [AmmanTime::date($at), AmmanTime::time($at->format('H:i'))];
+    }
+
     private function item(): ?Model
     {
         if ($this->itemId === '') {
@@ -253,8 +441,8 @@ class LineEditor extends Component
             )
             : null;
 
-        $class = Package::ITEM_TYPES[$this->kind][1];
-        $items = $this->editing ? collect() : $class::selectable()->get();
+        $class = Package::ITEM_TYPES[$this->kind][1] ?? null;
+        $items = $this->editing || $class === null ? collect() : $class::selectable()->get();
 
         return view('livewire.bookings.line-editor', [
             'items' => $items,
@@ -265,6 +453,9 @@ class LineEditor extends Component
             'warning' => $warning,
             'isKosha' => $this->kind === LineType::Kosha->value,
             'isProduct' => $item instanceof Product,
+            'isExternal' => $this->kind === LineType::ExternalItem->value,
+            'supplierChoices' => $this->kind === LineType::ExternalItem->value ? $this->supplierChoices() : collect(),
+            'nameSuggestions' => $this->kind === LineType::ExternalItem->value ? $this->nameSuggestions() : [],
             'madeToOrder' => $item instanceof Product && ! $item->isReady(),
             'title' => self::TITLES[$this->kind],
         ]);

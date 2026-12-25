@@ -1,6 +1,8 @@
-{{-- BKG-08 · إضافة بند أو تعديله (US-034-a, US-034-b), as the prototype: a window (a sheet on a phone) for a service, a kosha,
-     a stock item or a product: the item, the kosha's options, the quantity, the unit price (CMP-07, changing it marks
-     «سعر معدّل»), the product type and the delivery date of a made-to-order product, the note.
+{{-- BKG-08 · إضافة بند أو تعديله (US-034-a, US-034-b, US-034-c), as the prototype: a window (a sheet on a phone) for a service,
+     a kosha, a stock item, a product or a supplier item («غرض من مورد»): the item, the kosha's options, the quantity, the
+     unit price (CMP-07, changing it marks «سعر معدّل»), the product type and the delivery date of a made-to-order product,
+     the note. A supplier item has the supplier (field 10, «+ مورد جديد»), its name (11), its cost to the supplier (12), the
+     customer's price (5) and the pickup and return times (13, 14).
      W-101 warns when another booking holds a kosha or a stock item at this time; E-109 blocks a ready product above stock.
      «حذف البند» asks C-104 first. --}}
 @php
@@ -19,7 +21,27 @@
             </div>
 
             <form class="mdl-b" data-dirty-guard wire:submit.prevent="save" data-line-form>
-                @if ($editing)
+                @if ($isExternal)
+                    <x-field name="supplier" label="المورد" required>
+                        <div class="row" style="gap:6px">
+                            <select id="supplier" class="in grow" wire:model="supplierId" data-supplier-select>
+                                <option value="">اختاري المورد…</option>
+                                @foreach ($supplierChoices as $s)
+                                    <option value="{{ $s->id }}">{{ $s->name }}</option>
+                                @endforeach
+                            </select>
+                            <button type="button" class="btn o" data-newsup x-data x-on:click="Livewire.dispatch('open-supplier-form', { short: true, picker: 'line' })">+ مورد جديد</button>
+                        </div>
+                    </x-field>
+                    <x-field name="extName" label="اسم الغرض" required>
+                        <input id="extName" class="in" type="text" maxlength="100" list="ext-names" wire:model="extName" data-ext-name>
+                        <datalist id="ext-names">
+                            @foreach ($nameSuggestions as $suggestion)
+                                <option value="{{ $suggestion }}">
+                            @endforeach
+                        </datalist>
+                    </x-field>
+                @elseif ($editing)
                     <div class="f"><div class="lbl">البند</div><div><b data-item-name>{{ $itemName }}</b></div></div>
                 @else
                     <x-field name="item" label="{{ $itemLabel }}" required>
@@ -55,7 +77,22 @@
                     </x-field>
                 @endunless
 
-                <x-amount name="unit" label="سعر الوحدة" zero required wire:model="unit" data-unit-input />
+                @if ($isExternal)
+                    <x-amount name="unitCost" label="تكلفة الوحدة للمورد" zero required wire:model="unitCost" data-cost-input />
+                @endif
+
+                <x-amount name="unit" label="{{ $isExternal ? 'سعر الوحدة للزبون' : 'سعر الوحدة' }}" zero required wire:model="unit" data-unit-input />
+
+                @if ($isExternal)
+                    <div class="g2">
+                        <x-date name="pickup" label="موعد الاستلام من المورد" wire:model="pickup" />
+                        <x-time name="pickupTime" label="وقت الاستلام" wire:model="pickupTime" />
+                    </div>
+                    <div class="g2">
+                        <x-date name="back" label="موعد الإرجاع للمورد" wire:model="back" />
+                        <x-time name="backTime" label="وقت الإرجاع" wire:model="backTime" />
+                    </div>
+                @endif
 
                 @if ($madeToOrder)
                     <x-date name="due" label="موعد التسليم" required wire:model="due" />
