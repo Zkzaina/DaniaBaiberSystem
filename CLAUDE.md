@@ -548,3 +548,16 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - The ledger line note is «مكتسبة من الحجز {الرقم}» (lang/ar/loyalty.php).
 - CUS-03 shows the balance and the history only with US-085. Until then the tests read the ledger, not the screen.
 - Open (team): henna and sale payments do not earn, because their kinds (henna, sale) are not in the review's list of deposit, payment and top-up. Confirm with the team whether they should.
+
+## Pay part of a booking with loyalty points (US-084, 25-12-2026)
+- «نقاط الولاء» is a payment method wherever «رصيد العميل» is offered: BKG-10 (PaymentForm), BKG-03 field 23 (EventBookingForm), BKG-04 (HennaBookingForm), BKG-06 (SaleBookingForm) and BKG-12 (FineWindow). Each form's option list calls LoyaltyPoints::offered() and methodLabel(), so the label reads «نقاط الولاء (52 نقطة = 5.200 د.أ)». BKG-05 (rental) does not offer customer credit today, so it does not offer points either.
+- The method is shown only for a booking with a customer whose balance reaches SET-07 points_min_redeem (A-106).
+- App\Support\LoyaltyPoints::problem() is the one place for the rules: E-129 when fils × points per JOD is not a multiple of 1000 (whole points only, no floats), E-127 below the minimum, E-128 above the balance. It returns the field, the code and its values, so a form can show the message on the right field.
+- App\Support\PaymentRecorder::record() takes the points. The customer row is locked FOR UPDATE, the rules run against the balance read under that lock, then the points leave the customer's book in the same transaction (kind redeemed, negative points, note «استخدام في الحجز {الرقم}»). Two payments cannot spend the same points.
+- booking_payments.points_used and points_per_jod (migration 2026_12_31_100017) are kept on the payment. Points per JOD is kept with the payment, as the team decided.
+- A points payment is a revenue entry «بانتظار التأكيد» with no box: method loyalty_points is outside Transaction box totals (movesBox false), the booking's branch is stored, and the box field is hidden. It counts as paid in the booking's remaining amount (BookingBalance), so KPI-14 sees it.
+- The payment's audit line adds «النقاط المستخدمة» (our label, like the other payment rows; the FSD gives no row for it).
+- A points payment earns no points when it is confirmed (LoyaltyPoints::EARNING_METHODS leaves it out, BR-194).
+- Messages E-127, E-128 and E-129 are in lang/ar/messages.php, copied from the FSD. Their points value is shown like other amounts: whole dinars without decimals, three decimals only with fils («3», «0.100»).
+- Not built here: cancelling a points payment gives the points back (US-086-a); the points balance and history screen (CUS-03, US-085); points in the profit and the boxes' report (US-086-b, BR-198). DOC-02 shows the method name only, never the balance (BR-195).
+- Open: the sale form and the fine window rely on the recorder's own errors for points, as they already do for customer credit (the field names of those errors are not mapped on every form).

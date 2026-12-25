@@ -7,6 +7,7 @@ use App\Enums\BookingType;
 use App\Enums\CreditDirection;
 use App\Enums\PaymentKind;
 use App\Enums\PaymentMethod;
+use App\Enums\PointsKind;
 use App\Enums\TransactionDirection;
 use App\Enums\TransactionStatus;
 use App\Models\Booking;
@@ -14,6 +15,8 @@ use App\Models\BookingPayment;
 use App\Models\Branch;
 use App\Models\CashClosing;
 use App\Models\CreditEntry;
+use App\Models\Customer;
+use App\Models\PointsEntry;
 use App\Models\Transaction;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -57,6 +60,24 @@ final class PaymentRecorder
         return $amount === $remaining ? PaymentKind::Completion : PaymentKind::Payment;
     }
 
+    /**
+     * The checks of a «نقاط الولاء» payment (US-084, BR-193, E-127 to E-129). Locks the customer row first, so the balance
+     * read here is the one the deduction uses. Returns the points used and the points per dinar.
+     *
+     * @return array{0: int, 1: int}
+     */
+    private static function redeemPoints(Booking $b, int $amount): array
+    {
+        $customer = $b->customer_id ? Customer::query()->whereKey($b->customer_id)->lockForUpdate()->first() : null;
+        if ($problem = LoyaltyPoints::problem($customer?->id, $amount)) {
+            throw ValidationException::withMessages([$problem['field'] => msg($problem['code'], $problem['vars'])]);
+        }
+
+        $perJod = LoyaltyPoints::pointsPerJod();
+
+        return [LoyaltyPoints::pointsFor($amount, $perJod), $perJod];
+    }
+
     /** The customer's credit available now (BR-080): the sum of the credit book, never below 0. */
     public static function creditOf(?int $customerId): int
     {
@@ -98,6 +119,13 @@ final class PaymentRecorder
                 }
             }
 
+            // «نقاط الولاء» (US-084): the customer row is locked, then the amount, the minimum and the balance are checked
+            $points = null;
+            $perJod = null;
+            if ($method === PaymentMethod::LoyaltyPoints) {
+                [$points, $perJod] = self::redeemPoints($b, $amount);
+            }
+
             // «رصيد العميل» is outside the boxes (FSD §6.8): no box is chosen, the booking's branch is stored.
             $branchId = $method->movesBox() ? (int) $data['branch_id'] : (int) $b->branch_id;
             if ($method->movesBox() && CashClosing::isClosed($branchId, $data['paid_at'])) {
@@ -131,9 +159,26 @@ final class PaymentRecorder
                 'paid_at' => $data['paid_at'],
                 'received_by' => $data['received_by'],
                 'transaction_id' => $tx->id,
+                'points_used' => $points,
+                'points_per_jod' => $perJod,
                 'reference_no' => $data['reference_no'] ?: null,
                 'note' => $data['note'] ?: null,
             ]);
+
+            // the points leave the customer's book in this same transaction (team review): two payments cannot spend them twice
+            if ($points !== null) {
+                PointsEntry::create([
+                    'customer_id' => $b->customer_id,
+                    'kind' => PointsKind::Redeemed,
+                    'points' => -$points,
+                    'booking_id' => $b->id,
+                    'payment_id' => $payment->id,
+                    'transaction_id' => $tx->id,
+                    'points_per_jod' => $perJod,
+                    'note' => __('loyalty.used', ['number' => $b->number]),
+                    'created_by' => $actor->id,
+                ]);
+            }
 
             if ($method === PaymentMethod::CustomerCredit) {
                 CreditEntry::create([
@@ -157,6 +202,7 @@ final class PaymentRecorder
                 $method->movesBox() ? Audit::row('الصندوق', null, Branch::query()->whereKey($branchId)->value('name')) : null,
                 Audit::row('تاريخ ووقت القبض', null, AmmanTime::dateTime($data['paid_at'])),
                 Audit::row('المستلم', null, User::query()->whereKey($data['received_by'])->value('name')),
+                $points !== null ? Audit::row('النقاط المستخدمة', null, (string) $points) : null,
                 $payment->reference_no ? Audit::row('رقم المرجع', null, $payment->reference_no) : null,
                 $payment->note ? Audit::row('ملاحظة', null, $payment->note) : null,
                 Audit::row('رقم القيد', null, $tx->number),

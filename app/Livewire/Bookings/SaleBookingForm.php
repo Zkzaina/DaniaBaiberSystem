@@ -19,6 +19,7 @@ use App\Support\BookingCopy;
 use App\Support\BookingLines;
 use App\Support\BookingNumbers;
 use App\Support\ConfirmationEffects;
+use App\Support\LoyaltyPoints;
 use App\Support\Money;
 use App\Support\PaymentRecorder;
 use App\Support\Refusal;
@@ -32,8 +33,8 @@ use Livewire\Component;
  * BKG-06 «نموذج بيع منتجات» (US-047): a sale of ready and made-to-order products. A sale is saved at once as Confirmed (it
  * has no draft). Ready products leave stock on save (BR-066; a shortage refuses with E-109), made-to-order lines start as
  * «مطلوب», and the payment goes through PaymentRecorder like every customer payment. «إنهاء البيع الآن» (A-32) completes the
- * sale when it is paid in full and has no made-to-order line. No commission (BR-150); the loyalty-points method waits for
- * US-084. Creating only: changing a confirmed sale is US-087.
+ * sale when it is paid in full and has no made-to-order line. No commission (BR-150); loyalty points are offered like customer credit (US-084),
+ * creating only: changing a confirmed sale is US-087.
  */
 class SaleBookingForm extends Component
 {
@@ -297,7 +298,7 @@ class SaleBookingForm extends Component
         ]);
     }
 
-    /** Field 23: cash, CliQ, bank, and «رصيد العميل» when the customer has credit. «نقاط الولاء» comes with US-084. */
+    /** Field 23: cash, CliQ, bank, and «رصيد العميل» when the customer has credit. «نقاط الولاء» when the customer's balance reaches the minimum (US-084). */
     public function payMethods(): array
     {
         $methods = [];
@@ -306,6 +307,10 @@ class SaleBookingForm extends Component
         }
         if ($this->customer_id && ($credit = PaymentRecorder::creditOf($this->customer_id)) > 0) {
             $methods[PaymentMethod::CustomerCredit->value] = PaymentMethod::CustomerCredit->label().' (المتاح '.Money::format($credit).' د.أ)';
+        }
+        $customer = $this->customer_id ? (int) $this->customer_id : null;
+        if (LoyaltyPoints::offered($customer)) {
+            $methods[PaymentMethod::LoyaltyPoints->value] = LoyaltyPoints::methodLabel($customer);
         }
 
         return $methods;
