@@ -95,6 +95,21 @@ final class AmmanTime
         return sprintf('%02d:%02d', $h, $min);
     }
 
+    /**
+     * A moment from what the user typed in the date and time fields (CMP-09): the Amman day and the time on it,
+     * or null when either is not valid. Use parseDate() and parseTime() to tell which one is wrong (E-005, E-006).
+     */
+    public static function parseMoment(?string $date, ?string $time): ?CarbonImmutable
+    {
+        $day = self::parseDate($date);
+        $hhmm = self::parseTime($time);
+        if (! $day || ! $hhmm) {
+            return null;
+        }
+
+        return CarbonImmutable::createFromFormat('Y-m-d H:i', $day->toDateString().' '.$hhmm, self::ZONE);
+    }
+
     /** «19:30» → «7:30 م», «00:15» → «12:15 ص». */
     public static function time(string $hhmm): string
     {
