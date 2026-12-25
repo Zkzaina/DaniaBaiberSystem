@@ -591,3 +591,9 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - The Excel file has one sheet per section (App\Support\Xlsx::writeSheets). Print and PDF use WithDocPage with view print/report (A4 landscape, x-print-pages); audit lines print_report and download_report, export for «تصدير إكسل».
 - Known gap: the cells of sections 2–5 link to FIN-01 (period, branch, and «مؤكد فقط» or «ملغى» status); the method and kind of a cell are not URL filters yet, and FIN-02 does not read the period from the address.
 - Tests: tests/Feature/US-079 (AC-1 to AC-3, period messages, warehouse refusal, print preview, one sheet per section). Manual QA: the 360 px phone layout, the PDF from Chrome, and the Excel file opened in Excel.
+
+## Points outside the boxes and as a cost in profit (US-086-b, 26-12-2026)
+- Points payments, customer credit, security-fine and opening receipts are outside the boxes: Transaction::scopeMovesBox() and PaymentMethod::movesBox() list only cash, CliQ and bank. CashBox::summary() and close() use that scope, so FIN-04 and the daily close leave them out (AC-2, review change).
+- BookingProfit::of() subtracts the points used by non-cancelled points payments (key `pts`), shown in BKG-07 as «− خصم نقاط الولاء» (review change, BR-198). Tests: tests/Feature/US-086-b.
+- Commission (ConfirmationEffects, BookingChanges) and the henna share (HennaShare) use bookings.final_price_fils, so a points payment does not lower them (AC-3, review change).
+- The RPT-04 part of AC-1 (section 4 «نقاط الولاء» outside the box, section 6 points discount) is built in US-079 (RevenueReport) and tested in tests/Feature/US-086-b. COM-01 (US-081) is not built yet, so its review check waits for US-081.
