@@ -8,6 +8,7 @@ use App\Enums\LineType;
 use App\Enums\PaymentMethod;
 use App\Enums\PersonType;
 use App\Enums\Role;
+use App\Enums\SecurityType;
 use App\Enums\TransportType;
 use App\Livewire\Concerns\WithFormFeedback;
 use App\Livewire\Concerns\WithPhotos;
@@ -39,6 +40,8 @@ use App\Support\BookingTeam;
 use App\Support\BookingTransport;
 use App\Support\Money;
 use App\Support\PaymentRecorder;
+use App\Support\Refusal;
+use App\Support\SecurityDeposits;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -142,6 +145,15 @@ class EventBookingForm extends Component
 
     public string $reference_no = '';
 
+    /** Fields 26–28 (US-038): the security deposit. A draft keeps it unrecorded (team decision 4); «حفظ وتأكيد» records it. */
+    public bool $securityOpen = false;
+
+    public string $security = '';
+
+    public string $security_type = '';
+
+    public string $security_method = 'cash';
+
     /** US-087a: a confirmed or postponed booking is edited here. The lines and the team are read only; «حفظ التعديلات» saves the rest. */
     public bool $editing = false;
 
@@ -174,6 +186,7 @@ class EventBookingForm extends Component
             }
             $this->editing = $booking->status !== BookingStatus::Draft;
             $this->fillFrom($booking);
+            $this->fillSecurity($booking);
 
             return null;
         }
@@ -844,8 +857,9 @@ class EventBookingForm extends Component
         $this->trimInputs();
         $this->resetErrorBag();
         try {
-            $this->validateForm($this->fieldRules(), $this->messages());
+            $this->validateForm($this->fieldRules() + $this->securityRules(), $this->messages());
             $this->checkTransport();
+            $this->checkSecurity(false);
         } catch (ValidationException $e) {
             // on a phone, the first step with an error opens
             $this->step = self::stepOf((string) array_key_first($e->errors()));
@@ -874,6 +888,7 @@ class EventBookingForm extends Component
                     BookingTeam::syncDraft($b, $this->team, auth()->user());   // no message or payable on a draft (BR-033, BKG-09 #1)
                     self::saveTransport($b, $this->transport_type, $this->transport_key);
                     BookingLines::syncDraft($b, $this->lines, auth()->user(), $creating);
+                    SecurityDeposits::keepDraft($b, (int) Money::parse($this->security), $this->securityType(), null);
                 }
 
                 return $b;
@@ -894,6 +909,59 @@ class EventBookingForm extends Component
         return $this->redirectRoute('bkg07', $booking, navigate: false);
     }
 
+    /* ---------- the security deposit (US-038, fields 26–28) ---------- */
+
+    /** A draft's kept deposit opens in the form; a recorded one is changed in BKG-11, not here. */
+    private function fillSecurity(Booking $b): void
+    {
+        $s = SecurityDeposits::current($b);
+        if ($s && $s->transaction_id === null) {
+            $this->security = Money::number((int) $s->amount_fils);
+            $this->security_type = $s->type->value;
+            $this->securityOpen = true;
+        }
+    }
+
+    /** Fields 26–28: an amount needs a type (E-120); a confirmation also needs a box for the deposit (E-001). */
+    private function checkSecurity(bool $confirm): void
+    {
+        if ((int) Money::parse($this->security) <= 0) {
+            return;
+        }
+        if ($this->security_type === '') {
+            $this->failField('security_type', msg('E-120'));
+        }
+        if ($confirm && $this->cash_branch_id === '') {
+            $this->failField('cash_branch_id', msg('E-001'));
+        }
+    }
+
+    private function securityRules(): array
+    {
+        return [
+            'security' => ['nullable', Amount::positive()],
+            'security_type' => ['nullable', 'in:'.implode(',', array_column(SecurityType::cases(), 'value'))],
+            'security_method' => ['nullable', 'in:cash,cliq,bank'],
+        ];
+    }
+
+    private function securityType(): ?SecurityType
+    {
+        return $this->security_type === '' ? null : SecurityType::from($this->security_type);
+    }
+
+    /** «حفظ وتأكيد»: the deposit is recorded in the same transaction as the booking and its «عربون» (team decision 4). */
+    private function recordSecurity(Booking $b): void
+    {
+        $amount = (int) Money::parse($this->security);
+        if ($amount <= 0) {
+            SecurityDeposits::keepDraft($b, 0, null, null);
+
+            return;
+        }
+        SecurityDeposits::record($b, $amount, $this->securityType(), PaymentMethod::from($this->security_method), (int) $this->cash_branch_id, CarbonImmutable::now(AmmanTime::ZONE), auth()->user(), null);
+    }
+
     /* ---------- «حفظ وتأكيد» (#27) ---------- */
 
     /**
@@ -910,8 +978,9 @@ class EventBookingForm extends Component
             foreach (['start', 'end', 'venue', 'final_price'] as $f) {
                 $rules[$f] = ['required', ...array_values(array_filter($rules[$f], fn ($r) => $r !== 'nullable'))];
             }
-            $this->validateForm($rules, $this->messages());
+            $this->validateForm($rules + $this->securityRules(), $this->messages());
             $this->checkTransport();
+            $this->checkSecurity(true);
 
             $deposit = (int) Money::parse($this->deposit);
             $left = $this->totals()['final'] - (int) ($this->booking()?->paid_fils ?? 0);
@@ -968,6 +1037,7 @@ class EventBookingForm extends Component
                     'reference_no' => $this->showsReference() && $this->reference_no !== '' ? $this->reference_no : null,
                     'note' => null,
                 ], auth()->user());
+                $this->recordSecurity($booking->fresh());
 
                 return $booking->fresh();
             });
@@ -984,6 +1054,11 @@ class EventBookingForm extends Component
             $this->step = self::stepOf((string) array_key_first($errors));
             $this->dispatch('dania-invalid');
             throw ValidationException::withMessages($errors);
+        } catch (Refusal $e) {
+            // E-401 or E-905 on the deposit: the booking and its deposit roll back together
+            $this->toast(msg($e->refusal[0], $e->refusal[1]), 'e', true);
+
+            return null;
         } catch (Throwable $e) {
             report($e);
             $this->toast(msg('E-900'), 'e', true);

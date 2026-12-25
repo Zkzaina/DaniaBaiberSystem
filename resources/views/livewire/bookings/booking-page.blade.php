@@ -125,6 +125,10 @@
         @if ($cancelling)
             <livewire:bookings.cancel-window :booking-id="$b->id" :version="$b->version" :key="'cancel-'.$b->id" />
         @endif
+        {{-- US-038: BKG-11 «التأمين وإرجاعه», a window over the page (add, edit or refund) --}}
+        @if ($securityMode)
+            <livewire:bookings.security-window :booking-id="$b->id" :version="$b->version" :mode="$securityMode" :key="'security-'.$securityMode.'-'.$b->id.'-'.$b->version" />
+        @endif
         {{-- US-043: BKG-16 «نقل المتابعة», a window over the page --}}
         @if ($transferring)
             <livewire:bookings.follow-up-window :booking-id="$b->id" :version="$b->version" :key="'transfer-'.$b->id" />

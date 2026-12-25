@@ -35,6 +35,7 @@ use App\Support\BookingBalance;
 use App\Support\BookingProfit;
 use App\Support\BookingTeam;
 use App\Support\BookingTransport;
+use App\Support\SecurityDeposits;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
@@ -120,6 +121,9 @@ class BookingPage extends Component
     /** US-041: «إلغاء الحجز» (BKG-14) window is open, over the page (route bkg14). */
     public bool $cancelling = false;
 
+    /** The BKG-11 window's mode (add, edit or refund), or null while it is closed (US-038). */
+    public ?string $securityMode = null;
+
     /** BKG-16 «نقل المتابعة» (US-043), a window over the page. */
     public bool $transferring = false;
 
@@ -168,6 +172,10 @@ class BookingPage extends Component
         if ($transfer && ($b = Booking::find($booking)) && self::can($b, 'transfer')) {
             $this->transferring = true;
         }
+        // BKG-11 (US-038) opens the window over the page: the route name says so (no extra mount argument, see bkg16)
+        if (request()->routeIs('bkg11')) {
+            $this->openSecurity('add');
+        }
     }
 
     #[On('handover-closed')]
@@ -195,6 +203,31 @@ class BookingPage extends Component
     public function closeCancel(): void
     {
         $this->cancelling = false;
+    }
+
+    #[On('security-closed')]
+    public function closeSecurity(): void
+    {
+        $this->securityMode = null;
+    }
+
+    /** BKG-07 #37–#39 (US-038): opens BKG-11. Add and edit are decided by whether a deposit is recorded; refund needs something left to return. */
+    public function openSecurity(string $mode): void
+    {
+        $b = Booking::find($this->bookingId);
+        if (! $b || ! in_array($mode, ['add', 'edit', 'refund'], true)) {
+            return;
+        }
+        $deposit = SecurityDeposits::current($b);
+        if ($mode === 'refund') {
+            $allowed = self::can($b, 'security_refund') && $deposit && SecurityDeposits::available($deposit) > 0;
+        } else {
+            $mode = $deposit?->transaction_id ? 'edit' : 'add';
+            $allowed = self::can($b, 'security');
+        }
+        if ($allowed) {
+            $this->securityMode = $mode;
+        }
     }
 
     #[On('followup-closed')]
@@ -422,6 +455,8 @@ class BookingPage extends Component
             'team' => ! in_array($s, [BookingStatus::Completed, BookingStatus::Cancelled], true),
             'security' => $eventOrRental && ! in_array($s, [BookingStatus::Draft, BookingStatus::Completed, BookingStatus::Cancelled], true),
             'fine' => $eventOrRental && ! in_array($s, [BookingStatus::Draft, BookingStatus::Cancelled], true),
+            // a refund is allowed on completed and cancelled bookings too (FSD 6.1.1, US-038)
+            'security_refund' => $eventOrRental && $s !== BookingStatus::Draft,
             default => false,
         };
     }
@@ -621,6 +656,22 @@ class BookingPage extends Component
         return ['messages' => $messages, 'names' => $names];
     }
 
+    /** BKG-07 «التأمين» tab (US-038): the live deposit, what is left to return (A-54) and the buttons' rules. */
+    public static function securityData(Booking $b): array
+    {
+        $deposit = SecurityDeposits::current($b);
+        $left = $deposit ? SecurityDeposits::available($deposit) : 0;
+
+        return [
+            'deposit' => $deposit,
+            'left' => $left,
+            'deducted' => $deposit ? SecurityDeposits::deducted($deposit) : 0,
+            'canRecord' => self::can($b, 'security') && ! $deposit?->transaction_id,
+            'canEdit' => self::can($b, 'security') && (bool) $deposit?->transaction_id,
+            'canRefund' => self::can($b, 'security_refund') && $left > 0,
+        ];
+    }
+
     public function render()
     {
         $b = Booking::query()
@@ -675,6 +726,7 @@ class BookingPage extends Component
             'payments' => self::paymentsData($b, $data['due']),
             'warehouse' => ['tasks' => self::warehouseData($b)],
             'messages' => self::messagesData($b),
+            'security' => self::securityData($b),
             default => [],
         };
 

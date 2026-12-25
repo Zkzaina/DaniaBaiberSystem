@@ -11,6 +11,7 @@ enum PayableType: string
     case ExternalStock = 'external_stock';
     case Purchase = 'purchase';
     case Standalone = 'standalone';
+    case SecurityRefund = 'security_refund';   // US-038: the refund of a security deposit (FIN-02 «رد تأمين»)
 
     /** The type's name on FIN-02 (US-066): an internal staff member's fee is «مستخدم» (A-39). */
     public function label(): string
@@ -22,6 +23,7 @@ enum PayableType: string
             self::ExternalStock => 'مخزون خارجي',
             self::Purchase => 'أمر شراء',
             self::Standalone => 'مصروف مستقل',
+            self::SecurityRefund => 'رد تأمين',
         };
     }
 }

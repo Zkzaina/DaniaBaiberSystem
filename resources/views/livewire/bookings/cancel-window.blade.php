@@ -41,6 +41,12 @@
                     <x-icon name="msg" />
                     <span>ستُلغى مستحقات غير مدفوعة بقيمة {{ $unpaidText }} د.أ ومهام المستودع.</span>
                 </div>
+                @if ($securityWarning)
+                    <div class="infobox" data-security-warning>
+                        <x-icon name="msg" />
+                        <span>{{ $securityWarning }}</span>
+                    </div>
+                @endif
 
                 <div class="row" style="gap:6px">
                     <button type="submit" class="btn d" data-ok data-save @disabled(! $canSubmit)>إلغاء الحجز</button>

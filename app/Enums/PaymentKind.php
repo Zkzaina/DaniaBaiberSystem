@@ -12,6 +12,7 @@ enum PaymentKind: string
     case Henna = 'henna';
     case Sale = 'sale';
     case Opening = 'opening';
+    case Security = 'security';   // US-038: the revenue entry of a security deposit (kind «تأمين»)
 
     public function label(): string
     {
@@ -23,6 +24,7 @@ enum PaymentKind: string
             self::Henna => 'رسم حنة',
             self::Sale => 'بيع منتج',
             self::Opening => 'رصيد افتتاحي',
+            self::Security => 'تأمين',
         };
     }
 }
