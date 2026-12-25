@@ -9,7 +9,7 @@
     <div class="rmenu card" role="menu" x-show="open" x-cloak x-bind:style="`top:${top}px;left:${left}px`">
         @unless ($cancelled)
             <button type="button" role="menuitem" class="danger" data-cancel-tx
-                    x-on:click="open = false; Dania.confirm({ code: 'C-403', title: 'إلغاء الحركة', danger: true, reason: true, vars: { 'المبلغ': @js(\App\Support\Money::number((int) $t->amount_fils)) }, then: reason => $wire.cancel({{ $t->id }}, reason) })">
+                    x-on:click="open = false; $wire.cancelText({{ $t->id }}).then(text => Dania.confirm({ code: 'C-403', title: 'إلغاء الحركة', danger: true, reason: true, text, then: reason => $wire.cancel({{ $t->id }}, reason) }))">
                 <x-icon name="close" /> إلغاء</button>
         @endunless
         @if ($t->booking_id)
