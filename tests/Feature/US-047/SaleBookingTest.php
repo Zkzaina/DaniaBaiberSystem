@@ -11,6 +11,7 @@
 use App\Enums\BookingStatus;
 use App\Enums\BookingType;
 use App\Enums\LineType;
+use App\Enums\PayableType;
 use App\Enums\Role;
 use App\Livewire\Bookings\BookingPage;
 use App\Livewire\Bookings\CompletionWindow;
@@ -24,10 +25,12 @@ use App\Models\Commission;
 use App\Models\Customer;
 use App\Models\InventoryMovement;
 use App\Models\Message;
+use App\Models\Payable;
 use App\Models\Product;
 use App\Models\User;
 use App\Support\BookingCancellation;
 use App\Support\BookingCompletion;
+use App\Support\BookingLines;
 use App\Support\ConfirmationEffects;
 use App\Support\Money;
 use App\Support\Refusal;
@@ -230,4 +233,31 @@ it('US-047 a made-to-order product without a delivery date shows E-001 under the
 
 it('US-047 the warehouse has no access to the sale form', function () {
     Livewire::actingAs(test()->wh)->test(SaleBookingForm::class)->assertForbidden();
+});
+
+it('US-047 the suggested price counts products and other requests, and the final price follows it until typed by hand (BR-034, BR-085)', function () {
+    $form = saleForm(['paid_now' => ''], [saleRow(test()->rose, 2)]);
+    $form->call('saveLine', [
+        'type' => LineType::OtherRequest->value, 'ref_id' => null, 'name' => 'تزيين الطاولة', 'qty' => 1,
+        'unit' => 5_000, 'edited' => false, 'options' => null, 'note' => null, 'due' => null, 'id' => null,
+    ]);
+
+    expect($form->instance()->suggested())->toBe(25_000);
+    $form->assertSet('final_price', Money::forInput(25_000));
+
+    // typed by hand: the final price no longer follows; «اعتماد السعر المقترح» gives the suggested price back
+    $form->set('final_price', '30.000')->call('acceptSuggested')->assertSet('final_price', Money::forInput(25_000));
+});
+
+it('US-047 an external payment is a cost: it stays out of the suggested price and makes a payable on save (BR-083)', function () {
+    saleForm(saleFields(['final_price' => '20.000', 'paid_now' => '']), [
+        saleRow(test()->rose, 2),
+        ['type' => BookingLines::EXTERNAL_PAYMENT, 'ref_id' => null, 'name' => 'مصور', 'qty' => 1, 'unit' => 7_000,
+            'edited' => false, 'options' => null, 'note' => null, 'due' => null, 'id' => null, 'payee' => 'أحمد'],
+    ])->call('save')->assertHasNoErrors();
+
+    $b = Booking::query()->where('type', BookingType::Sale->value)->sole();
+    expect((int) $b->final_price_fils)->toBe(20_000);
+    expect($b->externalPayments()->sole()->amount_fils)->toBe(7_000);
+    expect((int) Payable::query()->where('booking_id', $b->id)->where('type', PayableType::ExternalPayment->value)->sum('amount_fils'))->toBe(7_000);
 });

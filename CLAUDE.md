@@ -487,3 +487,12 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - App\Support\BookingFollowUp is the one place that moves the follower (bookings.responsible_user_id): transfer() locks the booking, checks E-118 and the candidate, saves at the opened version (E-905), writes the audit line «نقل متابعة» and sends N-23 after the commit. The creator and the commission (BR-039) do not change. US-005 reuses transfer() for a bulk hand-over.
 - Candidates are active AD and EM users except the current follower (candidates()). The note is not stored; it only appears in N-23.
 - BookingPage::mount() takes `transfer` after `cancel`. Laravel fills mount arguments from route defaults by position, so keep the order: a flag placed after `complete` made route bkg16 fail with a TypeError.
+
+## Edit a confirmed or postponed event (US-087a, 25-12-2026)
+- BKG-03 (EventBookingForm) opens a confirmed or postponed event in edit mode (`editing`). Steps 1 and the final price and elements stay editable; step 2 lines and step 3 team and transport are read only (team decision, 25-12-2026), with the link «إدارة الفريق من صفحة الحجز» to BKG-07's team tab.
+- «حفظ التعديلات» (#29) calls saveChanges(): checkChanges() (the confirmation fields, E-021), then update(), which checks the version (E-905) and that the status is confirmed or postponed, and saves only the basics, elements, photos and final price. Status, team, lines and transport are not touched. Drafts still save through saveDraft()/saveConfirm(), which refuse in edit mode.
+- Step 4 in edit mode shows the change rows (Booking::previewChanges() plus elements and photos) and hides the payment fields.
+- The audit trail writes each changed field as one «تعديل» row with the user and the time (Audited on the booking, as in US-030).
+- The «تعديل» entry (BookingsPage::editUrl): event draft, confirmed and postponed → BKG-03; henna → BKG-04. Rental and sale edits stay «قيد البناء» (bkg.modify). A postponed event with no date has no entry: its date is set in BKG-13 first (US-040).
+- Not in US-087a, for US-087b: change messages (C-113, N-03, N-07, N-11), warehouse task updates with «معدّلة» and N-18, commission recalculation for a changed final price (A-37), supplier item changes (N-10, N-11). A saved change on a confirmed event therefore sends no message and updates no task yet.
+- Tested: tests/Feature/US-087/EditBookingTest.php (AC-3, AC-4 and the edge cases).

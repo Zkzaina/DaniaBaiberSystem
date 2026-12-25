@@ -293,13 +293,13 @@ it('US-030 draft edit mode works like create, with «تعديل» audit rows and
     expect($b->fresh()->venue)->toBe('قاعة ب');
 });
 
-it('US-030 a cancelled or completed booking shows E-118 and opens BKG-07; a confirmed one waits for US-087', function () {
+it('US-030 a cancelled or completed booking shows E-118 and opens BKG-07; a confirmed one opens the edit form (US-087a)', function () {
     $cancelled = Booking::factory()->create(['status' => BookingStatus::Cancelled]);
     bkgForm($cancelled)->assertRedirect(route('bkg07', $cancelled));
     expect(session('toast.text'))->toBe(msg('E-118'));
 
     $confirmed = Booking::factory()->create();
-    bkgForm($confirmed)->assertRedirect(route('bkg07', $confirmed));
+    $this->actingAs($this->em)->get(route('bkg03', $confirmed->id))->assertOk()->assertSee('تعديل الحجز '.$confirmed->number);
 
     $deleted = Booking::factory()->create(['status' => BookingStatus::Draft]);
     $deleted->delete();

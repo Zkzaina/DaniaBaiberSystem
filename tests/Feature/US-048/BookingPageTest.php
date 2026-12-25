@@ -127,7 +127,7 @@ test('US-048 the action bar and «المزيد» follow the status (FSD 6.1.1); 
     $confirmed = bk();
     expect(array_column(BookingPage::moreItems($confirmed), 'key'))->toBe(['postpone', 'cancel', 'complete', 'contract', 'copy', 'transfer']);
     Livewire::actingAs($this->em)->test(BookingPage::class, ['booking' => $confirmed->id])
-        ->assertSeeHtml('data-act="edit" href="'.route('bkg.modify', $confirmed->id).'"')
+        ->assertSeeHtml('data-act="edit" href="'.route('bkg03', $confirmed->id).'"')
         ->assertSeeHtml('data-more-item="cancel" href="'.route('bkg14', $confirmed->id).'"');
 
     $rental = bk(['event_type_id' => null, 'status' => BookingStatus::Delivered, 'delivery_at' => '2027-01-05 10:00', 'return_at' => '2027-01-06 10:00'], 'rental');

@@ -35,6 +35,7 @@
             <div class="banner w" role="alert" data-w101><x-icon name="alert" /><span>{{ $warning }}</span></div>
         @endif
     </div>
+    @unless ($editing)
     <div class="row" style="gap:6px">
         @if ($editable)
             <button type="button" class="btn sm o" data-act="edit-line" wire:click="openLine('{{ $row['type'] }}', {{ $index }})">تعديل</button>
@@ -42,4 +43,5 @@
         <button type="button" class="btn sm o" style="color:var(--err)" data-act="remove-line"
                 x-on:click="Dania.confirm({ code: 'C-104', danger: true, vars: { 'الاسم': @js($row['name']) }, then: () => $wire.removeLine({{ $index }}) })">{{ $isPackage ? 'إزالة الباقة' : 'حذف' }}</button>
     </div>
+    @endunless
 </div>

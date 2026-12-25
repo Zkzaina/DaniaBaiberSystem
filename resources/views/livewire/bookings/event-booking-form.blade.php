@@ -37,7 +37,11 @@
         <div style="position:relative">
             <button type="button" class="ib" data-kebab aria-label="المزيد" aria-haspopup="menu" :aria-expanded="menu" x-on:click="menu = !menu"><x-icon name="more" /></button>
             <div class="menu card" role="menu" x-show="menu" x-cloak x-on:click.outside="menu = false" style="top:46px">
-                <button type="button" role="menuitem" data-menu-draft x-on:click="draft()"><x-icon name="doc" /> حفظ كمسودة</button>
+                @if ($editing)
+                    <button type="button" role="menuitem" data-menu-save-changes wire:click="saveChanges"><x-icon name="check" /> حفظ التعديلات</button>
+                @else
+                    <button type="button" role="menuitem" data-menu-draft x-on:click="draft()"><x-icon name="doc" /> حفظ كمسودة</button>
+                @endif
             </div>
         </div>
     </div>
@@ -114,6 +118,7 @@
             <section @class(['card', 'bsec', 'on' => $step === 2]) data-s="2" id="sec-2">
                 <h3><span class="n">2</span>البنود والأسعار</h3>
 
+                @unless ($editing)
                 <x-field name="package" label="الباقة">
                     <select id="package" class="in" data-package aria-label="اختيار باقة"
                             x-on:change="const id = $el.value; $el.value = ''; if (id === '') { return; } if ({{ count($lines) }} > 0) { Dania.confirm({ code: 'C-101', then: () => $wire.addPackage(id) }) } else { $wire.addPackage(id) }">
@@ -123,10 +128,12 @@
                         @endforeach
                     </select>
                 </x-field>
+                @endunless
 
                 <div class="lgrp" style="border:0;margin:0;padding:0" data-lines>
                     <div class="hd">
                         <h4>البنود</h4>
+                        @unless ($editing)
                         <div class="row" style="gap:6px">
                             <button type="button" class="btn sm o" data-act="add-service" wire:click="openLine('service')"><x-icon name="plus" /> خدمة</button>
                             <button type="button" class="btn sm o" data-act="add-kosha" wire:click="openLine('kosha')"><x-icon name="plus" /> كوشة</button>
@@ -136,6 +143,7 @@
                             <button type="button" class="btn sm o" data-act="add-other" wire:click="openLine('other_request')"><x-icon name="plus" /> طلب آخر</button>
                             <button type="button" class="btn sm o" data-act="add-payment" wire:click="openLine('external_payment')"><x-icon name="plus" /> مدفوع خارجي</button>
                         </div>
+                        @endunless
                     </div>
                     @forelse ($lineTree as $node)
                         @include('livewire.bookings.partials.form-line', ['row' => $node['row'], 'index' => $node['index'], 'kid' => false, 'warning' => $node['warning']])
@@ -203,22 +211,29 @@
                     <dt>المسؤولة عن المتابعة</dt><dd data-follower>{{ $follower }}</dd>
                 </dl>
 
+                @unless ($editing)
                 <div class="row" style="margin:8px 0;flex-wrap:wrap;gap:6px">
                     <button type="button" class="btn sm" data-act="assign-form" wire:click="openTeam()"><x-icon name="plus" /> تعيين شخص</button>
                     @if (count($teamRows) >= 2)
                         <button type="button" class="btn sm o" data-act="colour-form" wire:click="openColour">لون اللباس للمجموعة</button>
                     @endif
                 </div>
+                @endunless
+                @if ($editing)
+                    <div class="row" style="margin:8px 0"><a class="btn sm o" href="{{ route('bkg07', ['booking' => $bookingId, 'tab' => 'team']) }}" data-act="manage-team">إدارة الفريق من صفحة الحجز</a></div>
+                @endif
                 @forelse ($teamRows as $i => $r)
                     <div class="trow" data-form-assignment="{{ $i }}">
                         <div>
                             <b>{{ $r['name'] }}</b> <span class="muted">· {{ $r['role'] }}</span>
                             <div class="small"><span class="num">{{ $r['amount'] }}</span>@if ($r['color']) · {{ $r['color'] }}@endif @if ($r['note']) · {{ $r['note'] }}@endif</div>
                         </div>
+                        @unless ($editing)
                         <div class="row" style="gap:6px">
                             <button type="button" class="btn sm o" data-act="edit-form" wire:click="openTeam({{ $i }})">تعديل</button>
                             <button type="button" class="btn sm o" data-act="remove-form" style="color:var(--err)" wire:click="removeTeamRow({{ $i }})">إزالة</button>
                         </div>
+                        @endunless
                     </div>
                 @empty
                     <p class="muted small" data-team-empty>لم يُعيَّن أحد بعد.</p>
@@ -230,14 +245,14 @@
                     <legend class="lbl req">المواصلات</legend>
                     <div class="segw" role="radiogroup" aria-label="المواصلات">
                         @foreach ($transportTypes as $t)
-                            <label><input type="radio" name="f-tr" value="{{ $t->value }}" wire:model.live="transport_type" data-transport-type="{{ $t->value }}"><span>{{ $t->label() }}</span></label>
+                            <label><input type="radio" name="f-tr" value="{{ $t->value }}" wire:model.live="transport_type" data-transport-type="{{ $t->value }}" @disabled($editing)><span>{{ $t->label() }}</span></label>
                         @endforeach
                     </div>
                 </fieldset>
                 @if ($transport_type === 'driver')
                     <div class="f" data-driver-field>
                         <label class="lbl req" for="f-driver">السائق</label>
-                        <select id="f-driver" class="in" wire:model.live="transport_key" aria-describedby="transport-key-error" data-driver-select>
+                        <select id="f-driver" class="in" wire:model.live="transport_key" @disabled($editing) aria-describedby="transport-key-error" data-driver-select>
                             <option value="">اختر السائق</option>
                             @foreach ($transportOptions as $o)
                                 <option value="{{ $o['key'] }}">{{ $o['name'] }}</option>
@@ -258,6 +273,7 @@
             {{-- 4 · الدفع والمراجعة (US-036): the deposit and the summary; the security section comes with US-038 --}}
             <section @class(['card', 'bsec', 'on' => $step === 4]) data-s="4" id="sec-4">
                 <h3><span class="n">4</span>الدفع والمراجعة</h3>
+                @unless ($editing)
                 <x-amount name="deposit" label="العربون" required wire:model.live.blur="deposit" />
                 <x-field name="pay_method" label="طريقة الدفع" required>
                     <div class="seg" role="radiogroup" aria-label="طريقة الدفع">
@@ -281,7 +297,17 @@
                         <input id="reference_no" class="in" dir="ltr" maxlength="50" wire:model="reference_no">
                     </x-field>
                 @endif
+                @endunless
                 <div class="sep"></div>
+                @if ($editing && $changes)
+                    <h4 style="margin:0 0 6px;font-size:14px">مراجعة التغييرات</h4>
+                    <dl class="sum" data-changes>
+                        @foreach ($changes as $c)
+                            <dt>{{ $c['field'] }}</dt><dd>{{ $c['from'] }} ← {{ $c['to'] }}</dd>
+                        @endforeach
+                    </dl>
+                    <div class="sep"></div>
+                @endif
                 <h4 style="margin:0 0 6px;font-size:14px">الملخص</h4>
                 <dl class="sum" data-summary>
                     @foreach ($this->summary() as $k => $v)
@@ -300,14 +326,20 @@
             @if ($step > 1)<button type="button" class="btn o" data-prev wire:click="previous">السابق</button>@endif
             @if ($step < 4)
                 <button type="button" class="btn" data-next wire:click="next">التالي</button>
+            @elseif ($editing)
+                <button type="button" class="btn" data-save data-save-changes wire:click="saveChanges" wire:loading.attr="disabled">حفظ التعديلات</button>
             @else
                 <button type="button" class="btn" data-save data-saveconf x-on:click="confirmBooking()" wire:loading.attr="disabled">حفظ وتأكيد</button>
                 <button type="button" class="btn o" data-save x-on:click="draft()" wire:loading.attr="disabled">حفظ كمسودة</button>
             @endif
         </div>
         <div class="btns only-desk" data-bd>
-            <button type="button" class="btn" data-save data-saveconf x-on:click="confirmBooking()" wire:loading.attr="disabled">حفظ وتأكيد</button>
-            <button type="button" class="btn o" data-save x-on:click="draft()" wire:loading.attr="disabled">حفظ كمسودة</button>
+            @if ($editing)
+                <button type="button" class="btn" data-save data-save-changes wire:click="saveChanges" wire:loading.attr="disabled">حفظ التعديلات</button>
+            @else
+                <button type="button" class="btn" data-save data-saveconf x-on:click="confirmBooking()" wire:loading.attr="disabled">حفظ وتأكيد</button>
+                <button type="button" class="btn o" data-save x-on:click="draft()" wire:loading.attr="disabled">حفظ كمسودة</button>
+            @endif
         </div>
     </div>
 </div>

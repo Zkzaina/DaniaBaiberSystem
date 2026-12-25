@@ -38,6 +38,9 @@ class SaleBookingForm extends Component
 {
     use WithFormFeedback;
 
+    /** The kinds of row BKG-06 takes: products, other requests and external payments (field 13). */
+    private const LINE_KINDS = [LineType::Product->value, LineType::OtherRequest->value, BookingLines::EXTERNAL_PAYMENT];
+
     public string $branch_id = '';
 
     public ?int $customer_id = null;
@@ -51,6 +54,9 @@ class SaleBookingForm extends Component
     public string $address = '';
 
     public string $final_price = '';
+
+    /** The final price follows the suggested price until it is typed by hand (BR-034). */
+    public bool $finalEdited = false;
 
     /** Field P6, empty when nothing is paid now. */
     public string $paid_now = '';
@@ -144,6 +150,7 @@ class SaleBookingForm extends Component
             $this->lines[] = [...$row, 'uid' => BookingLines::uid(), 'id' => null, 'parent' => null];
         }
         $this->lineWindow = null;
+        $this->syncFinal();
     }
 
     #[On('line-closed')]
@@ -161,11 +168,19 @@ class SaleBookingForm extends Component
         $this->lineWindow = null;
     }
 
-    /** «+ منتج» (BKG-03 #13): opens BKG-08 for a product. */
-    public function openLine(?int $index = null): void
+    /**
+     * «+ منتج» (BKG-03 #13), «+ طلب آخر» (#14), «+ مدفوع خارجي» (#15), and «تعديل» on a row (its index): BKG-08 over the form.
+     */
+    public function openLine(string $kind, ?int $index = null): void
     {
+        if ($index !== null) {
+            $kind = (string) ($this->lines[$index]['type'] ?? '');
+        }
+        if (! in_array($kind, self::LINE_KINDS, true)) {
+            return;
+        }
         $this->lineWindow = [
-            'kind' => LineType::Product->value,
+            'kind' => $kind,
             'index' => $index,
             'prefill' => $index !== null ? $this->lines[$index] : [],
             'held' => BookingLines::heldElsewhere($this->lines, $index !== null ? $this->lines[$index]['uid'] : null),
@@ -178,6 +193,7 @@ class SaleBookingForm extends Component
             unset($this->lines[$index]);
             $this->lines = array_values($this->lines);
         }
+        $this->syncFinal();
     }
 
     public function closeWindow(): void
@@ -185,19 +201,85 @@ class SaleBookingForm extends Component
         $this->lineWindow = null;
     }
 
+    /** Field 14 «السعر المقترح»: every line at its price; an external payment is a cost, not a price (BR-083, BR-085). */
+    public function suggested(): int
+    {
+        return BookingLines::suggested($this->lines);
+    }
+
+    /** BKG-06 #18 «اعتماد السعر المقترح»: the final price is the suggested one again, and follows it. */
+    public function acceptSuggested(): void
+    {
+        $this->finalEdited = false;
+        $this->syncFinal();
+    }
+
+    /** Typed by hand: from now on the final price no longer follows the suggested price. */
+    public function updatedFinalPrice(): void
+    {
+        $this->finalEdited = true;
+    }
+
+    /** Keeps the final price on the suggested price until it is typed by hand. */
+    private function syncFinal(): void
+    {
+        if (! $this->finalEdited) {
+            $suggested = $this->suggested();
+            $this->final_price = $suggested > 0 ? Money::forInput($suggested) : '';
+        }
+    }
+
+    /** Under field 15: «أقل من المقترح بـ {س} د.أ» or «أعلى من المقترح بـ {س} د.أ»; null when equal or empty. */
+    public function finalDiff(): ?string
+    {
+        if (trim($this->final_price) === '') {
+            return null;
+        }
+        $diff = (int) (Money::parse($this->final_price) ?? 0) - $this->suggested();
+
+        return $diff === 0 ? null : msg($diff < 0 ? 'PRICE-LOW' : 'PRICE-HIGH', ['س' => Money::number(abs($diff))]);
+    }
+
+    /** The rows as the screen lists them: name, kind and amount. */
+    private function rowsView(): array
+    {
+        $kinds = [
+            LineType::Product->value => 'منتج',
+            LineType::OtherRequest->value => 'طلب آخر',
+            BookingLines::EXTERNAL_PAYMENT => 'مدفوع خارجي',
+        ];
+        $rows = [];
+        foreach ($this->lines as $i => $r) {
+            $rows[] = [
+                'index' => $i,
+                'name' => $r['name'],
+                'kindValue' => $r['type'],
+                'kind' => $kinds[$r['type']] ?? $r['type'],
+                'qty' => (int) $r['qty'],
+                'amount' => Money::format(BookingLines::total($r)),
+            ];
+        }
+
+        return $rows;
+    }
+
     public function render()
     {
         $paid = Money::parse($this->paid_now) ?? 0;
         $final = Money::parse($this->final_price) ?? 0;
         $method = PaymentMethod::tryFrom($this->pay_method);
+        $suggested = $this->suggested();
 
         return view('livewire.bookings.sale-booking-form', [
             'branches' => Branch::choices($this->branch_id !== '' ? (int) $this->branch_id : null),
             'methods' => $this->payMethods(),
             'showsBox' => $paid > 0 && $method?->movesBox(),
             'showsComplete' => $this->canComplete($paid, $final),
-            'lineRows' => $this->lines,
+            'lineRows' => $this->rowsView(),
             'backUrl' => route('bkg01'),
+            'suggestedText' => Money::format($suggested),
+            'finalDiff' => $this->finalDiff(),
+            'differs' => trim($this->final_price) !== '' && (int) $final !== $suggested,
         ]);
     }
 
