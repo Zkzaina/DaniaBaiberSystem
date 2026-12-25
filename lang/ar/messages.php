@@ -243,6 +243,7 @@ return [
     // Stock: items (US-026), shared with products (US-027)
     'E-501' => 'لا يمكن حذف عنصر مستخدم في حجوزات. يمكنك تعطيله بدلاً من ذلك.',
     'S-504' => 'تم حفظ العنصر.',
+    'REFRESHED' => 'تم التحديث.',   // US-055, WH-01 #4: the prototype's text
 
     // Button labels of each confirm message, as written in §13: [confirm][cancel]
     'buttons' => [

@@ -637,3 +637,5 @@ button.mbar{cursor:pointer;border:0;background:none;padding:0;width:100%;font:in
 .tg-late{color:#fff;background:var(--err)}
 .ph6.ro{margin-top:6px}
 .ph6.ro .t{padding:0;cursor:zoom-in;font:inherit}
+/* US-055 مهامي (prototype .wcard.return): the edge of a return task's card */
+.wcard.return{border-inline-start-color:var(--t-rental)}
