@@ -12,16 +12,16 @@ use Illuminate\Support\Facades\DB;
  */
 final class TransactionNumbers
 {
-    public static function next(?CarbonImmutable $at = null): string
+    public static function next(?CarbonImmutable $at = null, string $prefix = 'RV'): string
     {
         $year = ($at ?? CarbonImmutable::now(AmmanTime::ZONE))->setTimezone(AmmanTime::ZONE)->year;
 
-        return DB::transaction(function () use ($year) {
+        return DB::transaction(function () use ($year, $prefix) {
             DB::table('transaction_number_counters')->insertOrIgnore(['year' => $year, 'last_number' => 0]);
             $last = (int) DB::table('transaction_number_counters')->where('year', $year)->lockForUpdate()->value('last_number');
             DB::table('transaction_number_counters')->where('year', $year)->update(['last_number' => $last + 1]);
 
-            return sprintf('RV-%d-%05d', $year, $last + 1);
+            return sprintf('%s-%d-%05d', $prefix, $year, $last + 1);
         });
     }
 }

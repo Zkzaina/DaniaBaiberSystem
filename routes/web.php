@@ -25,6 +25,7 @@ use App\Livewire\Customers\CustomersPage;
 use App\Livewire\Dashboards\ManagementPage;
 use App\Livewire\Dashboards\TodayPage;
 use App\Livewire\Documents\ReceiptPage;
+use App\Livewire\Finance\PayablesPage;
 use App\Livewire\Finance\RevenuePage;
 use App\Livewire\Freelancers\FreelancersPage;
 use App\Livewire\Notifications\NotificationsPage;
@@ -104,6 +105,7 @@ Route::middleware('auth')->group(function () use ($soon) {
         'CAT-03' => KoshasPage::class,   // US-024
         'CAT-05' => PackagesPage::class,   // US-025
         'FIN-01' => RevenuePage::class,   // US-065
+        'FIN-02' => PayablesPage::class,   // US-066
         'WH-06' => WarehouseItemsPage::class,   // US-058
         'DSH-01' => ManagementPage::class,   // US-062
         'CAL-01' => CalendarPage::class,   // US-064

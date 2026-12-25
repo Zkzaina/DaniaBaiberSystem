@@ -23,7 +23,7 @@ class Payable extends Model
     use HasFactory, SoftDeletes, Versioned;
 
     protected $fillable = [
-        'type', 'booking_id', 'freelancer_id', 'user_id', 'supplier_id', 'purchase_id', 'description',
+        'type', 'booking_id', 'freelancer_id', 'user_id', 'supplier_id', 'purchase_id', 'description', 'paid_directly',
         'amount_fils', 'paid_fils', 'due_date', 'status', 'cancel_reason', 'cancelled_by', 'cancelled_at',
     ];
 
@@ -35,8 +35,15 @@ class Payable extends Model
             'amount_fils' => Fils::class,
             'paid_fils' => Fils::class,
             'due_date' => 'date',
+            'paid_directly' => 'boolean',
             'cancelled_at' => 'datetime',
         ];
+    }
+
+    /** What is still owed: amount less what is paid; nothing for a cancelled payable (FIN-02 «المتبقي»). */
+    public function remainingFils(): int
+    {
+        return $this->status === PayableStatus::Cancelled ? 0 : (int) $this->amount_fils - (int) $this->paid_fils;
     }
 
     public function booking(): BelongsTo
