@@ -1,0 +1,119 @@
+<?php
+
+namespace App\Livewire\Bookings;
+
+use App\Enums\Role;
+use App\Exceptions\VersionConflict;
+use App\Livewire\Concerns\WithFormFeedback;
+use App\Models\Booking;
+use App\Support\BookingCompletion;
+use App\Support\Money;
+use App\Support\Refusal;
+use App\Support\Settings;
+use Livewire\Attributes\Locked;
+use Livewire\Component;
+
+/**
+ * BKG-15 «تأكيد انتهاء الحجز» (US-042): a window over BKG-07 with the checks of the booking. «إنهاء الحجز» is disabled while
+ * a blocking check fails; it asks C-108 in the browser, and the answer calls commit(), which completes through BookingCompletion.
+ */
+class CompletionWindow extends Component
+{
+    use WithFormFeedback;
+
+    #[Locked]
+    public int $bookingId = 0;
+
+    /** The version of the booking when the window opened (E-905 when it changed since). */
+    #[Locked]
+    public int $version = 0;
+
+    public function mount(int $bookingId, int $version): void
+    {
+        $this->bookingId = $bookingId;
+        $this->version = $version;
+    }
+
+    /** Checked on every request, mount and each call alike (BR-004: the warehouse has no access). */
+    public function boot(): void
+    {
+        abort_if(! auth()->check() || auth()->user()->role === Role::WH, 403);
+    }
+
+    /** «إنهاء الحجز»: asks C-108 when no blocking check fails; otherwise shows the first failing message. */
+    public function save(): void
+    {
+        $b = $this->booking();
+        if ($b === null) {
+            return;
+        }
+
+        $status = BookingCompletion::status($b);
+        if ($status['blocked'] !== null) {
+            $this->toast(msg($status['blocked'], BookingCompletion::blockedVars($status['blocked'], $status['remaining'])), 'e');
+            $this->dispatch('dania-invalid');
+
+            return;
+        }
+
+        $this->dispatch('confirm-complete', number: (string) $b->number, phone: BookingCompletion::reviewPhone($b));
+    }
+
+    /** C-108 answered «إنهاء»: completes the booking. */
+    public function commit(): void
+    {
+        $b = $this->booking();
+        if ($b === null) {
+            return;
+        }
+
+        try {
+            $done = BookingCompletion::complete($b, $this->version, auth()->user());
+        } catch (VersionConflict) {
+            $this->toast(msg('E-905'), 'e');
+            $this->dispatch('complete-closed');
+
+            return;
+        } catch (Refusal $e) {
+            $this->toast(msg($e->refusal[0], $e->refusal[1] ?? []), 'e');
+            $this->dispatch('complete-closed');
+
+            return;
+        }
+
+        if (! $done) {
+            // the status no longer allows it: someone else changed the booking
+            $this->toast(msg('E-905'), 'e');
+            $this->dispatch('complete-closed');
+
+            return;
+        }
+
+        $this->toast(msg('S-116', ['الرقم' => (string) $b->number]));
+        $this->dispatch('complete-closed');
+    }
+
+    public function close(): void
+    {
+        $this->dispatch('complete-closed');
+    }
+
+    public function render()
+    {
+        $b = $this->booking();
+        $status = $b ? BookingCompletion::status($b) : null;
+
+        return view('livewire.bookings.completion-window', [
+            'booking' => $b,
+            'status' => $status,
+            'remainingText' => Money::number($status['remaining'] ?? 0),
+            'phone' => $b ? BookingCompletion::reviewPhone($b) : null,
+            'autoLink' => Settings::bool('auto_review_link'),
+        ]);
+    }
+
+    private function booking(): ?Booking
+    {
+        return Booking::query()->with('customer')->find($this->bookingId);
+    }
+}
