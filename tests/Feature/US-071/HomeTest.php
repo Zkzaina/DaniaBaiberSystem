@@ -108,8 +108,10 @@ test('US-071 WEB-01 the front: texts of SET-12, its photos, arrows and dots only
     $this->get('/ar')->assertSeeHtml('data-hero="0"')->assertDontSeeHtml('data-next')->assertDontSeeHtml('data-dot=');
 
     $second = Website::photo(WebsiteContent::row('home'), 'hero');
-    $this->get('/ar')->assertSeeHtmlInOrder([route('website.photo', $first), route('website.photo', $second), 'data-previous', 'data-dot="0"', 'data-dot="1"', 'data-next'])
+    $page = $this->get('/ar')->assertSeeHtmlInOrder([route('website.photo', $first), route('website.photo', $second), 'data-previous', 'data-dot="0"', 'data-dot="1"', 'data-next'])
         ->assertDontSeeHtml('data-dot="2"')->assertSeeHtml('aria-label="السابق"')->assertSeeHtml('aria-label="التالي"')->assertSeeHtml('alt="صورة 2"');
+    // the first photo shows at once, before any script runs
+    expect(preg_match_all('~<img class="on"[^>]* data-hero="(\d)"~', $page->getContent(), $shown))->toBe(1)->and($shown[1])->toBe(['0']);
 });
 
 test('US-071 WEB-01 a strip of six gallery photos with «المعرض الكامل» to WEB-07', function () {

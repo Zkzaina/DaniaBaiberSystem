@@ -73,13 +73,23 @@ it('US-071 the photos of WEB-01 change by themselves every 5 seconds, and at onc
     siteFull();
     $shown = "document.querySelector('.hframe img.on').dataset.hero";
 
-    $page = visit('/ar')->resize(360, 740)->assertScript($shown, '0')->assertAttribute('[data-dot="0"]', 'aria-current', 'true');
-    $page->click('[data-next]')->assertScript($shown, '1')
-        ->click('[data-dot="2"]')->assertScript($shown, '2')->assertScript("document.querySelectorAll('.hframe img.on').length", 1)
+    // every tap starts the 5 seconds again, so what shows after it does not depend on how fast the computer is
+    $page = visit('/ar')->resize(360, 740)->click('[data-dot="2"]')->assertScript($shown, '2')
+        ->assertAttribute('[data-dot="2"]', 'aria-current', 'true')->assertScript("document.querySelectorAll('.hframe img.on').length", 1)
         ->click('[data-next]')->assertScript($shown, '0')     // round to the first
         ->click('[data-previous]')->assertScript($shown, '2');
-    // a tap starts the 5 seconds again: still there a little before, changed a little after
-    $page->click('[data-dot="1"]')->wait(4)->assertScript($shown, '1')->wait(2)->assertScript($shown, '2')->assertNoJavaScriptErrors();
+    // left alone after a tap, the next photo comes 5 seconds later: timed inside the page
+    $page->assertScript(<<<'JS'
+        (async () => {
+            const shown = () => document.querySelector('.hframe img.on').dataset.hero;
+            document.querySelector('[data-dot="1"]').click();
+            const start = performance.now();
+            await Alpine.nextTick();
+            const first = shown();
+            while (shown() === first) await new Promise((done) => setTimeout(done, 50));
+            return `${first}, then ${shown()} after ${Math.round((performance.now() - start) / 1000)} seconds`;
+        })()
+        JS, '1, then 2 after 5 seconds')->assertNoJavaScriptErrors();
 });
 
 it('US-071 on a phone «اطلب عبر واتساب» stays at the bottom, and a card opens its item wherever it is tapped, except «اسألنا عن السعر»', function () {

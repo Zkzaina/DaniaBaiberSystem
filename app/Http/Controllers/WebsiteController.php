@@ -102,7 +102,7 @@ class WebsiteController extends Controller
     {
         $content = WebsiteContent::preview($token);
         abort_unless($content !== null, 404);
-        $screen = isset(WebsitePage::MENU[$request->query('page')]) ? $request->query('page') : 'WEB-01';
+        $screen = in_array($request->query('page'), array_keys(WebsitePage::MENU), true) ? $request->query('page') : 'WEB-01';
         $kind = collect(WebsitePage::KINDS)->search(fn (array $k) => $k[0] === $screen) ?: null;
         $page = new WebsitePage($screen, $request->query('lang') === 'en' ? 'en' : 'ar', $kind,
             indexed: false, query: $this->shown($request), preview: $content, token: $token);

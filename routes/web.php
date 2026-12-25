@@ -259,7 +259,7 @@ Route::withoutMiddleware('web')->group(function () {
             Route::get('/'.$section, [WebsiteController::class, 'items'])->defaults('section', $section)->name(WebsitePage::MENU[$screen]);
         }
         Route::get('/{section}/{item}', [WebsiteController::class, 'item'])
-            ->whereIn('section', array_column(WebsitePage::KINDS, 1))->whereNumber('item')->name('web06');   // US-072
+            ->whereIn('section', array_column(WebsitePage::KINDS, 1))->where('item', '\d{1,18}')->name('web06');   // US-072
         Route::get('/gallery', [WebsiteController::class, 'soon'])->defaults('screen', 'WEB-07')->name('web07');   // US-073
         Route::get('/branches', [WebsiteController::class, 'soon'])->defaults('screen', 'WEB-08')->name('web08');   // US-074
     });
@@ -267,7 +267,7 @@ Route::withoutMiddleware('web')->group(function () {
 
     // Its photos (FSD §7.2 «صور الموقع عامة»): SET-12's (US-018), the logo, and those of an item while it shows on the website.
     Route::get('/site-photos/{media}/{width?}', [WebsiteController::class, 'photo'])
-        ->whereNumber('media')->whereIn('width', WebsitePhotos::WIDTHS)->name('website.photo');
+        ->where('media', '\d{1,18}')->whereIn('width', WebsitePhotos::WIDTHS)->name('website.photo');
 });
 
 // Photos of the internal system open only with a valid session (FSD §7.2).

@@ -102,6 +102,11 @@ test('US-071 an empty list shows W-880 with a WhatsApp button, in the page\'s la
     }
 });
 
+test('US-071 an address that is not there says 404, whatever is typed in it', function (string $address) {
+    Website::item('service');
+    $this->get($address)->assertNotFound();
+})->with(['/ar/xyz', '/fr', '/ar/services/0', '/ar/services/99999999999999999999', '/site-photos/0', '/site-photos/99999999999999999999/480', '/site-photos/1/481']);
+
 test('US-071 the number of database queries does not grow with the number of items', function () {
     $queries = function (string $address): int {
         DB::flushQueryLog();
