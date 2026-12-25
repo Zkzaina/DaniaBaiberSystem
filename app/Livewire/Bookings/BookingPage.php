@@ -120,6 +120,9 @@ class BookingPage extends Component
     /** US-041: «إلغاء الحجز» (BKG-14) window is open, over the page (route bkg14). */
     public bool $cancelling = false;
 
+    /** BKG-16 «نقل المتابعة» (US-043), a window over the page. */
+    public bool $transferring = false;
+
     /** US-042: «تأكيد انتهاء الحجز» (BKG-15) window is open, over the page (route bkg15). */
     public bool $completing = false;
 
@@ -140,7 +143,7 @@ class BookingPage extends Component
     }
 
     /** $pay comes from route bkg10, $assign from route bkg09: the page with the window open. */
-    public function mount(int $booking, bool $pay = false, bool $assign = false, bool $postpone = false, bool $cancel = false, bool $complete = false, ?string $handover = null): void
+    public function mount(int $booking, bool $pay = false, bool $assign = false, bool $postpone = false, bool $cancel = false, bool $transfer = false, bool $complete = false, ?string $handover = null): void
     {
         $this->bookingId = $booking;
         if ($pay && ($b = Booking::find($booking)) && PaymentForm::canPay($b)) {
@@ -161,6 +164,9 @@ class BookingPage extends Component
         if ($handover && ($b = Booking::find($booking)) && in_array($handover, ['deliver', 'collect'], true) && self::can($b, $handover)) {
             $this->handover = true;
             $this->handoverMode = $handover;
+        }
+        if ($transfer && ($b = Booking::find($booking)) && self::can($b, 'transfer')) {
+            $this->transferring = true;
         }
     }
 
@@ -189,6 +195,12 @@ class BookingPage extends Component
     public function closeCancel(): void
     {
         $this->cancelling = false;
+    }
+
+    #[On('followup-closed')]
+    public function closeTransfer(): void
+    {
+        $this->transferring = false;
     }
 
     #[On('complete-closed')]

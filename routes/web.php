@@ -157,7 +157,7 @@ Route::middleware('auth')->group(function () use ($soon) {
         Route::get('/bookings/{booking}/postpone', BookingPage::class)->whereNumber('booking')->defaults('postpone', true)->name('bkg13');   // US-040: BKG-13 over BKG-07
         Route::get('/bookings/{booking}/cancel', BookingPage::class)->whereNumber('booking')->defaults('cancel', true)->name('bkg14');   // US-041: BKG-14 over BKG-07
         Route::get('/bookings/{booking}/complete', BookingPage::class)->whereNumber('booking')->defaults('complete', true)->name('bkg15');   // US-042: BKG-15 over BKG-07
-        Route::get('/bookings/{booking}/transfer', $soon('نقل المتابعة', 'BKG-16'))->whereNumber('booking')->name('bkg16');   // US-043
+        Route::get('/bookings/{booking}/transfer', BookingPage::class)->whereNumber('booking')->defaults('transfer', true)->name('bkg16');   // US-043: BKG-16 over BKG-07
         Route::get('/bookings/{booking}/deliver', BookingPage::class)->whereNumber('booking')->defaults('handover', 'deliver')->name('bkg.deliver');   // US-046: BKG-07 #14
         Route::get('/bookings/{booking}/collect', BookingPage::class)->whereNumber('booking')->defaults('handover', 'collect')->name('bkg.collect');   // US-046: BKG-07 #15
         Route::get('/bookings/{booking}/delete', $soon('حذف المسودة', 'BKG-07'))->whereNumber('booking')->name('bkg.delete');   // US-044-b

@@ -125,6 +125,10 @@
         @if ($cancelling)
             <livewire:bookings.cancel-window :booking-id="$b->id" :version="$b->version" :key="'cancel-'.$b->id" />
         @endif
+        {{-- US-043: BKG-16 «نقل المتابعة», a window over the page --}}
+        @if ($transferring)
+            <livewire:bookings.follow-up-window :booking-id="$b->id" :version="$b->version" :key="'transfer-'.$b->id" />
+        @endif
         {{-- US-042: BKG-15 «تأكيد انتهاء الحجز», a window over the page --}}
         @if ($completing)
             <livewire:bookings.completion-window :booking-id="$b->id" :version="$b->version" :key="'complete-'.$b->id" />
