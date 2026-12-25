@@ -140,6 +140,9 @@ class EventBookingForm extends Component
 
     public string $reference_no = '';
 
+    /** US-087a: a confirmed or postponed booking is edited here. The lines and the team are read only; «حفظ التعديلات» saves the rest. */
+    public bool $editing = false;
+
     public function boot(): void
     {
         abort_if(! auth()->check() || auth()->user()->role === Role::WH, 403);
@@ -155,10 +158,13 @@ class EventBookingForm extends Component
 
                 return $this->redirectRoute('bkg07', $booking, navigate: false);
             }
-            // Editing confirmed and postponed bookings is US-087; other booking types have their own forms.
-            if ($booking->status !== BookingStatus::Draft || $booking->type !== BookingType::Event) {
+            // Other booking types have their own forms; drafts (US-030) and confirmed or postponed events (US-087a) open here.
+            // A postponed event with no date gets its date in BKG-13 first (US-040), so it does not open here.
+            $withoutDate = $booking->status === BookingStatus::Postponed && $booking->postponed_without_date;
+            if ($booking->type !== BookingType::Event || $withoutDate || ! in_array($booking->status, [BookingStatus::Draft, BookingStatus::Confirmed, BookingStatus::Postponed], true)) {
                 return $this->redirectRoute('bkg07', $booking, navigate: false);
             }
+            $this->editing = $booking->status !== BookingStatus::Draft;
             $this->fillFrom($booking);
 
             return null;
@@ -844,6 +850,9 @@ class EventBookingForm extends Component
     /** After C-102: saved as Draft with no message, task, payable or commission (A-25); then BKG-07 with S-101. */
     public function saveDraft()
     {
+        if ($this->editing) {
+            return null;   // a confirmed or postponed booking is saved with «حفظ التعديلات» (US-087a)
+        }
         $this->checkDraft();
         if (! $this->bookingId && ! $this->once('saveDraft', $this->values())) {
             return null;
@@ -922,6 +931,9 @@ class EventBookingForm extends Component
      */
     public function saveConfirm()
     {
+        if ($this->editing) {
+            return null;   // a confirmed or postponed booking is saved with «حفظ التعديلات» (US-087a)
+        }
         $this->checkConfirm();
         $deposit = (int) Money::parse($this->deposit);
         $method = PaymentMethod::from($this->pay_method);
@@ -1076,25 +1088,16 @@ class EventBookingForm extends Component
 
             return null;
         }
-        if ($b->status !== BookingStatus::Draft) {
+        // a draft is edited as a draft; a confirmed or postponed event only through «حفظ التعديلات» (US-087a)
+        $editable = $this->editing ? in_array($b->status, [BookingStatus::Confirmed, BookingStatus::Postponed], true) : $b->status === BookingStatus::Draft;
+        if (! $editable) {
             $this->toast(msg('E-905'), 'e', true);
 
             return null;
         }
 
-        $before = $b->contractElements->map(fn ($e) => ['id' => (int) $e->element_id, 'value' => (string) $e->value])->all();
-        $photosBefore = Media::of($b, Booking::PHOTOS)->pluck('id')->all();
-        $photosAfter = array_column($this->photos['photos'] ?? [], 'id');
-
         $b->fill($this->values());
-        $rows = [];
-        if ($before !== array_values($this->elements)) {
-            $rows[] = Audit::row('عناصر الحفل', $this->elementsText($before), $this->elementsText($this->elements));
-        }
-        if ($photosBefore !== $photosAfter) {
-            $rows[] = Audit::row('الصور', count($photosBefore).' صور', count($this->photos['photos'] ?? []).' صور');
-        }
-        $b->withAuditRows($rows);
+        $b->withAuditRows($this->elementAndPhotoRows($b));
         if (! $b->isDirty() && $b->extraAuditRows === []) {
             return $b;   // nothing changed
         }
@@ -1105,6 +1108,85 @@ class EventBookingForm extends Component
         $this->savePhotos('photos', $b, Booking::PHOTOS);
 
         return $b;
+    }
+
+    /** The rows of the elements and the photos, which are kept outside the booking's own columns (US-087a). */
+    private function elementAndPhotoRows(Booking $b): array
+    {
+        $rows = [];
+        $before = $b->contractElements->map(fn ($e) => ['id' => (int) $e->element_id, 'value' => (string) $e->value])->all();
+        if ($before !== array_values($this->elements)) {
+            $rows[] = Audit::row('عناصر الحفل', $this->elementsText($before), $this->elementsText($this->elements));
+        }
+        $photosBefore = Media::of($b, Booking::PHOTOS)->pluck('id')->all();
+        $photosAfter = array_column($this->photos['photos'] ?? [], 'id');
+        if ($photosBefore !== $photosAfter) {
+            $rows[] = Audit::row('الصور', count($photosBefore).' صور', count($this->photos['photos'] ?? []).' صور');
+        }
+
+        return $rows;
+    }
+
+    /** BKG-03 step 4 in edit mode (US-087a): the changes the save would write, the same rows as the audit trail. */
+    public function changeRows(): array
+    {
+        $b = $this->booking();
+        if (! $this->editing || $b === null) {
+            return [];
+        }
+
+        return [...$b->previewChanges($this->values()), ...$this->elementAndPhotoRows($b)];
+    }
+
+    /**
+     * Before «حفظ التعديلات» (#29): the confirmation fields of BKG-03 rule 1 (no deposit, which a confirmed booking
+     * already has), and E-021 with the first step that has an error opened.
+     */
+    private function checkChanges(): void
+    {
+        $this->trimInputs();
+        $this->resetErrorBag();
+        try {
+            $rules = $this->fieldRules();
+            foreach (['start', 'end', 'venue', 'final_price'] as $f) {
+                $rules[$f] = ['required', ...array_values(array_filter($rules[$f], fn ($r) => $r !== 'nullable'))];
+            }
+            $this->validateForm($rules, $this->messages());
+        } catch (ValidationException $e) {
+            $this->step = self::stepOf((string) array_key_first($e->errors()));
+            throw $e;
+        }
+    }
+
+    /**
+     * «حفظ التعديلات» (#29, US-087a) for a confirmed or postponed event: the basics, the elements, the photos and the
+     * final price are saved in one transaction under the version check (E-905). The status, the team, the lines and the
+     * transport stay as they are. update() audits every changed field. No message yet: US-087b sends them.
+     * Then BKG-07 with S-103.
+     */
+    public function saveChanges()
+    {
+        if (! $this->editing) {
+            return null;
+        }
+        $this->checkChanges();
+
+        try {
+            $booking = DB::transaction(fn () => $this->update());
+        } catch (Throwable $e) {
+            report($e);
+            $this->toast(msg('E-900'), 'e', true);
+
+            return null;
+        }
+        if (! $booking) {
+            return null;   // E-904 or E-905: the inputs stay
+        }
+
+        $this->formSaved();
+        session()->flash('toast', ['text' => msg('S-103', ['الرقم' => $booking->number]), 'kind' => 's']);
+
+        return $this->redirectRoute('bkg07', $booking, navigate: false);
     }
 
     private function saveElements(Booking $booking): void
@@ -1154,6 +1236,7 @@ class EventBookingForm extends Component
             'teamOthers' => $teamOthers,
             'creator' => $b?->creator?->name ?? auth()->user()->name,
             'follower' => $b?->responsible?->name ?? auth()->user()->name,
+            'changes' => $this->changeRows(),
         ])->layout('components.layouts.app', ['title' => $title, 'screen' => 'BKG-03']);
     }
 }

@@ -94,7 +94,7 @@ test('US-048 «البنود والأسعار»: the lines in their groups, packa
         ->assertSeeHtml('data-amount="suggested">'.money(675_000).'<')   // the top lines only: 400 + 100 + 30 + 120 + 25
         ->assertSeeHtml('data-amount="final">'.money(650_000).'<')
         ->assertSeeHtml('data-amount="profit"')
-        ->assertDontSee('لا توجد بنود.')->assertSeeHtml('data-act="editlines" href="'.route('bkg.modify', $b->id).'"');   // a confirmed booking: its edit form is US-087
+        ->assertDontSee('لا توجد بنود.')->assertSeeHtml('data-act="editlines" href="'.route('bkg03', $b->id).'"');   // a confirmed event: its edit form is BKG-03 (US-087a)
     expect(substr_count(openTab($b, 'lines')->html(), 'ضمن الباقة'))->toBe(2);
 });
 

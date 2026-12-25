@@ -332,14 +332,24 @@ class BookingsPage extends Component
         return AmmanTime::date($day).($b->starts_at ? ' · '.$t($b->starts_at).($b->ends_at ? ' – '.$t($b->ends_at) : '') : '');
     }
 
-    /** Where «⋮ تعديل» goes: the event form for an event draft (US-030); the rest wait for their stories. */
+    /**
+     * Where «⋮ تعديل» and BKG-07 «تعديل» go: the event form for an event draft (US-030) and for a confirmed or postponed
+     * event (US-087a), the henna form (US-045); rental and sale edits wait for their stories («قيد البناء»).
+     */
     public static function editUrl(Booking $b): ?string
     {
         if (! in_array($b->status->value, self::EDITABLE, true)) {
             return null;
         }
 
-        return $b->type === BookingType::Event && $b->status === BookingStatus::Draft
+        if ($b->type === BookingType::Henna) {
+            return route('bkg04', $b->id);
+        }
+        if ($b->status === BookingStatus::Postponed && $b->postponed_without_date) {
+            return null;   // its date comes first, in BKG-13 (US-040)
+        }
+
+        return $b->type === BookingType::Event && in_array($b->status, [BookingStatus::Draft, BookingStatus::Confirmed, BookingStatus::Postponed], true)
             ? route('bkg03', $b->id)
             : route('bkg.modify', $b->id);
     }

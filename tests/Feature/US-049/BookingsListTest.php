@@ -275,7 +275,7 @@ it('US-049 the row «⋮» items follow the status: event draft edits in BKG-03,
     $cancelled = bookingAt('2026-12-26 20:00', ['status' => BookingStatus::Cancelled]);
 
     expect(BookingsPage::editUrl($draft))->toBe(route('bkg03', $draft->id))
-        ->and(BookingsPage::editUrl($confirmed))->toBe(route('bkg.modify', $confirmed->id))
+        ->and(BookingsPage::editUrl($confirmed))->toBe(route('bkg03', $confirmed->id))
         ->and(BookingsPage::editUrl($cancelled))->toBeNull();
 
     bookingsList()->call('setQuick', 'cancel')

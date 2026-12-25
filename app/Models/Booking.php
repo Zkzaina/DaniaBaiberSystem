@@ -194,4 +194,14 @@ class Booking extends Model
     {
         return $this->hasMany(BookingAssignment::class);
     }
+
+    /** US-087a: the audit rows a save of $attributes would write, without saving (BKG-03 step 4 in edit mode). */
+    public function previewChanges(array $attributes): array
+    {
+        $probe = clone $this;
+        $probe->fill($attributes);
+        $probe->syncChanges();
+
+        return $probe->auditFieldRows();
+    }
 }
