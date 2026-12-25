@@ -85,6 +85,8 @@
         @if ($confirmedAt)<dt>أُكّد</dt><dd class="num">{{ AmmanTime::date($confirmedAt) }}</dd>@endif
         @if ($b->completed_at)<dt>أُنهي</dt><dd>{{ $at($b->completed_at) }}</dd>@endif
         @if ($b->cancelled_at)<dt>أُلغي</dt><dd>{{ $at($b->cancelled_at) }} — {{ $b->cancel_reason }}</dd>@endif
+        @if ($b->postponed_at)<dt>أُجّل</dt><dd data-postponed-at>{{ $at($b->postponed_at) }}@if ($b->postponed_from) — الموعد السابق: {{ AmmanTime::date($b->postponed_from) }}@endif</dd>@endif
+        @if ($b->postpone_reason)<dt>سبب التأجيل</dt><dd>{{ $b->postpone_reason }}</dd>@endif
     </dl>
 
     {{-- #21: the photo in full, with «×» --}}

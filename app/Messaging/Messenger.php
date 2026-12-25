@@ -44,13 +44,14 @@ class Messenger
      *
      * @return Message|null null when the template is switched off or rejected: nothing sent, nothing logged (SET-05)
      */
-    public function toRecipient(string $type, ?int $id, ?string $phone, string $code, array $vars, ?int $bookingId = null): ?Message
+    public function toRecipient(string $type, ?int $id, ?string $phone, string $code, array $vars, ?int $bookingId = null, ?string $textKey = null): ?Message
     {
         $template = MessageTemplates::approved($code);
         if ($template === null) {
             return null;
         }
-        $text = self::fill($template, $vars);
+        // $textKey (US-040, N-06): another text of the same code from lang/ar/notifications.php, when one code has several texts
+        $text = self::fill($textKey !== null ? (string) trans('notifications.'.$textKey, [], 'ar') : $template, $vars);
         $phone = filled($phone) ? $phone : null;
 
         return Message::create([

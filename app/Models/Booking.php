@@ -59,6 +59,8 @@ class Booking extends Model
             'starts_at' => 'datetime',
             'ends_at' => 'datetime',
             'postponed_without_date' => 'boolean',
+            'postponed_from' => 'datetime',
+            'postponed_at' => 'datetime',
             'delivery_at' => 'datetime',
             'return_at' => 'datetime',
             'final_price_fils' => Fils::class,

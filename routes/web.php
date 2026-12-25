@@ -148,7 +148,7 @@ Route::middleware('auth')->group(function () use ($soon) {
         Route::get('/bookings/{booking}/contract', ContractPage::class)->whereNumber('booking')->name('doc01');   // US-052
         Route::get('/bookings/{booking}/copy', $soon('نسخ الحجز', 'BKG-17'))->whereNumber('booking')->name('bkg17');   // US-044-a
         // BKG-07 «المزيد» (US-048a review): actions of later stories open «قيد البناء» until they are built.
-        Route::get('/bookings/{booking}/postpone', $soon('تأجيل الحجز', 'BKG-13'))->whereNumber('booking')->name('bkg13');   // US-040
+        Route::get('/bookings/{booking}/postpone', BookingPage::class)->whereNumber('booking')->defaults('postpone', true)->name('bkg13');   // US-040: BKG-13 over BKG-07
         Route::get('/bookings/{booking}/cancel', $soon('إلغاء الحجز', 'BKG-14'))->whereNumber('booking')->name('bkg14');   // US-041
         Route::get('/bookings/{booking}/complete', $soon('تأكيد الانتهاء', 'BKG-15'))->whereNumber('booking')->name('bkg15');   // US-042
         Route::get('/bookings/{booking}/transfer', $soon('نقل المتابعة', 'BKG-16'))->whereNumber('booking')->name('bkg16');   // US-043
