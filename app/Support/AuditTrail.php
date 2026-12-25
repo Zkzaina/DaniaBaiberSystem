@@ -7,6 +7,7 @@ use App\Models\AuditLog;
 use App\Models\Backup;
 use App\Models\Booking;
 use App\Models\Branch;
+use App\Models\CashClosing;
 use App\Models\Freelancer;
 use App\Models\ImportJob;
 use App\Models\InventoryItem;
@@ -46,6 +47,7 @@ final class AuditTrail
             Booking::class => ['حجز', 'number', fn ($id) => route('bkg07', $id)],   // BKG-07 (US-048a)
             User::class => ['مستخدم', 'name', fn () => $screen('SET-01')],
             Branch::class => ['فرع', 'name', fn () => $screen('SET-03')],
+            CashClosing::class => ['تسكير الصندوق', null, fn () => url(Navigation::SCREENS['FIN-04'][1])],   // US-068
             Setting::class => ['الإعدادات العامة', null, fn () => $screen('SET-07')],   // US-010: the line names the field
             TechnicalSetting::class => ['الإعدادات التقنية', null, fn () => $screen('SET-11')],   // US-013
             Backup::class => ['نسخة احتياطية', null, fn () => $screen('SET-11').'?tab=backup'],   // US-013

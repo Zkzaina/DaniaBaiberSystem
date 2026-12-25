@@ -33,6 +33,7 @@ const FOUNDATION_DEPENDENTS = [
     '2026_12_31_100001_add_note_and_team_key_to_booking_assignments',   // US-037-a (booking_assignments.note, team_key)
     '2026_12_31_100003_add_calendar_index_to_bookings',   // US-064 (bookings calendar index)
     '2026_12_31_100004_add_paid_directly_to_payables',   // US-066 (payables.paid_directly)
+    '2026_12_31_100005_add_reclosing_to_cash_closings',   // US-068 (cash_closings.reclosed_by, reclosed_at)
 ];
 
 const FOUNDATION_TABLES = [

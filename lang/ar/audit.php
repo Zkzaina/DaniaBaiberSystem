@@ -34,9 +34,13 @@ return [
         'adjust_qty' => 'تعديل كمية',   // US-026: «الكمية الكلية» changed in INV-02 (A-69)
         'cancel' => 'إلغاء',   // US-033: «إلغاء الأمر» in SUP-04
         'confirm' => 'تأكيد',   // US-065: FIN-01 «تأكيد» of a revenue entry
+        'close' => 'تسكير',   // US-068: FIN-04 «تسكير اليوم»
+        'reopen' => 'إعادة فتح',   // US-068: FIN-04 «إعادة فتح اليوم»
         'print_receipt' => 'طباعة إيصال',   // US-053: DOC-02 on the booking
         'download_receipt' => 'تنزيل إيصال',   // US-053
         'print_contract' => 'طباعة العقد',   // US-052: DOC-01 on the booking
+        'print_cashbox' => 'طباعة ملخص الصندوق',   // US-068: FIN-04 «طباعة الملخص»
+        'download_cashbox' => 'تنزيل ملخص الصندوق',   // US-068
         'download_contract' => 'تنزيل العقد',   // US-052
     ],
 
