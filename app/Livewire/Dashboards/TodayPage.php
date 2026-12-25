@@ -6,6 +6,7 @@ use App\Enums\Role;
 use App\Models\Booking;
 use App\Support\AmmanTime;
 use App\Support\BookingAgenda;
+use App\Support\Commissions;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -109,8 +110,16 @@ class TodayPage extends Component
             'todayCount' => BookingAgenda::between($hers, self::today(), self::today())->count(),
             'followUps' => BookingAgenda::followUps($user->id),
             'bookings' => $this->bookings($user->id),
-            'month' => $user->role === Role::EM ? BookingAgenda::monthOf($user->id) : null,
+            'month' => $user->role === Role::EM ? $this->monthFigures($user->id) : null,
             'reportUrl' => route('rpt02', ['date' => self::today()->toDateString()]),
         ])->layout('components.layouts.app', ['title' => 'يومي', 'screen' => 'DSH-02']);
+    }
+
+    /** «إنجازي هذا الشهر» (her figures only, A-11): bookings and sales, and the commission so far (US-081). */
+    private function monthFigures(int $userId): array
+    {
+        return BookingAgenda::monthOf($userId) + [
+            'earned_fils' => Commissions::earnedSoFar($userId, Commissions::currentMonth()),
+        ];
     }
 }

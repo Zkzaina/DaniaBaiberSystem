@@ -167,7 +167,8 @@ it('US-063 AC-4 «إنجازي هذا الشهر» holds only the bookings she c
         ->assertSeeHtml('<b class="num" data-fig="count">3</b>')
         ->assertSeeHtml('<b class="num" data-fig="sales">400.500 د.أ</b>')
         ->assertSeeHtml('href="'.route('com01').'" data-month')
-        ->assertDontSee('العمولة'); // US-081
+        ->assertSeeHtml('data-fig="earned"')
+        ->assertSee('العمولة حتى اليوم'); // US-081 adds the commission figure (its amounts are tested in US-081)
 });
 
 /* ---------- who opens it ---------- */
