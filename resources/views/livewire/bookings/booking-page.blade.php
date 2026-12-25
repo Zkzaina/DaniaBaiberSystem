@@ -125,5 +125,9 @@
         @if ($cancelling)
             <livewire:bookings.cancel-window :booking-id="$b->id" :version="$b->version" :key="'cancel-'.$b->id" />
         @endif
+        {{-- US-042: BKG-15 «تأكيد انتهاء الحجز», a window over the page --}}
+        @if ($completing)
+            <livewire:bookings.completion-window :booking-id="$b->id" :version="$b->version" :key="'complete-'.$b->id" />
+        @endif
     @endif
 </div>

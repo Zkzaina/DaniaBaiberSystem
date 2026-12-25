@@ -52,6 +52,7 @@ use App\Livewire\Warehouse\MyTasksPage;
 use App\Livewire\Warehouse\TasksPage;
 use App\Livewire\Warehouse\WarehouseItemsPage;
 use App\Models\Backup;
+use App\Models\Booking;
 use App\Models\ImportJob;
 use App\Models\WarehouseTask;
 use App\Support\Audit;
@@ -150,7 +151,7 @@ Route::middleware('auth')->group(function () use ($soon) {
         // BKG-07 «المزيد» (US-048a review): actions of later stories open «قيد البناء» until they are built.
         Route::get('/bookings/{booking}/postpone', BookingPage::class)->whereNumber('booking')->defaults('postpone', true)->name('bkg13');   // US-040: BKG-13 over BKG-07
         Route::get('/bookings/{booking}/cancel', BookingPage::class)->whereNumber('booking')->defaults('cancel', true)->name('bkg14');   // US-041: BKG-14 over BKG-07
-        Route::get('/bookings/{booking}/complete', $soon('تأكيد الانتهاء', 'BKG-15'))->whereNumber('booking')->name('bkg15');   // US-042
+        Route::get('/bookings/{booking}/complete', BookingPage::class)->whereNumber('booking')->defaults('complete', true)->name('bkg15');   // US-042: BKG-15 over BKG-07
         Route::get('/bookings/{booking}/transfer', $soon('نقل المتابعة', 'BKG-16'))->whereNumber('booking')->name('bkg16');   // US-043
         Route::get('/bookings/{booking}/deliver', $soon('تسليم الأغراض', 'BKG-07'))->whereNumber('booking')->name('bkg.deliver');   // US-046
         Route::get('/bookings/{booking}/collect', $soon('استلام الأغراض من العميل', 'BKG-07'))->whereNumber('booking')->name('bkg.collect');   // US-046
@@ -288,3 +289,11 @@ Route::withoutMiddleware('web')->group(function () {
 
 // Photos of the internal system open only with a valid session (FSD §7.2).
 Route::get('/media/{media}', MediaController::class)->middleware('auth')->name('media.show');
+
+// US-042: the customer's review link (N-12). Public, valid until used (A-88). WEB-09 is US-069: until then the placeholder,
+// shown only for a token that belongs to a booking.
+Route::get('/review/{token}', function (string $token) {
+    abort_unless(Booking::query()->where('review_token', $token)->exists(), 404);
+
+    return view('site.soon', ['page' => new WebsitePage('WEB-09', 'ar', indexed: false)]);
+})->where('token', '[A-Za-z0-9]{40}')->name('review.show');

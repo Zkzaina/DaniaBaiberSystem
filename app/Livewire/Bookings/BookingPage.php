@@ -118,6 +118,9 @@ class BookingPage extends Component
     /** US-041: «إلغاء الحجز» (BKG-14) window is open, over the page (route bkg14). */
     public bool $cancelling = false;
 
+    /** US-042: «تأكيد انتهاء الحجز» (BKG-15) window is open, over the page (route bkg15). */
+    public bool $completing = false;
+
     /** US-037-c: a freelancer chosen as driver who is not in the team yet: BKG-09 opens with the role «سائق». */
     #[Locked]
     public ?string $driverKey = null;
@@ -129,7 +132,7 @@ class BookingPage extends Component
     }
 
     /** $pay comes from route bkg10, $assign from route bkg09: the page with the window open. */
-    public function mount(int $booking, bool $pay = false, bool $assign = false, bool $postpone = false, bool $cancel = false): void
+    public function mount(int $booking, bool $pay = false, bool $assign = false, bool $postpone = false, bool $cancel = false, bool $complete = false): void
     {
         $this->bookingId = $booking;
         if ($pay && ($b = Booking::find($booking)) && PaymentForm::canPay($b)) {
@@ -143,6 +146,9 @@ class BookingPage extends Component
         }
         if ($cancel && ($b = Booking::find($booking)) && self::can($b, 'cancel')) {
             $this->cancelling = true;
+        }
+        if ($complete && ($b = Booking::find($booking)) && self::can($b, 'complete')) {
+            $this->completing = true;
         }
     }
 
@@ -165,6 +171,12 @@ class BookingPage extends Component
     public function closeCancel(): void
     {
         $this->cancelling = false;
+    }
+
+    #[On('complete-closed')]
+    public function closeComplete(): void
+    {
+        $this->completing = false;
     }
 
     /**
