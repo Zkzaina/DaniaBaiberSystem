@@ -13,6 +13,8 @@ use App\Enums\PersonType;
 use App\Enums\Role;
 use App\Enums\TransactionStatus;
 use App\Livewire\Concerns\WithFormFeedback;
+use App\Messaging\Messenger;
+use App\Messaging\WhatsAppSendFailed;
 use App\Models\AuditLog;
 use App\Models\Booking;
 use App\Models\BookingAssignment;
@@ -168,6 +170,37 @@ class BookingPage extends Component
         $this->assignmentId = null;
     }
 
+    /** «تأشير كمؤكد» (BKG-07 #30) on a team row: S-119. */
+    public function confirmAssignment(int $id): void
+    {
+        $b = Booking::find($this->bookingId);
+        $a = BookingAssignment::query()->where('booking_id', $this->bookingId)->find($id);
+        if ($b && $a && self::can($b, 'team')) {
+            BookingTeam::confirm($b, $a, auth()->user());
+            $this->toast(msg('S-119'));
+        }
+    }
+
+    /**
+     * «إعادة الإرسال» (BKG-07 #31) on a failed message, from a team row or the messages tab: S-124 when it goes out,
+     * E-122 when the provider refuses it. Only a failed message with a number can be sent again.
+     */
+    public function resendMessage(int $id): void
+    {
+        $b = Booking::find($this->bookingId);
+        $m = Message::query()->where('booking_id', $this->bookingId)->find($id);
+        if (! $b || ! $m || ! self::can($b, 'team') || $m->status !== Message::FAILED || ! $m->phone) {
+            return;
+        }
+
+        try {
+            app(Messenger::class)->resend($m);
+            $this->toast(msg('S-124'));
+        } catch (WhatsAppSendFailed) {
+            $this->toast(msg('E-122'), 'e');
+        }
+    }
+
     /** «إلغاء التعيين» (#29) on a team row, after C-105. */
     public function removeRow(int $id): void
     {
@@ -312,7 +345,7 @@ class BookingPage extends Component
      */
     public static function teamData(Booking $b): array
     {
-        $team = $b->assignments()->with(['freelancer:id,name,whatsapp', 'user:id,name,phone', 'role:id,name', 'costumeColor:id,name,color'])
+        $team = $b->assignments()->with(['freelancer:id,name,whatsapp', 'user:id,name,phone', 'role:id,name', 'costumeColor:id,name,color', 'confirmer:id,name'])
             ->orderBy('group_no')->orderBy('id')->get();
         // the last message of the booking to each person: N-02 (freelancer) or N-27 (user); none yet in a draft
         $messages = Message::query()->where('booking_id', $b->id)
