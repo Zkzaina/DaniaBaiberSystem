@@ -161,7 +161,7 @@ Route::middleware('auth')->group(function () use ($soon) {
         Route::get('/bookings/{booking}/transfer', BookingPage::class)->whereNumber('booking')->defaults('transfer', true)->name('bkg16');   // US-043: BKG-16 over BKG-07
         Route::get('/bookings/{booking}/deliver', BookingPage::class)->whereNumber('booking')->defaults('handover', 'deliver')->name('bkg.deliver');   // US-046: BKG-07 #14
         Route::get('/bookings/{booking}/collect', BookingPage::class)->whereNumber('booking')->defaults('handover', 'collect')->name('bkg.collect');   // US-046: BKG-07 #15
-        Route::get('/bookings/{booking}/delete', $soon('حذف المسودة', 'BKG-07'))->whereNumber('booking')->name('bkg.delete');   // US-044-b
+        Route::get('/bookings/{booking}/delete', BookingPage::class)->whereNumber('booking')->name('bkg.delete');   // US-044-b: BKG-07 #18
         Route::get('/reports/day', $soon('تقرير اليوم', 'RPT-02'))->name('rpt02');   // US-077
         // BKG-07 tabs (US-048b): windows of later stories open «قيد البناء» until they are built.
         Route::get('/bookings/{booking}/assign', BookingPage::class)->whereNumber('booking')->defaults('assign', true)->name('bkg09');   // US-037-a: BKG-09 over BKG-07

@@ -34,6 +34,7 @@ use App\Support\AmmanTime;
 use App\Support\Audit;
 use App\Support\AuditHistory;
 use App\Support\BookingBalance;
+use App\Support\BookingDeletion;
 use App\Support\BookingProfit;
 use App\Support\BookingTeam;
 use App\Support\BookingTransport;
@@ -129,6 +130,9 @@ class BookingPage extends Component
     /** BKG-12 «إضافة غرامة» window is open (US-039). */
     public bool $fining = false;
 
+    /** BKG-07 #18 «حذف المسودة» window (C-002) is open (US-044-b). */
+    public bool $deleting = false;
+
     /** The fine whose «إلغاء الغرامة» window (C-111) is open, or null (US-039). */
     public ?int $cancellingFine = null;
 
@@ -181,6 +185,10 @@ class BookingPage extends Component
             $this->transferring = true;
         }
         // BKG-11 (US-038) opens the window over the page: the route name says so (no extra mount argument, see bkg16)
+        // BKG-07 #18 «حذف المسودة» (US-044-b): the window opens over the page when the status allows it
+        if (request()->routeIs('bkg.delete') && ($b = Booking::find($booking)) && self::can($b, 'delete')) {
+            $this->deleting = true;
+        }
         if (request()->routeIs('bkg11')) {
             $this->openSecurity('add');
         }
@@ -486,7 +494,7 @@ class BookingPage extends Component
             'deliver' => $t === BookingType::Rental && $s === BookingStatus::Confirmed,
             'collect' => $t === BookingType::Rental && $s === BookingStatus::Delivered,
             'transfer' => ! in_array($s, [BookingStatus::Completed, BookingStatus::Cancelled], true),
-            'delete' => $s === BookingStatus::Draft,
+            'delete' => BookingDeletion::canDelete($b),   // a draft with no payment (US-044-b)
             // the tabs (US-048b): team changes, a security deposit (US-038) and a fine (US-039)
             'team' => ! in_array($s, [BookingStatus::Completed, BookingStatus::Cancelled], true),
             'security' => $eventOrRental && ! in_array($s, [BookingStatus::Draft, BookingStatus::Completed, BookingStatus::Cancelled], true),
