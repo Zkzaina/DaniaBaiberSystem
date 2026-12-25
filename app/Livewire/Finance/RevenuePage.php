@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Support\AmmanTime;
 use App\Support\Lists\Column;
 use App\Support\Lists\Filter;
+use App\Support\LoyaltyReversals;
 use App\Support\Money;
 use App\Support\RevenueEntries;
 use Carbon\CarbonImmutable;
@@ -226,6 +227,19 @@ class RevenuePage extends Component
         }
         $refused ? $this->toast(msg($refused[0], $refused[1]), 'e') : $this->toast(msg('S-401'));
         $this->selected = array_values(array_diff($this->selected, [$id]));
+    }
+
+    /**
+     * The text of the C-403 window for one entry: the message, and W-127 when the cancellation takes points back
+     * (US-086-a AC-1). The window asks for the reason after it.
+     */
+    public function cancelText(int $id): string
+    {
+        $tx = Transaction::query()->find($id);
+        $text = msg('C-403', ['المبلغ' => Money::number((int) $tx?->amount_fils)]);
+        $warning = $tx ? LoyaltyReversals::warning($tx) : null;
+
+        return $warning ? $text.' '.$warning : $text;
     }
 
     /** #6 «إلغاء», after C-403 with its reason. */

@@ -570,3 +570,14 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - PointsKind::label() names a movement that has no note.
 - Tests: tests/Feature/US-085. AC-1 writes the ledger rows directly (the cancel flow is US-086-a). AC-4 tests only that each tab shows her own lines (the earning rule is US-083). The imported customer with no points shows 0 (moved from US-015-a AC-4).
 - Not done here: the reversal line «خصم بعد إلغاء دفعة» written by a cancellation (US-086-a); the points in the profit and reports (US-086-b).
+
+## Reversing points on a cancellation (US-086-a, 26-12-2026)
+- App\Support\LoyaltyReversals is the one place for what a cancellation does to points: deduction() (a cancelled qualifying payment takes back earned − floor(remaining confirmed qualifying fils ÷ earn amount), team review), returnOf() (a cancelled points payment gives back exactly booking_payments.points_used, team review, A-105), warning() (W-127 for the C-403 window) and cancelled() (writes the lines and returns their audit rows).
+- The earn amount of the deduction is the snapshot on the booking's latest earned line, until the team answers (team review). The deduction goes to that line's customer.
+- RevenueEntries::cancel() writes the points lines inside its transaction (customer row locked) and adds their audit rows to the «إلغاء» line. The FIN-01 row menu asks RevenuePage::cancelText() for the C-403 text, which adds W-127 when points are taken back (AC-1).
+- BookingCancellation: a points payment's points come back as points, «إعادة من إلغاء الحجز {الرقم}» (kind returned_booking). The credit is the paid money less the points payments (AC-3, A-105). Earned points stay.
+- A points payment given back by the booking cancellation is not given back again when its entry is cancelled later (returnOf() checks the returned_booking line first).
+- BKG-14 says nothing about the points (UC-29, team review): its window is unchanged.
+- Tests: tests/Feature/US-086-a. Settings::forget() before and after each test: the settings cache is static and leaks across tests.
+- Not done here: the points in the profit and the reports (US-086-b).
+- Pre-existing, not changed here: a «رصيد العميل» payment cancelled after the booking was cancelled gives its credit back twice (the booking cancellation already returns the paid money to credit).

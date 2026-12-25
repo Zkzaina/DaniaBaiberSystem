@@ -8,18 +8,24 @@ use App\Enums\CommissionKind;
 use App\Enums\CreditDirection;
 use App\Enums\LineType;
 use App\Enums\PayableStatus;
+use App\Enums\PaymentMethod;
+use App\Enums\PointsKind;
 use App\Enums\ProductKind;
 use App\Enums\Role;
+use App\Enums\TransactionStatus;
 use App\Enums\WarehouseTaskStatus;
 use App\Enums\WarehouseTaskType;
 use App\Exceptions\VersionConflict;
 use App\Livewire\Bookings\BookingPage;
 use App\Messaging\Messenger;
 use App\Models\Booking;
+use App\Models\BookingPayment;
 use App\Models\Commission;
 use App\Models\CreditEntry;
+use App\Models\Customer;
 use App\Models\InventoryMovement;
 use App\Models\Payable;
+use App\Models\PointsEntry;
 use App\Models\Product;
 use App\Models\User;
 use App\Models\WarehouseTask;
@@ -36,7 +42,7 @@ use Illuminate\Support\Facades\DB;
  * - The unpaid payables of the booking are cancelled; a partly paid one is kept, as the team decided for BookingTeam (A-29).
  * - The open warehouse tasks are cancelled with N-18 (BR-064).
  * - N-05 goes to the customer, the freelancers and the suppliers. Its text never gives the reason.
- * Products of a sale return to stock with US-047 (A-33), and the points with US-086; neither is here.
+ * The loyalty points: a points payment gives its points back, the earned ones stay (US-086-a, A-105). Nothing else here.
  */
 final class BookingCancellation
 {
@@ -65,20 +71,44 @@ final class BookingCancellation
                 Audit::row('السبب', Audit::NONE, $reason),
             ];
 
-            // the paid money: a customer's credit (BR-080); without a customer it stays as revenue (A-13)
-            $paid = BookingBalance::paid($b);
+            // «نقاط الولاء» payments give their points back as points (A-105, US-086-a), so only the rest of the paid money
+            // becomes credit (BR-080); without a customer it stays as revenue (A-13)
+            $pointPayments = BookingPayment::query()->where('booking_id', $b->id)
+                ->where('method', PaymentMethod::LoyaltyPoints->value)
+                ->whereHas('transaction', fn ($t) => $t->where('status', '!=', TransactionStatus::Cancelled->value))
+                ->orderBy('id')->get();
+            $creditFils = BookingBalance::paid($b) - (int) $pointPayments->sum('amount_fils');
 
-            if ($b->customer_id && $paid > 0) {
+            if ($b->customer_id && $creditFils > 0) {
                 CreditEntry::create([
                     'customer_id' => $b->customer_id,
                     'booking_id' => $b->id,
                     'direction' => CreditDirection::In,
-                    'amount_fils' => $paid,
+                    'amount_fils' => $creditFils,
                     'note' => 'إلغاء الحجز '.$b->number,
                     'created_by' => $actor?->id,
                 ]);
-                $rows[] = Audit::row('رصيد العميل', Audit::NONE, '+ '.Money::number($paid).' د.أ');
+                $rows[] = Audit::row('رصيد العميل', Audit::NONE, '+ '.Money::number($creditFils).' د.أ');
+            }
 
+            if ($b->customer_id) {
+                foreach ($pointPayments as $p) {   // the points the payment used, exactly (review change, AC-2)
+                    if (! $p->points_used) {
+                        continue;
+                    }
+                    Customer::query()->whereKey($b->customer_id)->lockForUpdate()->first();
+                    PointsEntry::create([
+                        'customer_id' => $b->customer_id,
+                        'kind' => PointsKind::ReturnedBooking,
+                        'points' => (int) $p->points_used,
+                        'booking_id' => $b->id,
+                        'payment_id' => $p->id,
+                        'transaction_id' => $p->transaction_id,
+                        'note' => __('loyalty.returned_booking', ['number' => $b->number]),
+                        'created_by' => $actor?->id,
+                    ]);
+                    $rows[] = Audit::row('نقاط الولاء', Audit::NONE, '+'.(int) $p->points_used);
+                }
             }
 
             // the commissions: a negative line in the current month for each counted line (BR-150)

@@ -112,11 +112,12 @@ final class RevenueEntries
                 'status' => TransactionStatus::Cancelled->value, 'cancelled_by' => $by->id, 'cancelled_at' => $now,
                 'cancel_reason' => mb_substr($reason, 0, 255), 'version' => DB::raw('version + 1'), 'updated_at' => $now,
             ]);
+            $points = self::cancelled($tx->fresh(), $by);
             Audit::log('cancel', $tx, [
                 Audit::row('الحالة', self::label($from), self::label(TransactionStatus::Cancelled)),
                 Audit::row('السبب', null, $reason),
+                ...$points,
             ]);
-            self::cancelled($tx->fresh(), $by);
 
             return null;
         });
@@ -142,10 +143,13 @@ final class RevenueEntries
 
     /**
      * What a cancellation does besides the entry (US-065 review): the booking's remaining grows, and a «رصيد العميل»
-     * payment gives its amount back to the customer's credit. Later stories add their part here: points
-     * (US-086-a, W-127), security entries (US-038), fines «من التأمين» (US-039).
+     * payment gives its amount back to the customer's credit. The points of the payment (US-086-a, W-127) are taken
+     * back or given back here; their audit rows are returned for the cancel line. Later stories add their part here:
+     * security entries (US-038, already in), fines «من التأمين» (US-039).
+     *
+     * @return list<array{0: string, 1: ?string, 2: ?string}>
      */
-    private static function cancelled(Transaction $tx, User $by): void
+    private static function cancelled(Transaction $tx, User $by): array
     {
         SecurityDeposits::entryCancelled($tx);   // US-038: a cancelled deposit entry frees the deposit (A-53)
         $payment = $tx->payment;
@@ -159,6 +163,8 @@ final class RevenueEntries
                 'payment_id' => $payment->id, 'note' => self::CREDIT_BACK_NOTE, 'created_by' => $by->id,
             ]);
         }
+
+        return $payment ? LoyaltyReversals::cancelled($payment, $by) : [];   // US-086-a: points taken back or given back
     }
 
     public static function label(TransactionStatus $s): string
