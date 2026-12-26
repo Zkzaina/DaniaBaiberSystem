@@ -1,8 +1,8 @@
-{{-- A branch card (WEB-01 #7, and WEB-08 in US-074): name, address and hours in the page's language; each button only when
-     SET-03 has its value. --}}
-@props(['page', 'branch'])
+{{-- A branch card (WEB-01 #7 and WEB-08): name, address and hours in the page's language; each button only when SET-03 has
+     its value. level: of the heading. --}}
+@props(['page', 'branch', 'level' => 3])
 <article class="brc" data-branch="{{ $branch->id }}">
-    <h3><bdi>{{ $page->branch($branch, 'name') }}</bdi></h3>
+    <h{{ $level }}><bdi>{{ $page->branch($branch, 'name') }}</bdi></h{{ $level }}>
     @if ($address = $page->branch($branch, 'address'))
         <p><bdi>{{ $address }}</bdi></p>
     @endif

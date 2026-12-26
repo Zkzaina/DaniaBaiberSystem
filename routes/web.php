@@ -279,13 +279,13 @@ Route::middleware('auth')->group(function () use ($soon) {
     })->middleware('role:'.implode(',', Navigation::rolesFor('SET-08')))->whereNumber('importJob')->name('set08errors');
 
     // SET-12 «معاينة الموقع» (US-018): the unsaved content kept under a short token, in the public page of the open tab
-    // (US-071: WEB-01; the gallery and the contact tab wait for US-073 and US-074).
+    // (WEB-01, or WEB-08 for the contact tab; the gallery waits for US-073).
     Route::get('/settings/website/preview/{token}', [WebsiteController::class, 'preview'])
         ->middleware('role:'.implode(',', Navigation::rolesFor('SET-12')))->where('token', '[A-Za-z0-9]{32}')->name('set12preview');
 });
 
 // The public website (US-071), in both languages: /ar/… and /en/…, for everyone. «withoutMiddleware('web')»: no session, no
-// cookie, so a visit writes nothing to the database. WEB-07 and WEB-08 are «قيد البناء» until US-073 and US-074.
+// cookie, so a visit writes nothing to the database. WEB-07 is «قيد البناء» until US-073.
 Route::withoutMiddleware('web')->group(function () {
     Route::prefix('{lang}')->whereIn('lang', WebsitePage::LANGUAGES)->group(function () {
         Route::get('/', [WebsiteController::class, 'home'])->name('web01');
@@ -295,7 +295,7 @@ Route::withoutMiddleware('web')->group(function () {
         Route::get('/{section}/{item}', [WebsiteController::class, 'item'])
             ->whereIn('section', array_column(WebsitePage::KINDS, 1))->where('item', '\d{1,18}')->name('web06');   // US-072
         Route::get('/gallery', [WebsiteController::class, 'soon'])->defaults('screen', 'WEB-07')->name('web07');   // US-073
-        Route::get('/branches', [WebsiteController::class, 'soon'])->defaults('screen', 'WEB-08')->name('web08');   // US-074
+        Route::get('/branches', [WebsiteController::class, 'branches'])->name('web08');   // US-074
     });
     Route::get('/sitemap.xml', [WebsiteController::class, 'sitemap'])->name('sitemap');
 

@@ -90,5 +90,5 @@ return [
     'back_to_content' => 'العودة إلى محتوى الموقع',
 
     'retry' => 'إعادة المحاولة',   // E-900
-    'soon' => 'قيد البناء',        // pages of later stories (US-073, US-074)
+    'soon' => 'قيد البناء',        // a page of a later story (US-073)
 ];
