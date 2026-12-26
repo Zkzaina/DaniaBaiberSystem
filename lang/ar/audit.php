@@ -57,6 +57,8 @@ return [
         'download_report' => 'تنزيل تقرير الفترة',   // US-079: RPT-04 «تنزيل PDF»
         'print_organisation' => 'طباعة تقرير',   // US-051: ORG-02 «طباعة»
         'download_organisation' => 'تصدير تقرير',   // US-051: ORG-02 «حفظ PDF», «حفظ صورة», «مشاركة»
+        'print_day_report' => 'طباعة تقرير التنظيم اليومي',   // US-077: RPT-02 «طباعة» (label for approval)
+        'download_day_report' => 'تنزيل تقرير التنظيم اليومي',   // US-077: RPT-02 «تنزيل PDF» (label for approval)
         'print_cashbox' => 'طباعة ملخص الصندوق',   // US-068: FIN-04 «طباعة الملخص»
         'download_cashbox' => 'تنزيل ملخص الصندوق',   // US-068
         'download_contract' => 'تنزيل العقد',   // US-052
