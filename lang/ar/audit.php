@@ -53,6 +53,8 @@ return [
         'print_contract' => 'طباعة العقد',   // US-052: DOC-01 on the booking
         'print_report' => 'طباعة تقرير الفترة',   // US-079: RPT-04 «طباعة»
         'download_report' => 'تنزيل تقرير الفترة',   // US-079: RPT-04 «تنزيل PDF»
+        'print_organisation' => 'طباعة تقرير',   // US-051: ORG-02 «طباعة»
+        'download_organisation' => 'تصدير تقرير',   // US-051: ORG-02 «حفظ PDF», «حفظ صورة», «مشاركة»
         'print_cashbox' => 'طباعة ملخص الصندوق',   // US-068: FIN-04 «طباعة الملخص»
         'download_cashbox' => 'تنزيل ملخص الصندوق',   // US-068
         'download_contract' => 'تنزيل العقد',   // US-052

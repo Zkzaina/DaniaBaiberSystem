@@ -17,7 +17,7 @@
                 @endif
             </div>
         </div>
-        <a class="ib" aria-label="إغلاق" href="{{ route('bkg07', $booking->id) }}" data-close><x-icon name="close" /></a>
+        <a class="ib" aria-label="إغلاق" href="{{ $closeUrl }}" data-close><x-icon name="close" /></a>
     </div>
 
     @if ($readOnly)
@@ -111,7 +111,7 @@
             @unless ($readOnly)
                 <button type="submit" class="btn" data-save data-ok>حفظ</button>
             @endunless
-            <a class="btn o" href="{{ route('bkg07', $booking->id) }}" data-x>إلغاء</a>
+            <a class="btn o" href="{{ $closeUrl }}" data-x>إلغاء</a>
         </div>
     </form>
 </div>

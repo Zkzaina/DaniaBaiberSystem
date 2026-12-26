@@ -688,3 +688,15 @@ a.cal-task{padding:12px 14px}
 .rv-facts dt{font-size:13px;color:var(--sub)}
 .rv-facts dd{margin:2px 0 0}
 .rv-comment{white-space:pre-line;margin-top:6px}
+
+/* ORG-02 · إصدار التنظيمات (US-051): the day's sheet; the same look as the prototype */
+.orgh{display:flex;align-items:center;gap:12px;margin:6px 0 10px;flex-wrap:wrap}
+.orgh img{width:48px;height:48px;border-radius:50%;outline:1px solid #bb9355;outline-offset:2px}
+.orgh h3{font:26px/1.3 "Aref Ruqaa",serif;color:var(--wine);flex:1;margin:0}
+.orgt{width:100%;border-collapse:collapse;font-size:13px}
+.orgt th,.orgt td{border:1px solid #d9c6a8;padding:6px 8px;vertical-align:top;text-align:start;white-space:pre-line}
+.orgt th{background:#f3e6d1;color:var(--deep);font-weight:600}
+.orgt tbody tr{cursor:pointer}
+.orgt tbody tr:hover td{background:#fbf3e6}
+.orgt a{color:inherit}
+.dress{font-size:13.5px}

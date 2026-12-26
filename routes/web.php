@@ -43,6 +43,7 @@ use App\Livewire\Freelancers\FreelancerPage;
 use App\Livewire\Freelancers\FreelancersPage;
 use App\Livewire\Messages\MessagesPage;
 use App\Livewire\Notifications\NotificationsPage;
+use App\Livewire\Organisation\OrganisationReportPage;
 use App\Livewire\Purchases\PurchaseForm;
 use App\Livewire\Purchases\PurchasesPage;
 use App\Livewire\Reports\RevenueReportPage;
@@ -136,6 +137,7 @@ Route::middleware('auth')->group(function () use ($soon) {
         'COM-01' => CommissionsPage::class,   // US-081
         'DSH-02' => TodayPage::class,   // US-063
         'MSG-01' => MessagesPage::class,   // US-060
+        'ORG-02' => OrganisationReportPage::class,   // US-051
     ];
 
     foreach (Navigation::SCREENS as $id => [$title, $path]) {
