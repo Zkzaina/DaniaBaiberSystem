@@ -7,7 +7,7 @@
     (inside Livewire's file) runs only the menu on a phone, the photos of WEB-01, and the photos, the branch and «نسخ الرابط» of
     WEB-06.
 --}}
-@props(['page', 'float' => false])
+@props(['page', 'float' => false, 'toggle' => false])
 @php($whatsapp = match (true) { ! $float => null, $page->item !== null => $page->order(), default => $page->whatsapp() })
 <!DOCTYPE html>
 <html lang="{{ $page->lang }}" dir="{{ $page->direction() }}">
@@ -35,7 +35,7 @@
     @include('site.fonts')
     <link rel="stylesheet" href="{{ asset('css/dania-site.css') }}?v={{ filemtime(public_path('css/dania-site.css')) }}">
 </head>
-<body class="site" data-screen="{{ $page->screen }}">
+<body class="site" data-screen="{{ $page->screen }}" @if ($toggle) x-data="{ lang: '{{ $page->lang }}' }" @endif>
     @if ($page->preview !== null)
         {{-- SET-12 opened this page in a tab of its own: closing it goes back to the changes still open there --}}
         <div class="pvbar">{{ $page->t('preview') }} · <a href="{{ route('set12') }}" onclick="if (window.opener) { window.close(); return false; }">{{ $page->t('back_to_content') }}</a></div>
@@ -49,7 +49,12 @@
                 <a href="{{ $page->url($screen) }}" data-go="{{ $screen }}" @class(['on' => $on = $page->menuScreen() === $screen, 'pill' => $loop->last]) @if ($on) aria-current="page" @endif>{{ $page->t('pages.'.$screen) }}</a>
             @endforeach
         </nav>
-        <a href="{{ $page->inOtherLanguage() }}" class="wlang" data-language hreflang="{{ $page->lang === 'ar' ? 'en' : 'ar' }}" lang="{{ $page->lang === 'ar' ? 'en' : 'ar' }}">{{ $page->t('other_language') }}</a>
+        @if ($toggle)
+            {{-- a page whose two languages are in one page (WEB-09): switch without a reload, so the form keeps its input --}}
+            <button type="button" class="wlang" data-language x-on:click="lang = lang === 'ar' ? 'en' : 'ar'" x-text="lang === 'ar' ? 'English' : 'عربي'">English</button>
+        @else
+            <a href="{{ $page->inOtherLanguage() }}" class="wlang" data-language hreflang="{{ $page->lang === 'ar' ? 'en' : 'ar' }}" lang="{{ $page->lang === 'ar' ? 'en' : 'ar' }}">{{ $page->t('other_language') }}</a>
+        @endif
     </header>
 
     <main class="wmain">{{ $slot }}</main>

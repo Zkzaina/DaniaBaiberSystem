@@ -2,6 +2,7 @@
 
 use App\Enums\WarehouseTaskType;
 use App\Http\Controllers\MediaController;
+use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\SignOutController;
 use App\Http\Controllers\WebsiteController;
 use App\Livewire\Account\AccountPage;
@@ -62,7 +63,6 @@ use App\Livewire\Warehouse\PrepPage;
 use App\Livewire\Warehouse\TasksPage;
 use App\Livewire\Warehouse\WarehouseItemsPage;
 use App\Models\Backup;
-use App\Models\Booking;
 use App\Models\ImportJob;
 use App\Models\WarehouseTask;
 use App\Support\Audit;
@@ -310,10 +310,11 @@ Route::withoutMiddleware('web')->group(function () {
 // Photos of the internal system open only with a valid session (FSD §7.2).
 Route::get('/media/{media}', MediaController::class)->middleware('auth')->name('media.show');
 
-// US-042: the customer's review link (N-12). Public, valid until used (A-88). WEB-09 is US-069: until then the placeholder,
-// shown only for a token that belongs to a booking.
-Route::get('/review/{token}', function (string $token) {
-    abort_unless(Booking::query()->where('review_token', $token)->exists(), 404);
+// US-042 / US-069: the customer's review link (N-12). Public, valid until used (A-88); WEB-09 (ReviewController). The
+// token is checked in the controller, so a wrong one shows E-741 instead of a plain 404.
+Route::get('/review/{token}', [ReviewController::class, 'show'])->where('token', '[A-Za-z0-9]{1,64}')->name('review.show');
+Route::post('/review/{token}', [ReviewController::class, 'store'])->where('token', '[A-Za-z0-9]{1,64}')->name('review.store');
 
-    return view('site.soon', ['page' => new WebsitePage('WEB-09', 'ar', indexed: false)]);
-})->where('token', '[A-Za-z0-9]{40}')->name('review.show');
+// REV-02 (US-070 builds it): the page N-24 opens, «قيد البناء» until then.
+Route::get('/reviews/{review}', fn () => view('placeholder', ['title' => 'التقييم', 'screen' => 'REV-02']))
+    ->middleware('auth')->name('rev02');
