@@ -104,5 +104,5 @@ it('US-071 on a phone «اطلب عبر واتساب» stays at the bottom, and 
         ->assertScript($under($asks->id, '.ask').'.host', 'wa.me')
         ->assertScript($under($priced->id, '[data-price]').'.pathname', '/ar/kosha/'.$priced->id);
     $page->script($under($priced->id, '.arch').'.click()');
-    $page->assertPathIs('/ar/kosha/'.$priced->id)->assertSee('قيد البناء');
+    $page->assertPathIs('/ar/kosha/'.$priced->id)->assertVisible('[data-screen="WEB-06"]');
 });

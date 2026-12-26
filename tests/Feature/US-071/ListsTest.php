@@ -70,8 +70,8 @@ test('US-071 each list shows only its own visible items, by name, and a card ope
         $page->assertDontSeeHtml($tag);
     }
 
-    // WEB-06 is «قيد البناء» until US-072, and only for an item that shows on the website
-    $this->get('/ar/kosha/'.$b->id)->assertOk()->assertSee('ب كوشة الورد')->assertSee('قيد البناء')->assertSeeHtml('content="noindex"');
+    // WEB-06 (US-072) opens only for an item that shows on the website
+    $this->get('/ar/kosha/'.$b->id)->assertOk()->assertSee('ب كوشة الورد')->assertSeeHtml('data-screen="WEB-06"');
     $this->get('/ar/services/'.$b->id)->assertNotFound();
     $b->update(['show_on_website' => false]);
     $this->get('/ar/kosha/'.$b->id)->assertNotFound();

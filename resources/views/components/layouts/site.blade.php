@@ -2,12 +2,13 @@
     The frame of every page of the public website (FSD 6.16 · US-071): head for search engines and shared links (NFR-17),
     header with the menu and the language button, foot with the branches and the social accounts.
     Usage: <x-layouts.site :page="$page"> … </x-layouts.site>, with $page an App\Support\WebsitePage.
-    float: «اطلب عبر واتساب» at the bottom of the screen on a phone (WEB-02 to WEB-06).
+    float: «اطلب عبر واتساب» at the bottom of the screen on a phone (WEB-02 to WEB-06); on WEB-06 it orders the page's item.
     It loads nothing of the internal system: its styles are css/dania-site.css and its script js/dania-site.js. Alpine
-    (inside Livewire's file) runs only the menu on a phone and the photos of WEB-01.
+    (inside Livewire's file) runs only the menu on a phone, the photos of WEB-01, and the photos, the branch and «نسخ الرابط» of
+    WEB-06.
 --}}
 @props(['page', 'float' => false, 'toggle' => false])
-@php($whatsapp = $float ? $page->whatsapp() : null)
+@php($whatsapp = match (true) { ! $float => null, $page->item !== null => $page->order(), default => $page->whatsapp() })
 <!DOCTYPE html>
 <html lang="{{ $page->lang }}" dir="{{ $page->direction() }}">
 <head>
@@ -83,7 +84,7 @@
         <p class="copy">© {{ $page->brand() }} {{ now()->year }}</p>
     </footer>
 
-    <x-site.whatsapp class="wfloat" data-float :href="$whatsapp">{{ $page->t('order') }}</x-site.whatsapp>
+    <x-site.whatsapp class="wfloat" data-float data-order :href="$whatsapp">{{ $page->t('order') }}</x-site.whatsapp>
 
     <script src="{{ asset('js/dania-site.js') }}?v={{ filemtime(public_path('js/dania-site.js')) }}"></script>
     @livewireScripts
