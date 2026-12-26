@@ -31,5 +31,8 @@ class DatabaseSeeder extends Seeder
         User::firstOrCreate(['phone' => '962790000002'], [
             'name' => 'المديرة', 'password' => $password, 'role' => Role::AD, 'branch_id' => $souq->id,
         ]);
+        User::firstOrCreate(['phone' => '962790000004'], [
+            'name' => 'موظف المستودع', 'password' => $password, 'role' => Role::WH,
+        ]);
     }
 }
