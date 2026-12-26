@@ -34,6 +34,8 @@ return [
     // N-20 to the follower only; both open BKG-07 (N-20 on its «الفريق» tab)
     'N-19' => 'الحجز {رقم_الحجز} يبدأ بعد {الساعات} ساعة وليس فيه أي فري لانسر.',
     'N-20' => '{الاسم} ({الدور}) لم يُؤكَّد حضوره في الحجز {رقم_الحجز} يوم {التاريخ}.',
+    // N-21 (US-028): a supplier not confirmed within the same window, in-app to the follower only (BR-162); opens BKG-07
+    'N-21' => 'المورد {الاسم} لم يُؤشَّر تأكيده للحجز {رقم_الحجز} يوم {التاريخ}.',
     // N-24 (US-069): a new review, to the responsible staff member and every manager (BR-132); opens REV-02
     'N-24' => 'تقييم جديد: {النجوم} من 5 للحجز {رقم_الحجز}.',
     'N-27' => 'تم تعيينك ({الدور}) في الحجز {رقم_الحجز} يوم {التاريخ} الساعة {الوقت} في {المكان}.',

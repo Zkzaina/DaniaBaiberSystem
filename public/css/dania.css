@@ -688,3 +688,7 @@ a.cal-task{padding:12px 14px}
 .rv-facts dt{font-size:13px;color:var(--sub)}
 .rv-facts dd{margin:2px 0 0}
 .rv-comment{white-space:pre-line;margin-top:6px}
+
+/* US-028 · BKG-07: the buttons of a supplier item at the end of its line (prototype .ln .acts); on a phone under the text, which they would squeeze */
+.ln-acts{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+@media(max-width:700px){.ln-acts{grid-column:1/-1;margin-top:4px}}

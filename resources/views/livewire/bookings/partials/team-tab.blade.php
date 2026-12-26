@@ -7,6 +7,7 @@
     use App\Enums\PersonType;
     use App\Livewire\Bookings\BookingPage;
     use App\Support\Money;
+    use App\Support\SupplierItems;
     $live = BookingPage::can($b, 'team');
 @endphp
 <div data-team>
@@ -86,6 +87,10 @@
                     <div class="small">{{ BookingPage::EXTERNAL_STATUS[$l->supplier_return_status] ?? BookingPage::EXTERNAL_STATUS['ordered'] }} ·
                         <span style="color:var(--{{ $l->supplier_confirmed_at ? 'ok' : 'warn' }})">{{ $l->supplier_confirmed_at ? 'مؤكد' : 'غير مؤكد' }}</span></div>
                 </div>
+                {{-- BKG-07 #26 (US-028): the supplier, for all he brings to this booking --}}
+                @if (SupplierItems::canConfirm($b, $l))
+                    <div class="ln-acts"><button type="button" class="btn sm o" data-save data-act="confirm-supplier" wire:click="confirmSupplier({{ $l->id }})" wire:loading.attr="disabled" wire:target="confirmSupplier">تأشير كمؤكد</button></div>
+                @endif
             </div>
         @endforeach
     @endif
