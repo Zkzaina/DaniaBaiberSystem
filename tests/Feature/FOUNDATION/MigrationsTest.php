@@ -48,6 +48,7 @@ const FOUNDATION_DEPENDENTS = [
     '2026_12_25_120000_create_payroll_sheets_table',   // US-081 (payroll_sheets: the paid state of a month, A-90)
     '2026_12_26_120001_add_salary_figures_to_payroll_sheets',   // US-082 (base, version and the figures frozen on «مصروف»)
     '2026_12_26_120002_create_payroll_adjustments_table',   // US-082 (manual adjustments of a statement)
+    '2026_12_31_100018_create_morning_summaries_table',   // US-061-a (dedupe row of the morning summary N-13)
 ];
 
 const FOUNDATION_TABLES = [
