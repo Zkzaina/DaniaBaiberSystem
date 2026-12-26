@@ -40,6 +40,7 @@
             </x-field>
 
             <livewire:customers.customer-picker wire:model.live="customer_id" />
+                <livewire:customers.customer-form />
 
             <div class="g2">
                 <x-date name="pickup_date" label="موعد الاستلام · التاريخ" required wire:model="pickup_date" x-on:change="pastDate($event.target)" />
