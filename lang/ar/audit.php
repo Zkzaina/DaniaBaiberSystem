@@ -19,6 +19,7 @@ return [
         'download' => 'تنزيل',
         'import' => 'استيراد',
         'resend_login' => 'إعادة إرسال بيانات الدخول',
+        'resend' => 'إعادة إرسال',   // US-060: a failed message sent again on its row
         'activate' => 'تفعيل',
         'disable' => 'تعطيل',
         'handover' => 'نقل المتابعة',

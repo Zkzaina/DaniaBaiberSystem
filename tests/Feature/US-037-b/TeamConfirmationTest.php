@@ -82,9 +82,10 @@ it('US-037-b AC-1 «تأشير كمؤكد» shows the assignment as confirmed, w
         ->and($a->confirmed_at)->not->toBeNull();
 });
 
-it('US-037-b AC-2 «إعادة الإرسال» of a failed message sends it again: a new line in the log, the failed one kept, S-124', function () {
+it('US-037-b AC-2 «إعادة الإرسال» of a failed message sends it again on the same row, S-124 (US-060 team review)', function () {
     $a = confTeam();
     $failed = confFailed($a);
+    $before = $failed->attempts;
 
     confPage($a->booking)->assertSee('فشلت')->assertSee('إعادة الإرسال')
         ->call('resendMessage', $failed->id)
@@ -94,10 +95,10 @@ it('US-037-b AC-2 «إعادة الإرسال» of a failed message sends it aga
 
     expect($this->wa->sent)->toHaveCount(1)
         ->and($this->wa->sent[0]['phone'])->toBe('962791110001')
-        ->and(Message::query()->where('booking_id', $a->booking_id)->count())->toBe(2)
-        ->and($failed->fresh()->status)->toBe(Message::FAILED)
-        ->and(Message::query()->where('booking_id', $a->booking_id)->where('status', Message::LOGGED)->value('body'))
-        ->toBe($failed->body);
+        ->and(Message::query()->where('booking_id', $a->booking_id)->count())->toBe(1)
+        ->and($failed->fresh()->status)->toBe(Message::LOGGED)
+        ->and($failed->fresh()->attempts)->toBe($before + 1)
+        ->and($failed->fresh()->body)->toBe($failed->body);
 });
 
 it('US-037-b a resend the provider refuses shows E-122 and adds nothing to the log', function () {
