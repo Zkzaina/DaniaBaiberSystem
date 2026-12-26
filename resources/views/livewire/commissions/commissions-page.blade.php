@@ -61,6 +61,7 @@
                     @if ($details && $details['user']->id === $r['user']->id)
                         <tr class="detail">
                             <td colspan="7">
+                                <a class="btn o" href="{{ route('com02', ['user' => $details['user']->id, 'month' => $month]) }}" data-statement>كشف الراتب</a>
                                 <div class="tabs" role="tablist">
                                     <button type="button" role="tab" aria-selected="{{ $tab === 'com' ? 'true' : 'false' }}" wire:click="showTab('com')" data-tab="com">العمولات</button>
                                     <button type="button" role="tab" aria-selected="{{ $tab === 'henna' ? 'true' : 'false' }}" wire:click="showTab('henna')" data-tab="henna">نسب الحنة</button>

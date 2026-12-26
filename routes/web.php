@@ -27,6 +27,7 @@ use App\Livewire\Catalogue\ProductsPage;
 use App\Livewire\Catalogue\ServiceForm;
 use App\Livewire\Catalogue\ServicesPage;
 use App\Livewire\Commissions\CommissionsPage;
+use App\Livewire\Commissions\SalaryPage;
 use App\Livewire\Customers\CustomerPage;
 use App\Livewire\Customers\CustomersPage;
 use App\Livewire\Dashboards\ManagementPage;
@@ -136,6 +137,12 @@ Route::middleware('auth')->group(function () use ($soon) {
             ->middleware('role:'.implode(',', Navigation::rolesFor($id)))
             ->name(Navigation::routeName($id));
     }
+
+    // COM-02 · كشف الراتب الشهري (US-082): SA, AD read and edit; EM reads her own; WH is refused in the page too.
+    Route::get('/commissions/{user}', SalaryPage::class)
+        ->whereNumber('user')
+        ->middleware('role:sa,admin,employee')
+        ->name('com02');
 
     // BKG-03 · نموذج حجز مناسبة (US-030): new (?date= from BKG-02) and «تعديل مسودة». BKG-04, BKG-05 and BKG-06 are built
     // in US-045, US-046 and US-047: «قيد البناء» until then.

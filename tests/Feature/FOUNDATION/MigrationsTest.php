@@ -46,6 +46,8 @@ const FOUNDATION_DEPENDENTS = [
     '2026_12_31_100016_create_customer_points_ledger_table',   // US-083 (customer_points_ledger, keys to customers and bookings)
     '2026_12_31_100017_add_points_to_booking_payments',   // US-084 (booking_payments.points_used, points_per_jod)
     '2026_12_25_120000_create_payroll_sheets_table',   // US-081 (payroll_sheets: the paid state of a month, A-90)
+    '2026_12_26_120001_add_salary_figures_to_payroll_sheets',   // US-082 (base, version and the figures frozen on «مصروف»)
+    '2026_12_26_120002_create_payroll_adjustments_table',   // US-082 (manual adjustments of a statement)
 ];
 
 const FOUNDATION_TABLES = [
