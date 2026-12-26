@@ -3,6 +3,7 @@
 use App\Support\Backups\BackupRunner;
 use App\Support\EventReminders;
 use App\Support\MorningSummary;
+use App\Support\TeamAlerts;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -37,3 +38,11 @@ Artisan::command('reminders:event-day', function () {
 })->purpose('Send the event-day reminders (N-08, N-09) when their time has come');
 
 Schedule::command('reminders:event-day')->everyMinute()->withoutOverlapping();
+
+// US-091 (N-19, N-20): the 48-hour team alerts, checked every hour; the window is SET-07 alert_hours (TeamAlerts).
+Artisan::command('alerts:team', function () {
+    $sent = TeamAlerts::runDue(CarbonImmutable::now());
+    $this->info($sent ? 'Alerts written: '.$sent : 'Nothing to do.');
+})->purpose('Send the team alerts (N-19, N-20) for events starting within the alert window');
+
+Schedule::command('alerts:team')->hourly()->withoutOverlapping();

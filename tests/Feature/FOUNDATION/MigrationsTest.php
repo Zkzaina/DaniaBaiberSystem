@@ -52,6 +52,7 @@ const FOUNDATION_DEPENDENTS = [
     '2026_12_31_100019_add_reminder_key_to_messages',   // US-061-b (once per booking and recipient for N-08 and N-09)
     '2026_12_31_100020_show_costume_colour_only_when_set_in_n09',   // US-061-b (N-09 colour line dropped with no colour)
     '2026_12_31_100021_create_reviews_table',   // US-069 (the customer's rating, one per booking)
+    '2026_12_31_100022_add_alert_key_to_notifications',   // US-091 (the dedupe key of a team alert)
 ];
 
 const FOUNDATION_TABLES = [
