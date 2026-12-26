@@ -26,6 +26,10 @@ class OrganisationWindow extends Component
     #[Locked]
     public int $bookingId = 0;
 
+    /** Where «إلغاء» and «×» go: ORG-02 when the sheet opened this window, else BKG-07 (US-051). */
+    #[Locked]
+    public string $back = '';
+
     /** The version the form opened (0 when nothing is saved yet); a save checks it (E-905). */
     #[Locked]
     public int $opened = 0;
@@ -41,6 +45,8 @@ class OrganisationWindow extends Component
         abort_unless(Organisation::eligible($booking), 404);
 
         $this->bookingId = $booking->id;
+        $back = request()->query('back');
+        $this->back = is_string($back) && str_starts_with($back, '/organisation') ? $back : '';
         $this->load();
     }
 
@@ -193,6 +199,7 @@ class OrganisationWindow extends Component
             'choices' => OrganizationCategory::query()->where('is_active', true)
                 ->whereNotIn('id', $usedIds)->orderBy('sort')->orderBy('id')->get(['id', 'name']),
             'hasCategories' => OrganizationCategory::query()->exists(),
+            'closeUrl' => $this->back !== '' ? $this->back : route('bkg07', $b->id),
         ])->layout('components.layouts.app', ['title' => 'التنظيمات', 'screen' => 'ORG-01']);
     }
 }
