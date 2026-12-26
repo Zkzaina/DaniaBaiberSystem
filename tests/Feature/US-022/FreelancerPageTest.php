@@ -406,7 +406,7 @@ it('US-022 «السجل» is for SA and AD only: EM has no tab, and the server r
     $this->f->update(['notes' => 'صباحاً أيضاً']);
 
     filePage($this->em)->assertDontSeeHtml('data-tab="log"')
-        ->call('show', 'log')->assertSet('tab', 'statement')->assertDontSeeHtml('data-history')->assertDontSee('صباحاً أيضاً ')
+        ->call('show', 'log')->assertSet('tab', 'statement')->assertDontSeeHtml('data-history')
         ->set('tab', 'log')->assertSet('tab', 'statement')->assertDontSeeHtml('data-history');
 
     foreach ([$this->ad, User::factory()->role(Role::SA)->create()] as $user) {

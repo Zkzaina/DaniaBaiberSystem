@@ -40,7 +40,7 @@ function fileBrowserAssign($day, string $amount = '25'): BookingAssignment
     $b = Booking::factory()->event()->create([
         'status' => BookingStatus::Confirmed, 'branch_id' => test()->souq->id, 'customer_id' => test()->customer->id,
         'event_type_id' => test()->event->id, 'event_date' => $day->toDateString(),
-        'starts_at' => $day->setTime(19, 0), 'ends_at' => $day->setTime(23, 0), 'venue' => 'قاعة قصر الياسمين الملكي',
+        'starts_at' => $day->copy()->setTime(19, 0), 'ends_at' => $day->copy()->setTime(23, 0), 'venue' => 'قاعة قصر الياسمين الملكي',
         'created_by' => test()->em->id, 'responsible_user_id' => test()->em->id,
     ]);
 
