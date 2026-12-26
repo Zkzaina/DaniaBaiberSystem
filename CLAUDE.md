@@ -604,7 +604,7 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 
 ## Freelancer file (US-022, 26-12-2026)
 - FRL-03 is App\Livewire\Freelancers\FreelancerPage (route frl03). A line of «الكشف» is a freelancer payable (an assignment with no fee has none), shown on the booking's own day (bookings.list_at, else the payable's due date), because a change of the booking's date does not move the payable's due date. The period starts at the current month, and each freelancer's statement keeps its own filters for the session.
-- The payment window of FIN-02 is shared: the trait App\Livewire\Finance\Concerns\PaysPayables and the view livewire/finance/pay-window. A screen that pays payables (SUP-03 in US-032) uses both; do not write another payment window.
+- The payment window of FIN-02 is shared: the trait App\Livewire\Finance\Concerns\PaysPayables and the view livewire/finance/pay-window. A screen that pays chosen payables uses both; do not write another payment window. «تسجيل دفعة للمورد» of SUP-03 (US-032) reuses the same fields and rules, but it spreads one amount over the oldest dues (A-79) with C-602 and S-604, so it saves in its own way.
 - «تعطيل», «تفعيل» and «حذف» of a freelancer are in App\Livewire\Freelancers\Concerns\ManagesFreelancers, used by FRL-01 and FRL-03. Freelancer::withAssignmentCounts() reads month_count (FRL-01 «تعيينات هذا الشهر») and upcoming_count (C-351) with the list's query.
 - BookingTeam::confirm() is the one action of «تأشير كمؤكد» (BKG-07 and FRL-03): it writes a line on the booking and, for a freelancer, «تأشير مؤكد» on the freelancer.
 - The printed statement and its export never hold the customer's name or phone (A-63).
