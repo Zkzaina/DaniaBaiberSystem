@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * «الفري لانسرز» (FSD GEN-01, US-021): by name, WhatsApp number and role, as the prototype. A row shows the name,
- * the roles and the number; it opens the freelancer file FRL-03 («قيد البناء» until US-022).
+ * the roles and the number; it opens the freelancer file FRL-03 (US-022).
  */
 final class FreelancerGroup implements SearchGroup
 {

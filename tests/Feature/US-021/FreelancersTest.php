@@ -151,7 +151,7 @@ it('US-021 «تعطيل» (after C-351) and «تفعيل»: S-352, S-353 and an 
         ]);
 });
 
-it('US-021 the menu asks C-351 with the name and 0 upcoming assignments until US-037-a', function () {
+it('US-021 the menu asks C-351 with the name and the upcoming assignments, 0 for a new one', function () {
     $f = Freelancer::factory()->create(['name' => 'سوار']);
 
     frlList()->assertSeeHtml('code: \'C-351\'')->assertSeeHtml('\'العدد\': 0');
@@ -180,7 +180,7 @@ it('US-021 search by name (any hamza) and by number, sorted by name', function (
         ->and(frlIds(frlList()->set('search', '0791234567')))->toBe([$a->id]);
 });
 
-it('US-021 the columns: roles as chips, status, 0 assignments this month, and the unpaid dues from payables', function () {
+it('US-021 the columns: roles as chips, status, and the unpaid dues from payables', function () {
     $f = Freelancer::factory()->withRole($this->tabla, 20_000)->create(['name' => 'فرقة النشامى']);
     Payable::factory()->create(['type' => PayableType::Freelancer, 'freelancer_id' => $f->id, 'user_id' => null, 'amount_fils' => 50_000, 'paid_fils' => 10_000, 'status' => PayableStatus::Due]);
 
@@ -225,11 +225,11 @@ it('US-021 WH is refused FRL-01 and FRL-02 on the server; SA, AD and EM open the
     }
 });
 
-it('US-021 a row opens FRL-03, «قيد البناء» until US-022', function () {
+it('US-021 a row opens FRL-03', function () {
     $f = Freelancer::factory()->create();
 
     frlList()->assertSeeHtml('/freelancers\\/'.$f->id);
-    $this->actingAs($this->em)->get(route('frl03', $f))->assertOk()->assertSee('قيد البناء');
+    $this->actingAs($this->em)->get(route('frl03', $f))->assertOk()->assertSee($f->name);   // the file itself: US-022
 });
 
 /* ---------- FRL-02 ---------- */

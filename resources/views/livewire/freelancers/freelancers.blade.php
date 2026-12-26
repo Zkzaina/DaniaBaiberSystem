@@ -25,7 +25,7 @@
                         <x-list.th :list="$list" key="whatsapp" label="رقم واتساب" />
                         <x-list.th :list="$list" key="roles" label="الأدوار" />
                         <x-list.th :list="$list" key="is_active" label="الحالة" />
-                        <x-list.th :list="$list" key="month" label="تعيينات هذا الشهر" />
+                        <x-list.th :list="$list" key="month_count" label="تعيينات هذا الشهر" sortable />
                         <x-list.th :list="$list" key="unpaid_fils" label="المستحق غير المدفوع" sortable />
                         <th><span class="sr">إجراءات</span></th>
                     </tr>

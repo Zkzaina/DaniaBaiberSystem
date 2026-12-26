@@ -54,7 +54,7 @@ final class AuditTrail
             MessageTemplate::class => ['قالب رسالة', 'name', fn () => $screen('SET-05')],   // US-012
             WebsiteContent::class => ['محتوى الموقع', null, fn () => $screen('SET-12')],   // US-018
             ImportJob::class => ['استيراد بيانات', 'file_name', fn () => $screen('SET-08')],   // US-015-a
-            Freelancer::class => ['فري لانسر', 'name', fn () => $screen('FRL-01')],   // US-021; FRL-03 comes with US-022
+            Freelancer::class => ['فري لانسر', 'name', fn ($id) => route('frl03', $id)],   // US-021, FRL-03 (US-022)
             Supplier::class => ['مورد', 'name', fn () => $screen('SUP-01')],   // US-031; SUP-03 comes with US-032
             Service::class => ['خدمة', 'name', fn ($id) => route('cat02', $id)],   // US-023
             InventoryItem::class => ['غرض', 'name', fn ($id) => route('inv02', $id)],   // US-026
