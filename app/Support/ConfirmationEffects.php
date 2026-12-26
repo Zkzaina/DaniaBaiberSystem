@@ -120,17 +120,20 @@ final class ConfirmationEffects
         return $out;
     }
 
-    private static function warehouseTasks(Booking $b, Collection $lines, bool $notify = true): void
+    /** Both tasks of a booking that has none (or only cancelled ones). WarehouseTaskChanges calls it for a first item added later (US-056). */
+    public static function warehouseTasks(Booking $b, Collection $lines, bool $notify = true): void
     {
         $items = self::warehouseLines($lines);
-        if (! $items || $b->warehouseTasks()->exists()) {
+        if (! $items || $b->warehouseTasks()->where('status', '!=', WarehouseTaskStatus::Cancelled->value)->exists()) {
             return;
         }
 
         $prepAt = self::prepDueAt($b);
+        $prep = null;
         foreach ([[WarehouseTaskType::Prep, WarehouseTaskStatus::New, $prepAt], [WarehouseTaskType::Return, WarehouseTaskStatus::Awaiting, self::returnDueAt($b)]] as [$type, $status, $due]) {
             $task = WarehouseTask::create(['booking_id' => $b->id, 'type' => $type, 'status' => $status, 'due_at' => $due ?? now()]);
             $task->update(['number' => 'T-'.$task->id]);
+            $prep ??= $task;
             foreach ($items as $i) {
                 $task->items()->create(['item_type' => $i['type'], 'item_id' => $i['id'], 'qty' => $i['qty']]);
             }
@@ -146,7 +149,7 @@ final class ConfirmationEffects
             'التاريخ' => $prepAt ? AmmanTime::date($prepAt) : '—',
             'الوقت' => $prepAt ? AmmanTime::time($prepAt->format('H:i')) : '—',
             'العدد' => count($items),
-        ], Navigation::SCREENS['WH-01'][1]);
+        ], WarehouseTasks::url($prep));   // WH-02 (US-056)
     }
 
     /* ---------- stock (A-51) ---------- */

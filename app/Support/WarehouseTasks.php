@@ -4,13 +4,14 @@ namespace App\Support;
 
 use App\Enums\WarehouseTaskStatus;
 use App\Enums\WarehouseTaskType;
+use App\Models\Booking;
 use App\Models\WarehouseTask;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
  * What every warehouse task screen shares (US-054): which tasks are still open, which are «متأخرة», the tags and the due
- * date as text. INV-06, BKG-07 «المستودع» and WH-01 (US-055) read them here; WH-02 and WH-03 (US-056, US-057) read the same rules.
+ * date as text. INV-06, BKG-07 «المستودع», WH-01 (US-055) and WH-02 (US-056) read them here; WH-03 (US-057) reads the same rules.
  */
 final class WarehouseTasks
 {
@@ -88,5 +89,36 @@ final class WarehouseTasks
     public static function due(WarehouseTask $t): string
     {
         return $t->due_at ? AmmanTime::dateTime($t->due_at) : 'بلا موعد';
+    }
+
+    /**
+     * Why the keeper cannot work on a task any more: E-504 when it was cancelled or held, E-905 when someone else has
+     * confirmed it; null while he can. WH-02 asks it before every write, and WH-03 (US-057) does the same.
+     */
+    public static function closed(WarehouseTask $t): ?string
+    {
+        return match (true) {
+            self::isOpen($t) => null,
+            in_array($t->status, [WarehouseTaskStatus::Cancelled, WarehouseTaskStatus::Suspended], true) => 'E-504',
+            default => 'E-905',
+        };
+    }
+
+    /** The keeper's screen of a task: WH-02 for a prep task, WH-03 for a return. */
+    public static function url(WarehouseTask $t): string
+    {
+        return route($t->type === WarehouseTaskType::Prep ? 'wh02' : 'wh03', ['task' => $t->id]);
+    }
+
+    /** «تجهيز — الأحد 20/12/2026 3:00 م», the title of WH-02 (US-056). */
+    public static function title(WarehouseTask $t): string
+    {
+        return $t->type->short().' — '.($t->due_at ? AmmanTime::dayLabel($t->due_at).' '.AmmanTime::time($t->due_at->format('H:i')) : self::due($t));
+    }
+
+    /** A line in the booking's «السجل», as the prototype: the task's number, before and after. */
+    public static function log(string $action, WarehouseTask $t, string $from, string $to): void
+    {
+        Audit::log($action, Booking::query()->select('id')->find($t->booking_id), [Audit::row((string) $t->number, $from, $to)]);
     }
 }

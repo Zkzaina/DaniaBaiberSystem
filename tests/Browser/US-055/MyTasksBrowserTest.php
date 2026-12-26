@@ -73,7 +73,7 @@ it('US-055 on a phone: the tabs and the cards fit, a tap opens the task, and com
         ->assertVisible($card($next))->assertSeeIn($card($held), 'بلا موعد')->assertSeeIn($card($held), 'معلّقة')
         ->assertScript("document.querySelector('[role=tab][aria-selected=true]').dataset.tab", 'next')
         ->click($card($next))
-        ->assertPathIs(route('wh02', $next, false))->assertSee('تنفيذ التجهيز')
+        ->assertPathIs(route('wh02', $next, false))->assertSee('صور التجهيز')
         ->click('[data-back]')
         ->assertPathIs(route('wh01', absolute: false))->assertVisible($card($next))
         ->click($card($held))

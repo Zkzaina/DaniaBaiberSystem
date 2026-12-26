@@ -644,6 +644,14 @@ button.mbar{cursor:pointer;border:0;background:none;padding:0;width:100%;font:in
 .ph6.ro .t{padding:0;cursor:zoom-in;font:inherit}
 /* US-055 مهامي (prototype .wcard.return): the edge of a return task's card */
 .wcard.return{border-inline-start-color:var(--t-rental)}
+/* US-056 تنفيذ التجهيز: the photo field as a section of the page; adding is faded with no connection, and «تأكيد» while a photo uploads */
+.proof .f{margin-bottom:0}
+.proof .f:has([data-photo-input]:disabled) .add{opacity:.5;cursor:not-allowed}
+.proof:has([data-uploading])~.fbar .btn{opacity:.5;cursor:not-allowed}
+/* CAL-02 opens WH-02 and WH-03: the day panel stands over the bottom menu, as the prototype's window (.ov); on a phone the menu covered its last card and its buttons */
+.cal-back{z-index:70}
+.cal-sheet{z-index:71}
+a.cal-task{padding:12px 14px}
 
 /* COM-01 · العمولات الشهرية (US-081): the month picker, the sort buttons and the rows that open the details */
 .com-page{display:grid;gap:12px}

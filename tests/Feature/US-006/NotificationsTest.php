@@ -266,7 +266,7 @@ it('US-006 NTF-01 «منذ…» counts minutes, hours and days as the prototype 
 });
 
 it('US-006 NTF-01 the notice texts are the FSD texts', function () {
-    expect(trans('notifications.N-14', [], 'ar'))->toBe('جاهزية تجهيز الحجز {رقم_الحجز} ليوم {التاريخ} — {عدد_الصور} صور.')
+    expect(trans('notifications.N-14', [], 'ar'))->toBe('جاهزية تجهيز الحجز {رقم_الحجز} ليوم {التاريخ} — {عدد_الصور} صور.{ ملاحظة: الملاحظة}')   // the note: US-056
         ->and(trans('notifications.N-17', [], 'ar'))->toBe('مهمة تجهيز جديدة ليوم {التاريخ} الساعة {الوقت} ({العدد} أغراض).');
 });
 

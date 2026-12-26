@@ -1,6 +1,7 @@
 <?php
 
 use App\Support\Backups\BackupRunner;
+use App\Support\EventReminders;
 use App\Support\MorningSummary;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Inspiring;
@@ -28,3 +29,11 @@ Artisan::command('summaries:morning', function () {
 })->purpose('Send the morning summary (N-13) when its time has come');
 
 Schedule::command('summaries:morning')->everyMinute()->withoutOverlapping();
+
+// US-061-b (N-08, N-09): the event-day reminders at SET-07 event_reminder_time; once per booking and recipient (EventReminders).
+Artisan::command('reminders:event-day', function () {
+    $sent = EventReminders::runDue(CarbonImmutable::now());
+    $this->info($sent ? 'Reminders logged: '.$sent : 'Nothing to do.');
+})->purpose('Send the event-day reminders (N-08, N-09) when their time has come');
+
+Schedule::command('reminders:event-day')->everyMinute()->withoutOverlapping();
