@@ -51,7 +51,7 @@ final class WebsitePage
 
     /**
      * @param  ?array  $preview  the unsaved sections of «معاينة الموقع», with their $token
-     * @param  array  $query  kept by the language button («عرض المزيد»)
+     * @param  array  $query  kept by the language button: «عرض المزيد», and the tab of WEB-07
      * @param  list<string>  $path  WEB-10 only: what the address had after its language
      */
     public function __construct(

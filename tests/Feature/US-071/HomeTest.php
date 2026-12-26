@@ -171,7 +171,7 @@ test('US-071 (US-018 AC-3) «معاينة الموقع» shows the unsaved conte
         ->assertSee(route('web06', ['lang' => 'ar', 'section' => 'services', 'item' => $service->id]));
     $this->get(route('set12preview', ['token' => $token, 'page' => 'WEB-01', 'lang' => 'en']))->assertOk()->assertSee('Not saved yet')->assertSee('Unpublished preview');
     $this->get(route('set12preview', ['token' => $token, 'page' => 'WEB-02']))->assertOk()->assertSee('زفة شعبية')->assertSee('معاينة غير منشورة');
-    $this->get(route('set12preview', ['token' => $token, 'page' => 'WEB-07']))->assertOk()->assertSee('المعرض')->assertSee('قيد البناء');
+    $this->get(route('set12preview', ['token' => $token, 'page' => 'WEB-07']))->assertOk()->assertSee('المعرض')->assertSee('معاينة غير منشورة')->assertDontSee('قيد البناء');   // US-073
 
     // the website itself has nothing of it until «حفظ ونشر»
     $this->get('/ar')->assertDontSee('عنوان لم يُحفظ بعد')->assertDontSee('معاينة غير منشورة')->assertDontSeeHtml('data-section="featured"');

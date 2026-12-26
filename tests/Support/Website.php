@@ -51,11 +51,11 @@ final class Website
             'sort' => Media::of($owner, $collection)->count(), 'uploaded_by' => User::query()->value('id') ?? User::factory()->create()->id]);
     }
 
-    /** A photo of «المعرض» with its caption. */
-    public static function galleryPhoto(string $ar = '', string $en = ''): Media
+    /** A photo of «المعرض» with its caption, in a category of WebsiteContent::GALLERY_CATEGORIES. */
+    public static function galleryPhoto(string $ar = '', string $en = '', string $category = 'other', int $width = 60, int $height = 80): Media
     {
-        $media = self::photo(WebsiteContent::row('gallery'), 'gallery');
-        GalleryImage::create(['media_id' => $media->id, 'category' => 'other', 'caption_ar' => $ar, 'caption_en' => $en, 'sort' => $media->sort]);
+        $media = self::photo(WebsiteContent::row('gallery'), 'gallery', $width, $height);
+        GalleryImage::create(['media_id' => $media->id, 'category' => $category, 'caption_ar' => $ar, 'caption_en' => $en, 'sort' => $media->sort]);
 
         return $media;
     }
