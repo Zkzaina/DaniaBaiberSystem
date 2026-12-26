@@ -30,7 +30,7 @@ class ManagementCard extends Component
 
     public function placeholder(): View
     {
-        return view('livewire.dashboards.card-placeholder', ['title' => $this->title()]);
+        return view('livewire.dashboards.card-placeholder', ['title' => $this->title(), 'icon' => $this->icon()]);
     }
 
     public function render(): View
@@ -45,8 +45,15 @@ class ManagementCard extends Component
         return view('livewire.dashboards.card', [
             'data' => $data,
             'title' => $this->title(),
+            'icon' => $this->icon(),
             'key' => $this->card,
         ]);
+    }
+
+    /** The card's icon from the prototype's set; an alert when the key is not one of the ten. */
+    private function icon(): string
+    {
+        return in_array($this->card, ManagementCards::KEYS, true) ? ManagementCards::icon($this->card) : 'alert';
     }
 
     /** The card's title, or the page's name when the card key is not one of the ten. */
