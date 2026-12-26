@@ -14,6 +14,20 @@ return [
         'WEB-07' => 'Gallery',
         'WEB-08' => 'Branches and contact',
         'WEB-10' => 'Page not found',
+        'WEB-09' => 'Your review',
+    ],
+    // WEB-09 · the review page (US-069): English labels are the team's wording until approved (team decision 15)
+    'review' => [
+        'heading' => 'How was your occasion?',
+        'stars' => 'Your rating',
+        'comment' => 'Your comments',
+        'details' => 'Your details',
+        'name' => 'Name',
+        'phone' => 'Phone number',
+        'event_type' => 'Event type',
+        'event_none' => 'Choose the event type',
+        'submit' => 'Send review',
+        'visit' => 'Visit our website',
     ],
     'brand' => 'Dania Baibars',   // in Arabic: the business name of SET-07
     'menu' => 'Menu',

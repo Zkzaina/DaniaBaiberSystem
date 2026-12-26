@@ -28,6 +28,8 @@ return [
     'N-05-team' => 'تم إلغاء مناسبة يوم {التاريخ} الساعة {الوقت}. نعتذر عن أي إزعاج.',
     // N-12 (US-042): the review link after a completed booking (BR-130)
     'N-12' => 'شكراً لاختيارك دانيا بيبرس. يسعدنا تقييمك لمناسبتك: {رابط_التقييم}',
+    // N-24 (US-069): a new review, to the responsible staff member and every manager (BR-132); opens REV-02
+    'N-24' => 'تقييم جديد: {النجوم} من 5 للحجز {رقم_الحجز}.',
     'N-27' => 'تم تعيينك ({الدور}) في الحجز {رقم_الحجز} يوم {التاريخ} الساعة {الوقت} في {المكان}.',
     // N-18 has one text per event (FSD §8): Notices::send(…, variant: 'shipment_cancelled'). The task texts come with US-054.
     'N-18' => [

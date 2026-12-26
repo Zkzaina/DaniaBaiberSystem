@@ -12,8 +12,8 @@ class EventType extends Model
 
     public const LIST = 'أنواع المناسبات';
 
-    /** Records that point at an item (bookings now; reviews are added by US-069). */
-    public const USED_IN = [['bookings', 'event_type_id']];
+    /** Records that point at an item (bookings and reviews). */
+    public const USED_IN = [['bookings', 'event_type_id'], ['reviews', 'event_type_id']];
 
     protected $fillable = ['name', 'name_en', 'sort', 'is_active'];
 

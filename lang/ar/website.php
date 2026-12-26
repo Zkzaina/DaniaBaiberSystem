@@ -16,6 +16,20 @@ return [
         'WEB-07' => 'المعرض',
         'WEB-08' => 'الفروع وتواصل معنا',
         'WEB-10' => 'الصفحة غير موجودة',   // not in the menu: the title in the browser
+        'WEB-09' => 'التقييم',             // not in the menu either (US-069)
+    ],
+    // WEB-09 · the review page (US-069): labels; the messages are in lang/ar/messages.php
+    'review' => [
+        'heading' => 'كيف كانت مناسبتك؟',
+        'stars' => 'التقييم',
+        'comment' => 'ملاحظاتك',
+        'details' => 'بياناتك',
+        'name' => 'الاسم',
+        'phone' => 'رقم الهاتف',
+        'event_type' => 'نوع المناسبة',
+        'event_none' => 'اختر نوع المناسبة',
+        'submit' => 'إرسال التقييم',
+        'visit' => 'زوروا موقعنا',
     ],
     'menu' => 'القائمة',
     'other_language' => 'English',
