@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
@@ -169,6 +170,12 @@ class Booking extends Model
     }
 
     /** «عناصر الحفل» (BR-044), in the order they were added. */
+    /** The arrangement details (ORG-01, US-050), one row per event booking. */
+    public function organization(): HasOne
+    {
+        return $this->hasOne(BookingOrganization::class);
+    }
+
     public function contractElements(): HasMany
     {
         return $this->hasMany(BookingContractElement::class)->orderBy('sort')->orderBy('id');

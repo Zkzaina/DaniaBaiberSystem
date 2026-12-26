@@ -13,8 +13,8 @@ class OrganizationCategory extends Model
 
     public const LIST = 'تصنيفات التنظيمات';
 
-    /** Records that point at an item (later: booking_organization_values (US-050)). */
-    public const USED_IN = [];
+    /** Records that point at an item: booking_organization_values (US-050). */
+    public const USED_IN = [['booking_organization_values', 'category_id']];
 
     protected $fillable = ['name', 'auto_fill', 'sort', 'is_active'];
 
