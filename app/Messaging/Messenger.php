@@ -3,9 +3,17 @@
 namespace App\Messaging;
 
 use App\Contracts\WhatsApp;
+use App\Enums\Role;
+use App\Models\Booking;
 use App\Models\Message;
+use App\Models\MessageTemplate;
 use App\Models\User;
+use App\Support\Audit;
+use App\Support\MessageLog;
 use App\Support\MessageTemplates;
+use App\Support\Notices;
+use App\Support\Refusal;
+use Illuminate\Support\Str;
 
 /**
  * Sends an FSD §8 WhatsApp notification and keeps it in the message log (FSD §10 messages).
@@ -68,24 +76,71 @@ class Messenger
     }
 
     /**
-     * US-037-b (BKG-07 #31): sends a failed message again, with the same text to the same number. The success is a new
-     * line in the log and the failed line stays. A refusal by the provider (WhatsAppSendFailed) is thrown and logs nothing.
+     * A failed message is sent again with the same text to the same number, on its own row (US-060, team review
+     * 22-12-2026; this replaces the new line of US-037-b): «أُرسلت» with the new attempt, or still «فشلت» with the reason
+     * of the refusal. E-721 and E-722 are checked first; a refused resend throws Refusal and sends nothing. A provider
+     * refusal (WhatsAppSendFailed) is kept on the row and thrown again. One attempt is made here; the three tries of the
+     * queue wait for US-090.
+     *
+     * @throws Refusal
+     * @throws WhatsAppSendFailed
      */
     public function resend(Message $m): Message
     {
-        $sent = $this->whatsapp->send($m->phone, $m->body, $m->body);
+        if ($m->status !== Message::FAILED) {
+            return $m;
+        }
 
-        return Message::create([
-            'template_code' => $m->template_code,
-            'recipient_type' => $m->recipient_type,
-            'recipient_id' => $m->recipient_id,
-            'phone' => $m->phone,
-            'body' => $m->body,
-            'booking_id' => $m->booking_id,
+        if (($code = MessageLog::resendRefusal($m)) !== null) {
+            throw new Refusal([$code, []]);
+        }
+
+        try {
+            $sent = $this->whatsapp->send($m->phone, $m->body, $m->body);
+        } catch (WhatsAppSendFailed $e) {
+            $m->forceFill(['attempts' => $m->attempts + 1, 'failure_reason' => 'رفض المزوّد الإرسال'])->save();
+
+            throw $e;
+        }
+
+        $m->forceFill([
             'status' => Message::LOGGED,
-            'attempts' => 1,
+            'attempts' => $m->attempts + 1,
+            'failure_reason' => null,
             'provider_message_id' => $sent,
-        ]);
+            'sent_at' => now(),
+        ])->save();
+
+        Audit::log('resend', $m, [Audit::row('الحالة', 'فشلت', 'أُرسلت')]);
+
+        return $m;
+    }
+
+    /**
+     * US-060 AC-5: a message the provider refused is logged «فشلت» with its reason, and N-22 goes to the booking's
+     * follower and every active manager (AD), with a link that opens MSG-01 on that message. The provider's job (US-090)
+     * calls this; until then nothing writes «فشلت».
+     */
+    public function recordFailure(Message $m, string $reason): void
+    {
+        $m->forceFill(['status' => Message::FAILED, 'failure_reason' => Str::limit($reason, 255, '')])->save();
+
+        $booking = $m->booking_id ? Booking::query()->find($m->booking_id) : null;
+        $to = User::query()->where('role', Role::AD->value)->where('is_active', true)->get();
+        $follower = $booking?->responsible_user_id ? User::query()->find($booking->responsible_user_id) : null;
+        if ($follower) {
+            $to = $to->push($follower);
+        }
+
+        $vars = [
+            'القالب' => MessageTemplate::query()->where('code', $m->template_code)->value('name') ?? $m->template_code,
+            'المستلم' => MessageLog::recipientName($m),
+        ];
+        if ($booking) {
+            $vars['رقم_الحجز'] = $booking->number;
+        }
+
+        Notices::send($to->unique('id'), 'N-22', $vars, route('msg01', ['message' => $m->id]));
     }
 
     /**
