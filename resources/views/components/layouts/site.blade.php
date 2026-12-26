@@ -4,8 +4,8 @@
     Usage: <x-layouts.site :page="$page"> … </x-layouts.site>, with $page an App\Support\WebsitePage.
     float: «اطلب عبر واتساب» at the bottom of the screen on a phone (WEB-02 to WEB-06); on WEB-06 it orders the page's item.
     It loads nothing of the internal system: its styles are css/dania-site.css and its script js/dania-site.js. Alpine
-    (inside Livewire's file) runs only the menu on a phone, the photos of WEB-01, and the photos, the branch and «نسخ الرابط» of
-    WEB-06.
+    (inside Livewire's file) runs only the menu on a phone, the photos of WEB-01, the photos, the branch and «نسخ الرابط» of
+    WEB-06, and the enlarged photos of WEB-07.
 --}}
 @props(['page', 'float' => false, 'toggle' => false])
 @php($whatsapp = match (true) { ! $float => null, $page->item !== null => $page->order(), default => $page->whatsapp() })

@@ -97,24 +97,32 @@ button{font:inherit}
 .dia li::before{content:"";display:inline-block;width:7px;height:7px;transform:rotate(45deg);margin-inline-end:12px;background:var(--gold)}
 .wbr{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 6px}
 .wbr .lbl{width:100%;font-size:13px;color:var(--sub);margin-bottom:-2px}
-.wbr .chip2{border-color:var(--line);background:var(--cream);color:var(--wine);cursor:pointer}
-.wbr .chip2.on{background:var(--wine);color:#fff;border-color:var(--wine)}
+.wbr .chip2,.wtabs .chip2{border-color:var(--line);background:var(--cream);color:var(--wine);cursor:pointer}
+.wbr .chip2.on,.wtabs .chip2.on{background:var(--wine);color:#fff;border-color:var(--wine)}
 .wbtn.big{width:100%;min-height:54px;font-size:16px;margin-top:8px}
 .wtoast{position:fixed;top:12px;inset-inline:0;z-index:90;display:grid;justify-items:center;padding:0 12px;pointer-events:none}
 .wtoast span{padding:10px 14px;border-radius:10px;background:#2f6b2f;color:#fff;font-size:14px;box-shadow:0 10px 24px #2a0b1530}
 @media(min-width:901px){.crumbs{padding:16px var(--edge) 0}.crumbs a{padding:0}.witem{grid-template-columns:1.1fr 1fr;gap:40px;padding:22px var(--edge) 44px}}
 
-/* a photo over the whole screen (WEB-06, and WEB-07 in US-073) */
+/* a photo over the whole screen (WEB-06 and WEB-07) */
 .wlb{display:none;position:fixed;inset:0;z-index:100;background:#1d0710e8}
 .wlb.open{display:block}
 .wlb:focus{outline:none}
-.wlb figure{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;margin:0;padding:64px 20px 24px;color:#fff7eb;text-align:center}
-.wlb img{max-width:min(900px,100%);max-height:76vh;max-height:min(76dvh,calc(100dvh - 130px));border-radius:10px}   /* a phone on its side leaves room for «×» and the name */
+.wlb .wrow:focus-visible{outline-offset:-6px}   /* the row fills the screen */
+.wlb figure{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;margin:0;padding:64px 20px 24px;color:#fff7eb;text-align:center;overflow-wrap:anywhere}
+.wlb img{min-height:0;max-width:min(900px,100%);max-height:76vh;max-height:min(76dvh,calc(100dvh - 130px));border-radius:10px}   /* a phone on its side leaves room for «×» and the name; a long caption makes the photo smaller */
 .wlb .x,.wlb .nv{position:absolute;border:1px solid #d9b67e;border-radius:50%;background:var(--cream);color:var(--wine);cursor:pointer;padding:0;line-height:1}
 .wlb .x{top:14px;inset-inline-end:16px;width:44px;height:44px;font-size:24px}
 .wlb .nv{top:calc(50% - 23px);width:46px;height:46px;font-size:26px}
 .wlb .nv.p{inset-inline-start:14px}
 .wlb .nv.n{inset-inline-end:14px}
+
+/* ===== WEB-07 (US-073): the gallery ===== */
+.wtabs{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-bottom:24px}
+.ggrid{display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.ggrid .arch{padding:0;cursor:zoom-in}
+.ggrid .arch:focus-visible{outline-offset:8px}   /* around the frame */
+@media(min-width:901px){.ggrid{gap:20px;grid-template-columns:repeat(4,minmax(0,1fr))}}
 
 /* ===== the front of WEB-01 ===== */
 .hero{display:grid;border-bottom:1px solid var(--line)}

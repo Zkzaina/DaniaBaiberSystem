@@ -21,9 +21,9 @@ window.daniaHero = (count) => ({
     },
 });
 
-/* WEB-06 (US-072): photos in a row, one at a time. A finger moves the row by itself (scroll-snap), and moved() then marks the
-   photo it stopped at; the arrows and the small photos bring one at once. The enlarged view is a row of the same kind, which
-   show() opens at a photo. In Arabic the row goes from right to left, so its scroll is counted below zero. */
+/* WEB-06 (US-072) and WEB-07 (US-073): photos in a row, one at a time. A finger moves the row by itself (scroll-snap), and
+   moved() then marks the photo it stopped at; the arrows and the small photos bring one at once. The enlarged view is a row of
+   the same kind, which show() opens at a photo. In Arabic the row goes from right to left, so its scroll is counted below zero. */
 window.daniaPhotos = (count) => ({
     at: 0,
     open: false,

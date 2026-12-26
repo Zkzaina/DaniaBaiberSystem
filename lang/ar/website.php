@@ -57,8 +57,11 @@ return [
     'about' => 'من نحن',
     'our_branches' => 'فروعنا',
 
-    // WEB-02 to WEB-05
+    // WEB-02 to WEB-05, and WEB-07
     'more' => 'عرض المزيد',
+
+    // WEB-07 (US-073): the first tab; the others are the categories of SET-12
+    'all' => 'الكل',
 
     // WEB-06 (US-072)
     'crumbs' => 'مسار التنقل',
@@ -90,5 +93,4 @@ return [
     'back_to_content' => 'العودة إلى محتوى الموقع',
 
     'retry' => 'إعادة المحاولة',   // E-900
-    'soon' => 'قيد البناء',        // a page of a later story (US-073)
 ];
