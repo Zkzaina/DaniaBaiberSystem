@@ -570,25 +570,36 @@ button.mbar{cursor:pointer;border:0;background:none;padding:0;width:100%;font:in
 .mine>span{flex:1}
 .mine>span>b{display:block;font-size:22px;color:var(--wine)}
 
-/* DSH-01 · لوحة التحكم (US-062) */
-.dash{display:grid;gap:12px}
-.dtop{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}
-.dfilter{display:grid;gap:4px;min-width:160px;flex:1}
-.dgrid{display:grid;gap:12px;grid-template-columns:1fr}
-@media (min-width:900px){.dgrid{grid-template-columns:repeat(2,1fr)}}
-@media (min-width:1280px){.dgrid{grid-template-columns:repeat(3,1fr)}}
-.dcard{display:grid;gap:8px;align-content:start;padding:14px}
-.dcard .dh b{font-size:15px}
+/* DSH-01 · لوحة التحكم (US-062), as the prototype: the band, the card grid, the card and its list (.dband, .dgrid, .dc, .lst) */
+.dash{display:grid;gap:0}
+.dband{position:relative;isolation:isolate;border-radius:14px;overflow:hidden;background:radial-gradient(ellipse at 20% 30%,#85253d,#4b0d22);color:#fff3dd;padding:16px 18px;margin-bottom:16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.dband::before{content:"";position:absolute;inset:0;z-index:-1;background:url("../img/lattice.svg") center/100px;opacity:.2}
+.dband h2{font:30px/1.3 "Aref Ruqaa",serif;color:#fff3dd;flex:1;min-width:200px}
+.dband .sub{display:block;font:13px "Noto Kufi Arabic",sans-serif;opacity:.85}
+.dband .sel{background:#fffaf1;color:var(--ink)}
+.dband .btn.o{border-color:#fffaf1}
+.dgrid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.dc{padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+.dc h3{font-size:14.5px;font-weight:600;display:flex;align-items:center;gap:8px;margin:0}
+.dc h3 .i{color:var(--gold)}
 .dcard-bad{border-color:var(--err)}
-.dbig{font-size:30px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+.dbig{font-size:34px;font-weight:700;color:var(--wine);line-height:1.2;font-variant-numeric:tabular-nums}
+.dbig small{font-size:15px;font-weight:500;color:var(--sub)}
 .dbig.bad{color:var(--err)}
-.drows{list-style:none;margin:0;padding:0;display:grid}
-.drow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line)}
-.drow.bad .drow-link b,.drow.bad>.num{color:var(--err)}
-.drow-main{flex:1 1 180px;min-width:0}
-.drow-link{display:grid;gap:2px;color:inherit;text-decoration:none}
-.dmoney{flex:1;display:grid;gap:6px}
-.dmore{justify-self:start}
+.dc .lst{display:grid;font-size:13px;list-style:none;margin:0;padding:0}
+.dc .lst>*{position:relative;display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:7px 0;border-bottom:1px dashed #e6d7bf}
+.dc .lst>*:last-child{border-bottom:0}
+.dc .lst>[data-row]:hover,.dc .lst>[data-row]:focus-within{background:#f7eee0}
+.dc .lst .dday{color:var(--gold);font-weight:600;padding-top:8px;border-bottom:0}
+.dc .lst .drow-main{flex:1 1 160px;min-width:0}
+.dc .lst .drow-main b{font-weight:600}
+.drow-link{color:inherit;text-decoration:none}
+.drow-link::after{content:"";position:absolute;inset:0}
+.drow-meta{display:block}
+.drow .act{position:relative;z-index:1}
+.dc .foot{margin-top:auto;padding-top:6px}
+.dc .cerr{display:flex;gap:8px;align-items:center;color:var(--err)}
+.dc .cerr .i{width:18px;height:18px}
 .dbig-sk{height:34px;width:40%;margin:4px 0}
 .dline{height:14px;width:100%}
 

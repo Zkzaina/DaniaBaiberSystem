@@ -33,6 +33,7 @@ use App\Models\Supplier;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Models\WarehouseTask;
+use App\Support\AmmanTime;
 use App\Support\ManagementCards;
 use App\Support\Settings;
 use Carbon\CarbonImmutable;
@@ -252,15 +253,13 @@ test('US-062 card 9 counts today per branch on the box day, leaving out the move
     Transaction::factory()->forBooking($b)->confirmed()->create(['amount_fils' => 60_000, 'method' => PaymentMethod::CustomerCredit]);
     Transaction::factory()->out()->confirmed()->create(['branch_id' => $this->souq->id, 'amount_fils' => 30_000]);
 
-    $lines = ManagementCards::for('money', ManagementCards::scope((string) $this->souq->id))['rows'][0]['lines'];
-    expect($lines['المقبوض المؤكد'])->toBe('100 د.أ')
-        ->and($lines['بانتظار التأكيد'])->toBe('40 د.أ')
-        ->and($lines['المدفوع'])->toBe('30 د.أ')
-        ->and($lines['صافي الحركة'])->toBe('70 د.أ')
-        ->and($lines['الصندوق'])->toBe('مفتوح');
+    $card = ManagementCards::for('money', ManagementCards::scope((string) $this->souq->id));
+    expect($card['big'])->toBe('70 د.أ')->and($card['sub'])->toBe('صافي الحركة النقدية');
+    expect($card['rows'][0]['meta'])->toBe('مقبوض مؤكد 100 د.أ · بانتظار التأكيد 40 د.أ · مدفوع 30 د.أ')
+        ->and($card['rows'][0]['status']['text'])->toBe('مفتوح');
 
     CashClosing::create(['branch_id' => $this->souq->id, 'closing_date' => '2026-12-24', 'totals' => [], 'closed_by' => $this->ad->id, 'closed_at' => now()]);
-    expect(ManagementCards::for('money', ManagementCards::scope((string) $this->souq->id))['rows'][0]['lines']['الصندوق'])->toBe('مُسكّر');
+    expect(ManagementCards::for('money', ManagementCards::scope((string) $this->souq->id))['rows'][0]['status']['text'])->toBe('مسكّر');
 });
 
 test('US-062 card 10 lists every pending revenue entry, oldest first, whatever its day', function () {
@@ -271,7 +270,7 @@ test('US-062 card 10 lists every pending revenue entry, oldest first, whatever i
 
     $data = ManagementCards::for('pending', null);
     expect($data['count'])->toBe(2)
-        ->and($data['rows'][0]['when'])->toContain('20/12/2026');
+        ->and($data['rows'][0]['meta'])->toContain('20/12/2026');
 });
 
 test('US-062 an error on one card leaves the others loading and shows E-900 on that card only', function () {
@@ -293,4 +292,37 @@ test('US-062 the list page opens from a card with its chip and filters', functio
         ->test(BookingsPage::class)
         ->assertSet('quick', 'up')
         ->assertSet('filters.flags', ['nofl']);
+});
+
+test('US-062 the page is the prototype band: the title and today, the branch filter, «+ حجز جديد» and «تحديث»', function () {
+    $this->actingAs($this->ad)->get(route('dsh01'))->assertOk()
+        ->assertSeeHtml('class="dband"')
+        ->assertSee('لوحة التحكم')
+        ->assertSee(AmmanTime::dayLabel(now()))
+        ->assertSee('كل الفروع')
+        ->assertSee('حجز جديد')
+        ->assertSee('تحديث');
+});
+
+test('US-062 card 2 puts a day heading before the first row of each day', function () {
+    dashBooking(['starts_at' => dashAt('2026-12-25 19:00'), 'event_date' => '2026-12-25']);
+    dashBooking(['starts_at' => dashAt('2026-12-25 21:00'), 'event_date' => '2026-12-25']);
+    dashBooking(['starts_at' => dashAt('2026-12-27 19:00'), 'event_date' => '2026-12-27']);
+
+    $days = collect(ManagementCards::for('next', null)['rows'])->pluck('day')->filter()->values()->all();
+
+    expect($days)->toBe([
+        AmmanTime::dayLabel(dashAt('2026-12-25 19:00')),
+        AmmanTime::dayLabel(dashAt('2026-12-27 19:00')),
+    ]);
+});
+
+test('US-062 a card with more than five rows ends with «عرض الكل ←»', function () {
+    foreach (range(1, 6) as $hour) {
+        dashBooking(['starts_at' => dashAt("2026-12-24 1{$hour}:00"), 'event_date' => '2026-12-24']);
+    }
+
+    Livewire::actingAs($this->ad)->test(ManagementCard::class, ['card' => 'today'])
+        ->call('$refresh')
+        ->assertSee('عرض الكل ←');
 });
