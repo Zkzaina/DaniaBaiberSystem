@@ -53,7 +53,7 @@
                         <tr data-row="{{ $m->id }}" wire:key="r{{ $m->id }}" class="clk" wire:click="open({{ $m->id }})">
                             <td @click.stop>
                                 @if ($selectable($m))
-                                    <input type="checkbox" wire:model="selected" value="{{ $m->id }}" data-select="{{ $m->id }}" aria-label="تحديد الرسالة">
+                                    <input type="checkbox" wire:model.live="selected" value="{{ $m->id }}" data-select="{{ $m->id }}" aria-label="تحديد الرسالة">
                                 @endif
                             </td>
                             <td class="num">{{ AmmanTime::dateTime($m->created_at) }}</td>
@@ -74,13 +74,13 @@
             @foreach ($this->listCards as $m)
                 @php [$text, $class] = $label($m->status); @endphp
                 <div class="card clk" wire:key="c{{ $m->id }}" wire:click="open({{ $m->id }})" data-card="{{ $m->id }}">
-                    @if ($selectable($m))
-                        <label class="small" @click.stop>
-                            <input type="checkbox" wire:model="selected" value="{{ $m->id }}" data-select="{{ $m->id }}"> تحديد
-                        </label>
-                    @endif
-                    <div><b>{{ $m->recipient_name ?: ($m->phone ? Phone::format($m->phone) : '—') }}</b>
-                        <span class="bd {{ $class }}">{{ $text }}</span></div>
+                    <div style="display:flex;align-items:center;gap:8px">
+                        @if ($selectable($m))
+                            <input type="checkbox" wire:model.live="selected" value="{{ $m->id }}" data-select="{{ $m->id }}" aria-label="تحديد الرسالة" @click.stop>
+                        @endif
+                        <div style="flex:1;min-width:0"><b>{{ $m->recipient_name ?: ($m->phone ? Phone::format($m->phone) : '—') }}</b>
+                            <span class="bd {{ $class }}">{{ $text }}</span></div>
+                    </div>
                     <div class="small muted">{{ $names[$m->template_code] ?? $m->template_code }} · <span class="num">{{ AmmanTime::dateTime($m->created_at) }}</span></div>
                 </div>
             @endforeach
@@ -95,9 +95,16 @@
                     <button type="button" class="ib" aria-label="إغلاق" wire:click="closePanel"><x-icon name="close" /></button>
                 </div>
                 <div class="mdl-b">
+                    @php
+                        $shownName = MessageLog::recipientName($open);
+                        $shownPhone = $open->phone ? Phone::format($open->phone) : null;
+                    @endphp
                     <p class="small muted">
-                        <span>إلى </span><span>{{ MessageLog::recipientName($open) }}</span>
-                        · <span class="num">{{ $open->phone ? Phone::format($open->phone) : '—' }}</span>
+                        <span>إلى </span><span>{{ $shownName }}</span>
+                        {{-- no name on file: the name is the number already, so it is not shown twice --}}
+                        @if ($shownPhone && $shownPhone !== $shownName)
+                            · <span class="num">{{ $shownPhone }}</span>
+                        @endif
                         · <span class="num">{{ AmmanTime::dateTime($open->sent_at ?? $open->created_at) }}</span>
                     </p>
                     <p>
