@@ -33,7 +33,7 @@ class Notification extends Model
         'N-25' => 'ship', 'N-26' => 'clock', 'N-27' => 'user', 'N-32' => 'alert',
     ];
 
-    protected $fillable = ['user_id', 'code', 'text', 'link', 'read_at'];
+    protected $fillable = ['user_id', 'code', 'text', 'link', 'read_at', 'alert_key'];
 
     protected function casts(): array
     {
