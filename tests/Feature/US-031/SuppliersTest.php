@@ -237,11 +237,11 @@ it('US-031 WH is refused SUP-01, SUP-02 and SUP-03 on the server; SA, AD and EM 
     }
 });
 
-it('US-031 a row opens SUP-03, «قيد البناء» until US-032', function () {
+it('US-031 a row opens SUP-03 (the statement built by US-032, no longer a placeholder)', function () {
     $s = Supplier::factory()->create();
 
     supList()->assertSeeHtml(Js::from(route('sup03', $s->id))->toHtml());
-    $this->actingAs($this->em)->get(route('sup03', $s))->assertOk()->assertSee('كشف المورد')->assertSee('قيد البناء');
+    $this->actingAs($this->em)->get(route('sup03', $s))->assertOk()->assertDontSee('قيد البناء');
 });
 
 /* ---------- SUP-02 ---------- */

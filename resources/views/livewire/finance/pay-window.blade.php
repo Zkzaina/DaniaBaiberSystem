@@ -7,7 +7,7 @@
     <div class="ov sheet paysheet" x-data x-on:keydown.escape.window="$wire.closePay()">
         <div class="mdl" role="dialog" aria-modal="true" aria-labelledby="pay-title" data-pay-window>
             <div class="mdl-h">
-                <h2 id="pay-title">{{ $bulk ? 'دفع المحدد' : 'تسجيل الدفع' }}</h2>
+                <h2 id="pay-title">{{ $bulk ? 'دفع المحدد' : ($payTitle ?? 'تسجيل الدفع') }}</h2>
                 <button type="button" class="ib" aria-label="إغلاق" wire:click="closePay" data-close><x-icon name="close" /></button>
             </div>
 
@@ -60,7 +60,13 @@
             </form>
 
             <div class="mdl-f">
-                <button type="button" class="btn" wire:click="confirmPay" data-save>تأكيد الدفع</button>
+                @if ($payConfirm ?? null)
+                    {{-- SUP-03 (US-032): C-602 asks first, then the payment is saved --}}
+                    <button type="button" class="btn" data-save
+                            x-on:click="Dania.confirm({ code: 'C-602', title: 'تسجيل دفعة للمورد', ok: 'تسجيل', vars: { 'المبلغ': document.querySelector('[data-amount]')?.value ?? '', 'الاسم': @js($payConfirm) }, then: () => $wire.confirmPay() })">تأكيد الدفع</button>
+                @else
+                    <button type="button" class="btn" wire:click="confirmPay" data-save>تأكيد الدفع</button>
+                @endif
                 <button type="button" class="btn o" wire:click="closePay">إلغاء</button>
             </div>
         </div>

@@ -65,6 +65,7 @@ use App\Livewire\Settings\UsersPage;
 use App\Livewire\Settings\WebsiteContentPage;
 use App\Livewire\Suppliers\ExternalStockPage;
 use App\Livewire\Suppliers\SuppliersPage;
+use App\Livewire\Suppliers\SupplierStatementPage;
 use App\Livewire\Warehouse\MyTasksPage;
 use App\Livewire\Warehouse\PrepPage;
 use App\Livewire\Warehouse\ReturnPage;
@@ -205,8 +206,8 @@ Route::middleware('auth')->group(function () use ($soon) {
     Route::get('/freelancers/{freelancer}', FreelancerPage::class)
         ->middleware('role:sa,admin,employee')->whereNumber('freelancer')->name('frl03');
 
-    // SUP-03 · كشف المورد (US-032), from a SUP-01 row and a supplier result of the general search: «قيد البناء» until then.
-    Route::get('/suppliers/{supplier}', fn () => view('placeholder', ['title' => 'كشف المورد', 'screen' => 'SUP-03']))
+    // SUP-03 · كشف المورد (US-032), from a SUP-01 row and a supplier result of the general search.
+    Route::get('/suppliers/{supplier}', SupplierStatementPage::class)
         ->middleware('role:sa,admin,employee')->whereNumber('supplier')->name('sup03');
 
     // CAT-02 · نموذج خدمة (US-023): new (?copy= for «نسخ») and edit, from CAT-01.
