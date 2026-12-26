@@ -189,8 +189,8 @@ button{font:inherit}
 .aboutw p{white-space:pre-line}
 @media(max-width:700px){.aboutw{flex-direction:column;text-align:center}}
 .brgrid{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));max-width:900px;margin:auto}
-.brc{background:var(--card);border:1px solid #dac3a4;border-radius:14px;padding:18px 20px;box-shadow:0 7px 26px #59273809}
-.brc h3{font:26px/1.5 "Aref Ruqaa",serif;color:var(--wine)}
+.brc{background:var(--card);border:1px solid #dac3a4;border-radius:14px;padding:18px 20px;box-shadow:0 7px 26px #59273809;overflow-wrap:anywhere}
+.brc h2,.brc h3{font:26px/1.5 "Aref Ruqaa",serif;color:var(--wine)}
 .brc p{margin:4px 0}
 .brc .small{font-size:12.5px}
 .brbtn{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
