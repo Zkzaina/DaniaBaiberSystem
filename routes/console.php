@@ -1,6 +1,8 @@
 <?php
 
 use App\Support\Backups\BackupRunner;
+use App\Support\MorningSummary;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -17,3 +19,12 @@ Artisan::command('backups:daily', function () {
 })->purpose('Run the daily database backup when its time has come');
 
 Schedule::command('backups:daily')->everyMinute()->withoutOverlapping();
+
+// US-061-a (N-13): the morning summary at SET-07 morning_summary_time. Checked every minute, so a summary the server
+// missed is sent when it is back; the dedupe row stops a second copy the same day (MorningSummary).
+Artisan::command('summaries:morning', function () {
+    $sent = MorningSummary::runDue(CarbonImmutable::now());
+    $this->info($sent ? 'Summaries sent: '.$sent : 'Nothing to do.');
+})->purpose('Send the morning summary (N-13) when its time has come');
+
+Schedule::command('summaries:morning')->everyMinute()->withoutOverlapping();
