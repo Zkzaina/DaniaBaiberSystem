@@ -46,7 +46,7 @@
                 <h2>{{ $page->t('options') }}</h2>
                 <div data-options>
                     @foreach ($options as $group => $values)
-                        <p dir="auto"><b>{{ $group }}:</b> {{ implode('، ', $values) }}</p>
+                        <p><bdi><b>{{ $group }}:</b> {{ implode('، ', $values) }}</bdi></p>
                     @endforeach
                 </div>
             @endif
