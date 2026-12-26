@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 
 /**
  * أمر شراء (SUP-04, SUP-05 · US-033): products bought from a supplier (BR-161). The same record is the shipment
@@ -25,6 +26,9 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  */
 class Purchase extends Model
 {
+    /** The photos of the shipment, taken by the keeper at receipt (WH-05 · US-059). */
+    public const PHOTOS = 'photos';
+
     use Audited, AuditsExtraRows {
         Audited::auditValue as auditValueOf;
         Audited::auditChangedRows as auditFieldRows;
@@ -54,6 +58,11 @@ class Purchase extends Model
     public function supplier(): BelongsTo
     {
         return $this->belongsTo(Supplier::class)->withTrashed();
+    }
+
+    public function photos(): MorphMany
+    {
+        return $this->morphMany(Media::class, 'owner')->where('collection', self::PHOTOS)->orderBy('sort')->orderBy('id');
     }
 
     public function lines(): HasMany

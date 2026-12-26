@@ -119,7 +119,8 @@ class Product extends Model
     {
         DB::transaction(function () use ($qty, $unitCostFils, $userId, $reference) {
             $p = static::query()->lockForUpdate()->findOrFail($this->id);
-            $avg = AverageCost::after($p->quantity, $p->avg_cost_fils, $qty, $unitCostFils);
+            // a current quantity below 0 counts as 0 for the average (US-059 review change)
+            $avg = AverageCost::after(max(0, $p->quantity), $p->avg_cost_fils, $qty, $unitCostFils);
             static::query()->whereKey($p->id)->update([
                 'quantity' => $p->quantity + $qty, 'avg_cost_fils' => $avg, 'last_purchase_cost_fils' => $unitCostFils,
                 'version' => DB::raw('version + 1'), 'updated_at' => now(),

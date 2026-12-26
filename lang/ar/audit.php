@@ -67,6 +67,7 @@ return [
         'photo_add' => 'رفع صورة',   // US-056: a photo of a warehouse task, on the booking with the task's number
         'photo_delete' => 'حذف صورة',   // US-056
         'confirm_prep' => 'تأكيد جاهزية',   // US-056: WH-02 «تأكيد الجاهزية»
+        'confirm_receipt' => 'تأكيد استلام',   // US-059: WH-05 «تأكيد الاستلام»
         'confirm_return' => 'تأكيد إرجاع',   // US-057: WH-03 «تأكيد الإرجاع»
     ],
 
