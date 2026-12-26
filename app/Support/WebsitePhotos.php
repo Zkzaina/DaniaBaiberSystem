@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\Media;
 use App\Models\Setting;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -40,6 +41,12 @@ final class WebsitePhotos
         }
 
         return false;
+    }
+
+    /** The photos of a catalogue item in their order (WEB-06). @return list<string> */
+    public static function of(Model $item): array
+    {
+        return Media::of($item, 'photos')->pluck('id')->map(fn (int $id) => self::url($id))->all();
     }
 
     public static function url(int $mediaId, ?int $width = null): string

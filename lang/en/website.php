@@ -35,6 +35,7 @@ return [
 
     'order' => 'Order on WhatsApp',
     'ask_general' => 'Hello, I would like to ask about your services.',
+    'ask_item' => 'Hello, I would like to ask about: :item — :link',
 
     'currency' => 'JOD',
     'from' => 'From :price',
@@ -53,6 +54,16 @@ return [
     'our_branches' => 'Our branches',
 
     'more' => 'Show more',
+
+    'crumbs' => 'Breadcrumb',
+    'enlarge' => 'Enlarge',
+    'close' => 'Close',
+    'copy' => 'Copy link',
+    'contents' => 'Includes',
+    'options' => 'Available options',
+    'lead_time' => 'Preparation time :days days',
+    'branch' => 'Branch',
+    'similar' => 'Similar items',
 
     'not_found' => 'Page not found.',
     'back_home' => 'Back to home',

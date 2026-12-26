@@ -11,4 +11,5 @@ return [
     'S-740' => 'Thank you! Your review has been received.',
     'W-740' => 'We already received your review. Thank you.',
     'W-880' => 'Nothing to show right now. Contact us on WhatsApp.',
+    'S-880' => 'Link copied.',   // US-072
 ];

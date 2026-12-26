@@ -1,4 +1,4 @@
-/* Dania Baibars: the public website (WEB-01 to WEB-08 · US-071). Copied from the «.site» styles of the prototype
+/* Dania Baibars: the public website (WEB-01 to WEB-08 · US-071, US-072). Copied from the «.site» styles of the prototype
    («04e Prototype - Dania Baibars System.html») and the Brand Kit v1.0. A file of its own: a visitor loads nothing of the
    internal system (dania.css). Arabic right to left and English left to right come from the page's «dir»: use
    inline-start and inline-end, never left and right. Phone first from 360 px; the wide layout starts above 900 px. */
@@ -69,6 +69,52 @@ button{font:inherit}
 /* ===== WEB-10 (US-075) ===== */
 .wnf{text-align:center;min-height:50vh}
 .wnf h1{font:44px/1.5 "Aref Ruqaa",serif;color:var(--wine);margin:10px 0}
+
+/* ===== WEB-06 (US-072): the item ===== */
+.crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:0 7px;padding:6px 5% 0;font-size:13px;color:var(--sub);overflow-wrap:anywhere}
+.crumbs a{color:var(--wine);padding:10px 0}   /* 44 px for a finger */
+.witem{display:grid;gap:22px;padding:12px 5% 44px;align-items:start}
+.wmainimg{width:100%;aspect-ratio:4/3;border-radius:14px;overflow:hidden;border:1px solid #c9a46c;box-shadow:0 0 0 6px var(--cream),0 0 0 7px #e1c9a3;background:#f3e3cc}
+.wmainimg button{border:0;padding:0;background:none;cursor:zoom-in}
+.wmainimg button:focus-visible{outline-offset:-6px}
+.wmainimg img,.wmainimg .noimg{display:block;width:100%;height:100%;object-fit:cover}
+/* photos in a row, one at a time: a finger moves it, and the arrows bring one at once */
+.wrow{display:flex;height:100%;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none}
+.wrow::-webkit-scrollbar{display:none}
+.wrow>*{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always}
+.wthumbs{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:18px}
+.wth{width:64px;height:64px;border-radius:8px;overflow:hidden;border:1px solid var(--line);padding:0;cursor:pointer;background:#f3e3cc}
+.wth.on{outline:2px solid var(--wine);outline-offset:2px}
+.wth img{display:block;width:100%;height:100%;object-fit:cover}
+.winfo h1{font:clamp(34px,4vw,54px)/1.4 "Aref Ruqaa",serif;color:var(--wine);overflow-wrap:anywhere}
+.winfo h2{font:24px/1.5 "Aref Ruqaa",serif;color:var(--wine);margin:14px 0 4px}
+.row2{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}
+.wprice.big{display:block;width:fit-content;font-size:22px;margin:8px 0 14px}
+.wprice.big.ask{margin:2px -8px 8px}
+.wdesc{white-space:pre-line;margin-bottom:14px}
+.dia{list-style:none;padding:0;margin:6px 0 14px}
+.dia li{padding-block:3px}
+.dia li::before{content:"";display:inline-block;width:7px;height:7px;transform:rotate(45deg);margin-inline-end:12px;background:var(--gold)}
+.wbr{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 6px}
+.wbr .lbl{width:100%;font-size:13px;color:var(--sub);margin-bottom:-2px}
+.wbr .chip2{border-color:var(--line);background:var(--cream);color:var(--wine);cursor:pointer}
+.wbr .chip2.on{background:var(--wine);color:#fff;border-color:var(--wine)}
+.wbtn.big{width:100%;min-height:54px;font-size:16px;margin-top:8px}
+.wtoast{position:fixed;top:12px;inset-inline:0;z-index:90;display:grid;justify-items:center;padding:0 12px;pointer-events:none}
+.wtoast span{padding:10px 14px;border-radius:10px;background:#2f6b2f;color:#fff;font-size:14px;box-shadow:0 10px 24px #2a0b1530}
+@media(min-width:901px){.crumbs{padding:16px var(--edge) 0}.crumbs a{padding:0}.witem{grid-template-columns:1.1fr 1fr;gap:40px;padding:22px var(--edge) 44px}}
+
+/* a photo over the whole screen (WEB-06, and WEB-07 in US-073) */
+.wlb{display:none;position:fixed;inset:0;z-index:100;background:#1d0710e8}
+.wlb.open{display:block}
+.wlb:focus{outline:none}
+.wlb figure{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;margin:0;padding:64px 20px 24px;color:#fff7eb;text-align:center}
+.wlb img{max-width:min(900px,100%);max-height:76vh;max-height:min(76dvh,calc(100dvh - 130px));border-radius:10px}   /* a phone on its side leaves room for «×» and the name */
+.wlb .x,.wlb .nv{position:absolute;border:1px solid #d9b67e;border-radius:50%;background:var(--cream);color:var(--wine);cursor:pointer;padding:0;line-height:1}
+.wlb .x{top:14px;inset-inline-end:16px;width:44px;height:44px;font-size:24px}
+.wlb .nv{top:calc(50% - 23px);width:46px;height:46px;font-size:26px}
+.wlb .nv.p{inset-inline-start:14px}
+.wlb .nv.n{inset-inline-end:14px}
 
 /* ===== the front of WEB-01 ===== */
 .hero{display:grid;border-bottom:1px solid var(--line)}
