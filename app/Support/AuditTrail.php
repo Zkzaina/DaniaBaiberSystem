@@ -14,6 +14,7 @@ use App\Models\InventoryItem;
 use App\Models\Kosha;
 use App\Models\MessageTemplate;
 use App\Models\Package;
+use App\Models\PayrollSheet;
 use App\Models\Product;
 use App\Models\Purchase;
 use App\Models\Service;
@@ -48,6 +49,7 @@ final class AuditTrail
             User::class => ['مستخدم', 'name', fn () => $screen('SET-01')],
             Branch::class => ['فرع', 'name', fn () => $screen('SET-03')],
             CashClosing::class => ['تسكير الصندوق', null, fn () => url(Navigation::SCREENS['FIN-04'][1])],   // US-068
+            PayrollSheet::class => ['كشف الراتب', null, fn () => $screen('COM-01')],   // US-082: a statement's lines name the month
             Setting::class => ['الإعدادات العامة', null, fn () => $screen('SET-07')],   // US-010: the line names the field
             TechnicalSetting::class => ['الإعدادات التقنية', null, fn () => $screen('SET-11')],   // US-013
             Backup::class => ['نسخة احتياطية', null, fn () => $screen('SET-11').'?tab=backup'],   // US-013
