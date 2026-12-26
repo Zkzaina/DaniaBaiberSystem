@@ -287,7 +287,7 @@ Route::middleware('auth')->group(function () use ($soon) {
 });
 
 // The public website (US-071), in both languages: /ar/… and /en/…, for everyone. «withoutMiddleware('web')»: no session, no
-// cookie, so a visit writes nothing to the database. WEB-06 to WEB-08 are «قيد البناء» until US-072, US-073 and US-074.
+// cookie, so a visit writes nothing to the database. WEB-07 and WEB-08 are «قيد البناء» until US-073 and US-074.
 Route::withoutMiddleware('web')->group(function () {
     Route::prefix('{lang}')->whereIn('lang', WebsitePage::LANGUAGES)->group(function () {
         Route::get('/', [WebsiteController::class, 'home'])->name('web01');

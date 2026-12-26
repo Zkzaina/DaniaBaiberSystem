@@ -23,6 +23,7 @@ return [
     // WhatsApp (BR-172): the button and the ready message of every page that is not an item's
     'order' => 'اطلب عبر واتساب',
     'ask_general' => 'مرحباً، أود الاستفسار عن خدماتكم.',
+    'ask_item' => 'مرحباً، أود الاستفسار عن: :item — :link',   // an item's page (US-072)
 
     // the cards: price by «طريقة عرض السعر» (BR-171, A-73)
     'currency' => 'د.أ',
@@ -45,6 +46,17 @@ return [
     // WEB-02 to WEB-05
     'more' => 'عرض المزيد',
 
+    // WEB-06 (US-072)
+    'crumbs' => 'مسار التنقل',
+    'enlarge' => 'تكبير',
+    'close' => 'إغلاق',
+    'copy' => 'نسخ الرابط',
+    'contents' => 'تشمل',
+    'options' => 'خيارات متاحة',
+    'lead_time' => 'مدة التجهيز :days أيام',
+    'branch' => 'الفرع',
+    'similar' => 'عناصر مشابهة',
+
     // WEB-10
     'not_found' => 'الصفحة غير موجودة.',
     'back_home' => 'العودة إلى الرئيسية',
@@ -64,5 +76,5 @@ return [
     'back_to_content' => 'العودة إلى محتوى الموقع',
 
     'retry' => 'إعادة المحاولة',   // E-900
-    'soon' => 'قيد البناء',        // pages of later stories (US-072 to US-074)
+    'soon' => 'قيد البناء',        // pages of later stories (US-073, US-074)
 ];

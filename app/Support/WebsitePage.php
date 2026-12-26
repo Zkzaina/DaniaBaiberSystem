@@ -15,7 +15,8 @@ use Illuminate\Support\Str;
  * - texts: t() a fixed text, text() a SET-12 field, name() and description() of an item, branch() of a branch; an empty
  *   English text gives the Arabic one (A-94);
  * - price() by «طريقة عرض السعر» (BR-171, A-73); null means «اسألنا عن السعر»;
- * - whatsapp(): the wa.me link of a branch with the ready message in the page's language (BR-172);
+ * - whatsapp(): the wa.me link of a branch with the ready message in the page's language (BR-172); order(): the same from an
+ *   item's page, with its name and link (US-072);
  * - title(), metaDescription() and image() for search engines and shared links (NFR-17).
  * «معاينة الموقع» (SET-12) gives it the unsaved content, which it reads in place of the saved one.
  */
@@ -42,7 +43,7 @@ final class WebsitePage
 
     private ?Collection $branches = null;
 
-    /** The branch of the general WhatsApp buttons; false until it is looked up. */
+    /** chatBranch(); false until it is looked up. */
     private Branch|false|null $ask = false;
 
     /** @var array<string, array> the SET-12 sections read so far */
@@ -97,7 +98,7 @@ final class WebsitePage
         return __('website.'.$key, $vars, $this->lang);
     }
 
-    /** A message of FSD §13 that has both languages (W-880, E-900). */
+    /** A message of FSD §13 that has both languages (W-880, S-880, E-900). */
     public function message(string $code): string
     {
         return __('messages.'.$code, [], $this->lang);
@@ -198,19 +199,40 @@ final class WebsitePage
         return $this->branches ??= Branch::choices();
     }
 
-    /**
-     * The WhatsApp link with the ready message, or null when there is no number to open. Without a branch: the one
-     * chosen in SET-12, or the first active branch that has a number.
-     */
-    public function whatsapp(?Branch $branch = null): ?string
+    /** @return Collection<int, Branch> the branches a visitor can choose on WEB-06: those with a WhatsApp number to open */
+    public function chatBranches(): Collection
     {
-        if (! $branch && $this->ask === false) {
+        return $this->branches()->filter(fn (Branch $b) => (bool) $b->whatsapp)->values();
+    }
+
+    /** The branch a chat opens with when none is chosen: SET-12's, or the first active branch that has a number. */
+    public function chatBranch(): ?Branch
+    {
+        if ($this->ask === false) {
             $this->ask = collect([WebsiteContent::whatsappBranch($this->preview)])->merge($this->branches())
                 ->first(fn (?Branch $b) => (bool) $b?->whatsapp);
         }
-        $branch ??= $this->ask;
 
-        return $branch?->whatsapp ? Phone::whatsappHref($branch->whatsapp).'?text='.rawurlencode($this->t('ask_general')) : null;
+        return $this->ask;
+    }
+
+    /** The WhatsApp link with the ready message, to a branch or to chatBranch(); null when there is no number to open. */
+    public function whatsapp(?Branch $branch = null): ?string
+    {
+        return $this->chat($branch, $this->t('ask_general'));
+    }
+
+    /** The same on an item's page (WEB-06): the message has the item's name and the link of this page. */
+    public function order(?Branch $branch = null): ?string
+    {
+        return $this->chat($branch, $this->t('ask_item', ['item' => $this->name($this->item), 'link' => $this->address()]));
+    }
+
+    private function chat(?Branch $branch, string $message): ?string
+    {
+        $branch ??= $this->chatBranch();
+
+        return $branch?->whatsapp ? Phone::whatsappHref($branch->whatsapp).'?text='.rawurlencode($message) : null;
     }
 
     /** @return array<string, string> the social accounts filled in SET-12: key => address */

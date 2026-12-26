@@ -7,4 +7,5 @@
 return [
     'E-900' => 'Something went wrong. Please try again.',
     'W-880' => 'Nothing to show right now. Contact us on WhatsApp.',
+    'S-880' => 'Link copied.',   // US-072
 ];

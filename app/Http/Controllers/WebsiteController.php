@@ -2,19 +2,22 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Kosha;
 use App\Models\Media;
+use App\Models\Package;
 use App\Support\WebsiteCatalogue;
 use App\Support\WebsiteContent;
 use App\Support\WebsitePage;
 use App\Support\WebsitePhotos;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The public website (US-071): WEB-01 الرئيسية and the four lists WEB-02 to WEB-05, drawn on the server for everyone, with
- * no session. WEB-06 (US-072), WEB-07 (US-073) and WEB-08 (US-074) are «قيد البناء» in the website's own frame.
+ * The public website (US-071): WEB-01 الرئيسية, the four lists WEB-02 to WEB-05 and an item's page WEB-06 (US-072), drawn on
+ * the server for everyone, with no session. WEB-07 (US-073) and WEB-08 (US-074) are «قيد البناء» in the website's own frame.
  */
 class WebsiteController extends Controller
 {
@@ -25,6 +28,9 @@ class WebsiteController extends Controller
 
     /** «عرض المزيد» adds this many (A-95). */
     public const MORE = 24;
+
+    /** «عناصر مشابهة» of WEB-06. */
+    private const SIMILAR = 4;
 
     /** WEB-01 · الرئيسية */
     public function home(string $lang): View
@@ -81,14 +87,28 @@ class WebsiteController extends Controller
         return $groups > 1 ? ['show' => $groups * self::MORE] : [];
     }
 
-    /** WEB-06 · صفحة العنصر: US-072. Only for an item that shows on the website; any other is WEB-10 (US-075, errors/404). */
+    /** WEB-06 · صفحة العنصر (US-072). Only for an item that shows on the website; any other is WEB-10 (US-075, errors/404). */
     public function item(string $lang, string $section, int $item): View
     {
         $kind = WebsitePage::kindOf($section);
         $row = WebsiteCatalogue::query($kind)->find($item);
         abort_unless($row !== null, 404);
 
-        return view('site.soon', ['page' => new WebsitePage('WEB-06', $lang, $kind, $row, indexed: false)]);
+        return view('site.item', [
+            'page' => new WebsitePage('WEB-06', $lang, $kind, $row),
+            'photos' => WebsitePhotos::of($row),
+            'contents' => $row instanceof Package ? $this->contents($row) : [],
+            'options' => $row instanceof Kosha ? array_filter($row->optionLists()) : [],
+            'similar' => WebsiteCatalogue::query($kind)->whereKeyNot($row->getKey())->limit(self::SIMILAR)->get(),
+        ]);
+    }
+
+    /** «تشمل»: what a booking would take from the package, so without its disabled lines (W-651). @return list<array{0: Model, 1: int}> */
+    private function contents(Package $package): array
+    {
+        return collect(Package::resolve($package->itemList()))
+            ->filter(fn (array $line) => $line[3]?->is_active && ! $line[3]->trashed())
+            ->map(fn (array $line) => [$line[3], $line[2]])->values()->all();
     }
 
     /** WEB-07 · المعرض (US-073) and WEB-08 · الفروع وتواصل معنا (US-074). */
