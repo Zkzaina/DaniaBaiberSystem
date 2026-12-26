@@ -69,6 +69,8 @@ use App\Livewire\Suppliers\SupplierStatementPage;
 use App\Livewire\Warehouse\MyTasksPage;
 use App\Livewire\Warehouse\PrepPage;
 use App\Livewire\Warehouse\ReturnPage;
+use App\Livewire\Warehouse\ShipmentPage;
+use App\Livewire\Warehouse\ShipmentsPage;
 use App\Livewire\Warehouse\TasksPage;
 use App\Livewire\Warehouse\WarehouseItemsPage;
 use App\Models\Backup;
@@ -253,9 +255,11 @@ Route::middleware('auth')->group(function () use ($soon) {
     Route::get('/purchases/{purchase}', PurchaseForm::class)
         ->middleware('role:sa,admin,employee')->whereNumber('purchase')->name('sup05');
 
-    // WH-05 · استلام شحنة (US-059), from N-25 and N-18: «قيد البناء» until then.
-    Route::get('/warehouse/shipments/{purchase}', fn () => view('placeholder', ['title' => 'استلام شحنة', 'screen' => 'WH-05']))
-        ->middleware('role:sa,admin,warehouse')->whereNumber('purchase')->name('wh05');
+    // WH-04 · الشحنات الواردة (US-059), from the warehouse menu: the shipments waiting for the keeper.
+    Route::get('/warehouse/shipments', ShipmentsPage::class)->middleware('role:sa,warehouse')->name('wh04');
+
+    // WH-05 · استلام شحنة (US-059), from WH-04 and N-25 / N-18 / N-16 links.
+    Route::get('/warehouse/shipments/{purchase}', ShipmentPage::class)->middleware('role:sa,warehouse')->whereNumber('purchase')->name('wh05');
 
     // WH-02 · تنفيذ التجهيز (US-056), from a WH-01 card, CAL-02, N-17 and N-18.
     Route::get('/warehouse/prep/{task}', PrepPage::class)->middleware('role:sa,warehouse')->where('task', '\d{1,18}')->name('wh02');

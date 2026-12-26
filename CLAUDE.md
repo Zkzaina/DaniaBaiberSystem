@@ -244,6 +244,14 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - Warehouse notices: N-25 on a new order, N-18 when the supplier, date or lines change and on a cancellation, to every active WH user, linking to route('wh05') («قيد البناء» until US-059). N-18 has one text per event in lang/ar/notifications.php ('N-18' => [variant => text]); pass the variant to Notices::send(…, variant:). US-054 adds the task texts there.
 - Supplier::hasMovements() and Product::isUsed() count purchase orders.
 
+## Shipments: WH-04 and WH-05 (US-059, 26-12-2026)
+- WH-04 is App\Livewire\Warehouse\ShipmentsPage (route wh04, /warehouse/shipments): «منتظرة» by expected date, and «مستلمة» for the last 30 days. A cancelled order is in neither tab. A card reads only the number, the supplier's name, the line count, the expected date, the status and the tag «متأخرة» (BR-004, A-77).
+- WH-05 is App\Livewire\Warehouse\ShipmentPage (route wh05). Its photos, note and confirmation come from ConfirmsWithPhotos, with the purchase as the record: photos in Purchase::PHOTOS, the note in purchases.wh_note. «تأكيد الاستلام» shows only after the first photo (BR-065). The keeper may open shipment photos (MediaController::WAREHOUSE lists Purchase).
+- App\Support\ShipmentReceipt::receive() is the one place that receives. Inside the screen's transaction: each line goes through Product::receive() in product order (one «receipt» movement, the average cost, last_purchase_cost_fils), with one «stock_movement» audit line per product; the shipment becomes «مستلمة» (received_at, received_by) with a «confirm_receipt» audit line. N-16 goes after the commit to every active manager and to whoever recorded the order, once each, with the warehouse note as «— ملاحظة: …».
+- US-059 review change: a current quantity below 0 counts as 0 in the average cost (Product::receive).
+- Texts: C-502 and S-503 in messages.php, N-16 in notifications.php. The audit label «تأكيد استلام» (confirm_receipt) is ours until the team approves it. E-504 is used for a cancelled shipment as the spec writes it (its wording is for tasks; gap logged).
+- Tests: tests/Feature/US-059 (AC-1 to AC-3, the no-price check, the version and double-receipt checks, the permissions).
+
 ## Imported bookings (US-015-b, 24-12-2026)
 - SET-08 «الحجوزات القادمة» uses the prototype's 13 columns (agreed by Zeina). Each row, in one transaction: the customer (by phone, or new), a «مؤكد» booking with bookings.is_imported = true, its lines priced from the branch prices (BookingsImport::CATALOGUE; US-025 adds packages), and ConfirmationEffects::apply().
 - The paid amount is a confirmed «رصيد افتتاحي» payment: PaymentKind::Opening and PaymentMethod::Opening, on the booking's branch but outside every box. Box screens (FIN-04, US-068) read Transaction::movesBox(); US-083 gives no points to PaymentKind::Opening (A-108, AC-3 moved there); US-081 leaves is_imported bookings out of COM-01.
