@@ -5,10 +5,10 @@ namespace App\Livewire\Freelancers;
 use App\Enums\PayableStatus;
 use App\Enums\Role;
 use App\Livewire\Concerns\WithList;
+use App\Livewire\Freelancers\Concerns\ManagesFreelancers;
 use App\Models\Freelancer;
 use App\Models\FreelancerRole;
 use App\Models\Payable;
-use App\Support\Audit;
 use App\Support\Lists\Column;
 use App\Support\Lists\Filter;
 use App\Support\Phone;
@@ -16,16 +16,16 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\On;
 use Livewire\Component;
-use Throwable;
 
 /**
  * FRL-01 · الفري لانسرز (US-021): search by name and number, filters (role, status «نشط» by default, «له مستحقات»),
  * sort, pages, export (CMP-02, 03, 11), and the row «⋮»: «تعديل», «اتصال», «واتساب», «تعطيل»/«تفعيل», «حذف».
- * SA, AD and EM; WH never (FRL-01). A row opens FRL-03 («قيد البناء» until US-022).
- * «تعيينات هذا الشهر» shows 0 until BKG-09 makes assignments (US-037-a); the dues read payables (US-066 fills them).
+ * SA, AD and EM; WH never (FRL-01). A row opens FRL-03 (US-022), whose header card has the same «تعطيل» and «حذف»
+ * (ManagesFreelancers). The dues read payables (US-066).
  */
 class FreelancersPage extends Component
 {
+    use ManagesFreelancers;
     use WithList { listView as baseListView; }
 
     /** Every request, Livewire's included: never for WH. */
@@ -58,6 +58,7 @@ class FreelancersPage extends Component
 
         return Freelancer::query()->with('roles')
             ->select('freelancers.*')
+            ->withAssignmentCounts()
             ->selectSub($owed('amount_fils - paid_fils', PayableStatus::Due), 'unpaid_fils')
             ->selectSub($owed('paid_fils', null), 'paid_fils');
     }
@@ -69,7 +70,7 @@ class FreelancersPage extends Component
             Column::make('whatsapp', 'رقم واتساب')->value(fn ($f) => Phone::format($f->whatsapp)),
             Column::make('roles', 'الأدوار')->value(fn ($f) => $f->roles->pluck('name')->implode('، ')),
             Column::make('is_active', 'الحالة')->value(fn ($f) => $f->is_active ? 'نشط' : 'غير نشط'),
-            Column::make('month', 'تعيينات هذا الشهر')->number()->value(fn ($f) => $f->monthCount()),
+            Column::make('month_count', 'تعيينات هذا الشهر')->number()->sortable(),
             Column::make('unpaid_fils', 'المستحق غير المدفوع')->money()->sortable(),
         ];
     }
@@ -123,75 +124,12 @@ class FreelancersPage extends Component
         return ['name', 'asc'];
     }
 
-    /** The row's freelancer, or E-904. */
-    private function findFreelancer(int $id): ?Freelancer
-    {
-        $f = Freelancer::find($id);
-        if (! $f) {
-            $this->toast(msg('E-904'), 'e');
-        }
-
-        return $f;
-    }
-
-    /** «⋮» → «تعطيل» (after C-351, asked in the page) and «تفعيل»: one audit line «تعطيل»/«تفعيل». */
-    public function setActive(int $id, bool $active): void
-    {
-        $f = $this->findFreelancer($id);
-        if (! $f || $f->is_active === $active) {
-            return;
-        }
-
-        try {
-            // a direct update: the line is «تعطيل» or «تفعيل», not a «تعديل» of the field
-            Freelancer::whereKey($f->id)->update(['is_active' => $active, 'version' => DB::raw('version + 1'), 'updated_at' => now()]);
-            Audit::log($active ? 'activate' : 'disable', $f, [Audit::row('الحالة', $active ? 'غير نشط' : 'نشط', $active ? 'نشط' : 'غير نشط')]);
-        } catch (Throwable $e) {
-            report($e);
-            $this->toast(msg('E-900'), 'e', true);
-
-            return;
-        }
-
-        $this->toast(msg($active ? 'S-353' : 'S-352', ['الاسم' => $f->name]));
-    }
-
-    /** «⋮» → «حذف», before C-002: E-351 when it has assignments (A-61), as the prototype. */
-    public function canDelete(int $id): bool
-    {
-        $f = $this->findFreelancer($id);
-        if ($f && $f->hasAssignments()) {
-            $this->toast(msg('E-351'), 'e');
-
-            return false;
-        }
-
-        return (bool) $f;
-    }
-
-    /** «⋮» → «حذف» (after C-002): refused with E-351 when it has assignments or payables (A-61); else to the trash. */
+    /** «⋮» → «حذف» (after C-002): to the trash, and the list stays. */
     public function delete(int $id): void
     {
-        $f = $this->findFreelancer($id);
-        if (! $f) {
-            return;
+        if ($this->deleteFreelancer($id)) {
+            $this->toast(msg('S-002'));
         }
-        if ($f->hasAssignments()) {
-            $this->toast(msg('E-351'), 'e');
-
-            return;
-        }
-
-        try {
-            $f->delete();
-        } catch (Throwable $e) {
-            report($e);
-            $this->toast(msg('E-900'), 'e', true);
-
-            return;
-        }
-
-        $this->toast(msg('S-002'));
     }
 
     /** FRL-02 saved: the list shows the change. */

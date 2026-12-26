@@ -38,6 +38,7 @@ use App\Livewire\Finance\CashBoxPage;
 use App\Livewire\Finance\PayablesPage;
 use App\Livewire\Finance\RevenuePage;
 use App\Livewire\Finance\StandaloneEntryForm;
+use App\Livewire\Freelancers\FreelancerPage;
 use App\Livewire\Freelancers\FreelancersPage;
 use App\Livewire\Messages\MessagesPage;
 use App\Livewire\Notifications\NotificationsPage;
@@ -189,8 +190,8 @@ Route::middleware('auth')->group(function () use ($soon) {
     Route::get('/customers/{customer}', CustomerPage::class)
         ->middleware('role:sa,admin,employee')->whereNumber('customer')->name('cus03');
 
-    // FRL-03 · ملف الفري لانسر (US-022), from a FRL-01 row and a freelancer result of the general search: «قيد البناء» until then.
-    Route::get('/freelancers/{freelancer}', fn () => view('placeholder', ['title' => 'ملف الفري لانسر', 'screen' => 'FRL-03']))
+    // FRL-03 · ملف الفري لانسر وكشفه (US-022), from a FRL-01 row, a name in BKG-07, a payee in FIN-02 and the general search
+    Route::get('/freelancers/{freelancer}', FreelancerPage::class)
         ->middleware('role:sa,admin,employee')->whereNumber('freelancer')->name('frl03');
 
     // SUP-03 · كشف المورد (US-032), from a SUP-01 row and a supplier result of the general search: «قيد البناء» until then.

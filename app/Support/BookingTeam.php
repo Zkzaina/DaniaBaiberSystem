@@ -236,7 +236,8 @@ final class BookingTeam
     }
 
     /**
-     * Marks an assignment as confirmed (BKG-07 #30, BR-055): who marked it and when are stored, and the log gets a line.
+     * Marks an assignment as confirmed (BKG-07 #30 and FRL-03 #12, BR-055): who marked it and when are stored, and the
+     * booking's log gets a line, and the freelancer's too (US-022).
      * A confirmed assignment is left as it is. The 48-hour N-20 alert belongs to US-091.
      */
     public static function confirm(Booking $b, BookingAssignment $a, User $actor): void
@@ -253,6 +254,9 @@ final class BookingTeam
                 'confirmed_at' => now(),
             ]);
             Audit::log(Audit::UPDATE, $b, [Audit::row('تأكيد حضور', $label, 'مؤكد')], $actor);
+            if ($a->freelancer) {
+                Audit::log('confirm_assignment', $a->freelancer, [Audit::row((string) $b->number, 'غير مؤكد', 'مؤكد')], $actor);
+            }
         });
     }
 

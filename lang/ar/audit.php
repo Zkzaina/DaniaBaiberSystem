@@ -32,6 +32,7 @@ return [
         'reorder' => 'ترتيب',
         'add_role' => 'إضافة دور جديد',   // US-021: a role typed in FRL-02
         'payment' => 'إنشاء دفعة',   // US-035: BKG-10 on the booking
+        'confirm_assignment' => 'تأشير مؤكد',   // US-022: «تأشير كمؤكد» on the freelancer, with the booking's number
         'product_status' => 'حالة المنتج',
         'transfer_follow' => 'نقل متابعة',
         'security_record' => 'إنشاء تأمين',
