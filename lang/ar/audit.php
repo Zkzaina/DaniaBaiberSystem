@@ -39,6 +39,7 @@ return [
         'transfer_follow' => 'نقل متابعة',
         'security_record' => 'إنشاء تأمين',
         'security_edit' => 'تعديل التأمين',
+        'org_edit' => 'تعديل التنظيمات',   // US-050: ORG-01 saved (lines added, changed or removed)
         'security_refund' => 'رد التأمين',
         'fine_create' => 'إنشاء غرامة',
         'fine_cancel' => 'إلغاء غرامة',
