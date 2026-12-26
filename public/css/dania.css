@@ -652,3 +652,11 @@ button.mbar{cursor:pointer;border:0;background:none;padding:0;width:100%;font:in
 .com-sort{border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer;text-align:start}
 .com-row{border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer;text-align:start}
 .com-page tr.on td{background:#fffaf1}
+
+/* FRL-03 · ملف الفري لانسر (US-022; prototype .mbar with four figures, .tg-mut, [data-bulkbar]): the figures (two in a row on a phone,
+   where an amount does not fit a quarter of the width), the grey chip of a role, and the bar over the ticked lines */
+.mbar.four{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (min-width:640px){.mbar.four{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.tg-mut{color:var(--sub);background:var(--band)}
+.bd.tg-mut::before{display:none}
+.bulkbar{padding:8px 12px;margin-bottom:10px;flex-wrap:wrap;position:sticky;top:64px;z-index:20}

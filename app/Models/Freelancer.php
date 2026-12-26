@@ -2,10 +2,14 @@
 
 namespace App\Models;
 
+use App\Enums\BookingStatus;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\Versioned;
+use App\Support\AmmanTime;
 use App\Support\Audit;
+use App\Support\BookingAgenda;
 use App\Support\Phone;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -73,10 +77,36 @@ class Freelancer extends Model
             || Payable::withTrashed()->where('freelancer_id', $this->id)->exists();
     }
 
-    /** C-351 {العدد}: upcoming assignments. Assignments are made in BKG-09 (US-037-a): 0 until then. */
+    /**
+     * What a list shows of each freelancer's assignments, read with the query and not once per row (US-022):
+     * month_count for FRL-01 «تعيينات هذا الشهر», upcoming_count for C-351 {العدد}.
+     */
+    public function scopeWithAssignmentCounts(Builder $q): Builder
+    {
+        return $q->withCount([
+            'assignments as month_count' => fn (Builder $a) => $a->whereHas('booking', self::thisMonth(...)),
+            'assignments as upcoming_count' => fn (Builder $a) => $a->whereHas('booking', self::upcoming(...)),
+        ]);
+    }
+
+    /** The bookings of «تعيينات هذا الشهر», as the prototype: dated in this month and not cancelled. */
+    private static function thisMonth(Builder $q): void
+    {
+        $first = CarbonImmutable::now(AmmanTime::ZONE)->startOfMonth();
+        BookingAgenda::between($q->where('bookings.status', '!=', BookingStatus::Cancelled->value), $first, $first->endOfMonth());
+    }
+
+    /** The bookings C-351 counts as «قادمة», as the prototype: confirmed, postponed or handed over, from today on. */
+    private static function upcoming(Builder $q): void
+    {
+        $q->whereIn('bookings.status', [BookingStatus::Confirmed->value, BookingStatus::Postponed->value, BookingStatus::Delivered->value])
+            ->where('bookings.list_at', '>=', CarbonImmutable::now(AmmanTime::ZONE)->startOfDay());
+    }
+
+    /** C-351 {العدد}: upcoming assignments. */
     public function upcomingCount(): int
     {
-        return 0;
+        return (int) ($this->attributes['upcoming_count'] ?? $this->assignments()->whereHas('booking', self::upcoming(...))->count());
     }
 
     /**
@@ -90,10 +120,10 @@ class Freelancer extends Model
         $this->updated_at = now();
     }
 
-    /** FRL-01 «تعيينات هذا الشهر». Assignments are made in BKG-09 (US-037-a): 0 until then. */
+    /** FRL-01 «تعيينات هذا الشهر». */
     public function monthCount(): int
     {
-        return 0;
+        return (int) ($this->attributes['month_count'] ?? $this->assignments()->whereHas('booking', self::thisMonth(...))->count());
     }
 
     /** The roles and fees as one audit value: «طبالة 20 د.أ، دبكة». */
