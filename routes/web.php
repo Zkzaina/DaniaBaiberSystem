@@ -45,6 +45,7 @@ use App\Livewire\Notifications\NotificationsPage;
 use App\Livewire\Purchases\PurchaseForm;
 use App\Livewire\Purchases\PurchasesPage;
 use App\Livewire\Reports\RevenueReportPage;
+use App\Livewire\Reviews\ReviewsPage;
 use App\Livewire\Settings\AuditLogPage;
 use App\Livewire\Settings\BranchesPage;
 use App\Livewire\Settings\ContractSettingsPage;
@@ -307,6 +308,6 @@ Route::get('/media/{media}', MediaController::class)->middleware('auth')->name('
 Route::get('/review/{token}', [ReviewController::class, 'show'])->where('token', '[A-Za-z0-9]{1,64}')->name('review.show');
 Route::post('/review/{token}', [ReviewController::class, 'store'])->where('token', '[A-Za-z0-9]{1,64}')->name('review.store');
 
-// REV-02 (US-070 builds it): the page N-24 opens, «قيد البناء» until then.
-Route::get('/reviews/{review}', fn () => view('placeholder', ['title' => 'التقييم', 'screen' => 'REV-02']))
-    ->middleware('auth')->name('rev02');
+// US-070 · REV-01 «التقييمات» and REV-02 «تفاصيل تقييم» (a window over REV-01; N-24 opens it). SA, AD and EM only.
+Route::get('/reviews', ReviewsPage::class)->middleware('role:sa,admin,employee')->name('rev01');
+Route::get('/reviews/{review}', ReviewsPage::class)->middleware('role:sa,admin,employee')->whereNumber('review')->name('rev02');
