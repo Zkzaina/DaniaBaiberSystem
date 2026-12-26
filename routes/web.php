@@ -47,6 +47,7 @@ use App\Livewire\Organisation\OrganisationReportPage;
 use App\Livewire\Purchases\PurchaseForm;
 use App\Livewire\Purchases\PurchasesPage;
 use App\Livewire\Reports\DayReportPage;
+use App\Livewire\Reports\PeriodReportPage;
 use App\Livewire\Reports\ReportCenterPage;
 use App\Livewire\Reports\RevenueReportPage;
 use App\Livewire\Reports\WeeklySummaryPage;
@@ -194,7 +195,7 @@ Route::middleware('auth')->group(function () use ($soon) {
         // (BKG-01 and the other screens that record a payment). DOC-02 «إيصال» is US-053.
         Route::get('/bookings/{booking}/payment', BookingPage::class)->whereNumber('booking')->defaults('pay', true)->name('bkg10');
         Route::get('/payments/{payment}/receipt', ReceiptPage::class)->whereNumber('payment')->name('doc02');
-        Route::get('/reports/period', $soon('تقرير لفترة', 'RPT-03'))->name('rpt03');   // US-078
+        Route::get('/reports/period', PeriodReportPage::class)->name('rpt03');   // US-078: RPT-03, from BKG-01 and RPT-01
     });
     // CUS-03 · ملف العميل (US-020), from CUS-01 and from a customer result of the general search (US-007).
     Route::get('/customers/{customer}', CustomerPage::class)

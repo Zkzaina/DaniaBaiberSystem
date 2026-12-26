@@ -368,6 +368,18 @@ class BookingsPage extends Component
         return route('rpt02', ['date' => $day]);
     }
 
+    /**
+     * BKG-01 «تقرير لفترة» (US-078, BKG-01 #19): RPT-03 for the period of the filter (from and to), or the default period.
+     */
+    public function periodReportUrl(): string
+    {
+        $period = $this->filters['period'] ?? [];
+        $from = (string) ($period['from'] ?? '');
+        $to = (string) ($period['to'] ?? '');
+
+        return route('rpt03', array_filter(['from' => $from, 'to' => $to], fn ($v) => $v !== ''));
+    }
+
     public function render()
     {
         return view('livewire.bookings.bookings')
