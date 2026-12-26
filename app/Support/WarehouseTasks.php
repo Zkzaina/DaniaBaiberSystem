@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Builder;
 
 /**
  * What every warehouse task screen shares (US-054): which tasks are still open, which are «متأخرة», the tags and the due
- * date as text. INV-06, BKG-07 «المستودع», WH-01 (US-055) and WH-02 (US-056) read them here; WH-03 (US-057) reads the same rules.
+ * date as text. INV-06, BKG-07 «المستودع», WH-01 (US-055), WH-02 (US-056) and WH-03 (US-057) read them here.
  */
 final class WarehouseTasks
 {
@@ -93,7 +93,7 @@ final class WarehouseTasks
 
     /**
      * Why the keeper cannot work on a task any more: E-504 when it was cancelled or held, E-905 when someone else has
-     * confirmed it; null while he can. WH-02 asks it before every write, and WH-03 (US-057) does the same.
+     * confirmed it; null while he can. WH-02 and WH-03 ask it before every write.
      */
     public static function closed(WarehouseTask $t): ?string
     {
@@ -104,16 +104,36 @@ final class WarehouseTasks
         };
     }
 
+    /**
+     * The day a return can be confirmed from, while that day has not come; null once it has, and for any other task. It is
+     * the booking's own day (A-76, gaps log): the event's day, or the hand-over day of a rental. That day is all this reads
+     * of the booking (BR-004).
+     */
+    public static function opensOn(WarehouseTask $t): ?CarbonImmutable
+    {
+        if ($t->type !== WarehouseTaskType::Return || ! self::isOpen($t)) {
+            return null;
+        }
+        $own = Booking::query()->whereKey($t->booking_id)->value('list_at');
+        $day = $own ? CarbonImmutable::instance($own)->setTimezone(AmmanTime::ZONE)->startOfDay() : null;
+
+        return $day?->isFuture() ? $day : null;
+    }
+
     /** The keeper's screen of a task: WH-02 for a prep task, WH-03 for a return. */
     public static function url(WarehouseTask $t): string
     {
         return route($t->type === WarehouseTaskType::Prep ? 'wh02' : 'wh03', ['task' => $t->id]);
     }
 
-    /** «تجهيز — الأحد 20/12/2026 3:00 م», the title of WH-02 (US-056). */
+    /** The title of WH-02, «تجهيز — الأحد 20/12/2026 3:00 م», and of WH-03, «إرجاع — 20/12/2026 11:00 م» (FSD, the prototype). */
     public static function title(WarehouseTask $t): string
     {
-        return $t->type->short().' — '.($t->due_at ? AmmanTime::dayLabel($t->due_at).' '.AmmanTime::time($t->due_at->format('H:i')) : self::due($t));
+        $when = $t->type === WarehouseTaskType::Prep && $t->due_at
+            ? AmmanTime::dayLabel($t->due_at).' '.AmmanTime::time($t->due_at->format('H:i'))
+            : self::due($t);
+
+        return $t->type->short().' — '.$when;
     }
 
     /** A line in the booking's «السجل», as the prototype: the task's number, before and after. */

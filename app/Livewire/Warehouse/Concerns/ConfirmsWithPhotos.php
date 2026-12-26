@@ -13,8 +13,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The photos, the note and the confirmation of a warehouse job: one component for WH-02 (US-056), WH-03 (US-057) and
- * WH-05 (US-059), with the view livewire/warehouse/partials/proof.
+ * The photos, the note and the confirmation of a warehouse job: one component for WH-02 and WH-03 (TaskPage, US-056 and
+ * US-057) and WH-05 (US-059), with the view livewire/warehouse/partials/proof.
  *
  * - A photo is saved the moment it is uploaded, so «الرجوع» keeps it: up to 10, and «×» asks C-003 first.
  * - The note (255) is saved when he leaves the field.

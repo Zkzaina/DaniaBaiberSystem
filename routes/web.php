@@ -1,6 +1,5 @@
 <?php
 
-use App\Enums\WarehouseTaskType;
 use App\Http\Controllers\MediaController;
 use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\SignOutController;
@@ -60,11 +59,11 @@ use App\Livewire\Settings\WebsiteContentPage;
 use App\Livewire\Suppliers\SuppliersPage;
 use App\Livewire\Warehouse\MyTasksPage;
 use App\Livewire\Warehouse\PrepPage;
+use App\Livewire\Warehouse\ReturnPage;
 use App\Livewire\Warehouse\TasksPage;
 use App\Livewire\Warehouse\WarehouseItemsPage;
 use App\Models\Backup;
 use App\Models\ImportJob;
-use App\Models\WarehouseTask;
 use App\Support\Audit;
 use App\Support\Backups\BackupRunner;
 use App\Support\Imports\ImportFile;
@@ -245,15 +244,8 @@ Route::middleware('auth')->group(function () use ($soon) {
 
     // WH-02 · تنفيذ التجهيز (US-056), from a WH-01 card, CAL-02, N-17 and N-18.
     Route::get('/warehouse/prep/{task}', PrepPage::class)->middleware('role:sa,warehouse')->where('task', '\d{1,18}')->name('wh02');
-    // WH-03 · تنفيذ الإرجاع (US-057), from a WH-01 card (US-055): «قيد البناء» until then.
-    // A task that is not there, or is of the other type, says E-904; a cancelled one opens, for its N-18.
-    $task = fn (WarehouseTaskType $type, string $title, string $screen) => function (string $task) use ($type, $title, $screen) {
-        abort_unless(WarehouseTask::whereKey($task)->where('type', $type)->exists(), 404);
-
-        return view('placeholder', ['title' => $title, 'screen' => $screen]);
-    };
-    Route::get('/warehouse/return/{task}', $task(WarehouseTaskType::Return, 'تنفيذ الإرجاع', 'WH-03'))
-        ->middleware('role:sa,warehouse')->where('task', '\d{1,18}')->name('wh03');
+    // WH-03 · تنفيذ الإرجاع (US-057), from a WH-01 card, CAL-02 and N-18.
+    Route::get('/warehouse/return/{task}', ReturnPage::class)->middleware('role:sa,warehouse')->where('task', '\d{1,18}')->name('wh03');
 
     // SET-11 «تنزيل» (US-013): the encrypted file of a finished backup, SA only, with an audit line.
     Route::get('/settings/technical/backups/{backup}', function (Backup $backup) {
