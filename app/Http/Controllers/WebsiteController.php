@@ -16,9 +16,8 @@ use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The public website (US-071): WEB-01 الرئيسية, the four lists WEB-02 to WEB-05 and an item's page WEB-06 (US-072), drawn on
- * the server for everyone, with no session, and WEB-08 الفروع وتواصل معنا (US-074). WEB-07 (US-073) is «قيد البناء» in the
- * website's own frame.
+ * The public website (US-071), drawn on the server for everyone, with no session: WEB-01 الرئيسية, the four lists WEB-02 to
+ * WEB-05, an item's page WEB-06 (US-072), WEB-07 المعرض (US-073) and WEB-08 الفروع وتواصل معنا (US-074).
  */
 class WebsiteController extends Controller
 {
@@ -119,9 +118,40 @@ class WebsiteController extends Controller
     }
 
     /** WEB-07 · المعرض (US-073). */
-    public function soon(string $lang, string $screen): View
+    public function gallery(Request $request, string $lang): View
     {
-        return view('site.soon', ['page' => new WebsitePage($screen, $lang, indexed: false)]);
+        return $this->galleryPage(new WebsitePage('WEB-07', $lang, query: $this->category($request) + $this->shown($request)));
+    }
+
+    private function galleryPage(WebsitePage $page): View
+    {
+        $photos = WebsiteContent::gallery($page->preview);
+        $tabs = array_intersect_key(WebsiteContent::GALLERY_CATEGORIES, $photos->keyBy('cat')->all());   // none for a category with no photo (AC-2)
+        $chosen = $page->query['cat'] ?? 'all';
+        if (isset($tabs[$chosen])) {
+            $photos = $photos->where('cat', $chosen);
+        } else {
+            $chosen = 'all';   // also for an old link to a category that is empty now
+        }
+        $shown = $page->query['show'] ?? self::MORE;
+
+        return view('site.gallery', [
+            'page' => $page,
+            'tabs' => ['all' => $page->t('all')] + array_map(fn (array $name) => $page->text(['ar' => $name[0], 'en' => $name[1]]), $tabs),
+            'chosen' => $chosen,
+            // every photo of the tab with its caption, for the enlarged view; the first $shown of them stand in the grid
+            'photos' => $photos->map(fn (array $photo) => [$photo['url'], $page->text($photo['cap'])])->values()->all(),
+            'shown' => $shown,
+            'more' => $photos->count() > $shown ? $shown + self::MORE : null,
+        ]);
+    }
+
+    /** The tab that the address of WEB-07 asks for (?cat=kosha). */
+    private function category(Request $request): array
+    {
+        $category = $request->query('cat');
+
+        return is_string($category) && isset(WebsiteContent::GALLERY_CATEGORIES[$category]) ? ['cat' => $category] : [];
     }
 
     /** SET-12 «معاينة الموقع»: the pages with its unsaved content, for SA and AD (US-018 AC-3); an item's page is the public one. */
@@ -132,13 +162,13 @@ class WebsiteController extends Controller
         $screen = in_array($request->query('page'), array_keys(WebsitePage::MENU), true) ? $request->query('page') : 'WEB-01';
         $kind = collect(WebsitePage::KINDS)->search(fn (array $k) => $k[0] === $screen) ?: null;
         $page = new WebsitePage($screen, $request->query('lang') === 'en' ? 'en' : 'ar', $kind,
-            indexed: false, query: $this->shown($request), preview: $content, token: $token);
+            indexed: false, query: ($screen === 'WEB-07' ? $this->category($request) : []) + $this->shown($request), preview: $content, token: $token);
 
-        return match (true) {
-            $screen === 'WEB-01' => $this->homePage($page),
-            $screen === 'WEB-08' => view('site.branches', ['page' => $page]),
-            $kind !== null => $this->itemsPage($page),
-            default => view('site.soon', ['page' => $page]),
+        return match ($screen) {
+            'WEB-01' => $this->homePage($page),
+            'WEB-07' => $this->galleryPage($page),
+            'WEB-08' => view('site.branches', ['page' => $page]),
+            default => $this->itemsPage($page),
         };
     }
 

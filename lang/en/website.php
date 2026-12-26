@@ -55,6 +55,8 @@ return [
 
     'more' => 'Show more',
 
+    'all' => 'All',
+
     'crumbs' => 'Breadcrumb',
     'enlarge' => 'Enlarge',
     'close' => 'Close',
@@ -81,5 +83,4 @@ return [
     'back_to_content' => 'Back to website content',
 
     'retry' => 'Try again',
-    'soon' => 'Under construction',
 ];

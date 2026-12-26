@@ -9,11 +9,7 @@
         @endif
 
         @if ($items->isEmpty())
-            <div class="wempty" data-empty>
-                <div class="orn" aria-hidden="true"></div>
-                <p>{{ $page->message('W-880') }}</p>
-                <x-site.whatsapp class="wbtn" :href="$page->whatsapp()">{{ $page->t('whatsapp') }}</x-site.whatsapp>
-            </div>
+            <x-site.empty :page="$page" />
         @else
             <div class="wgrid4">
                 @foreach ($items as $item)
