@@ -17,7 +17,8 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * The public website (US-071): WEB-01 الرئيسية, the four lists WEB-02 to WEB-05 and an item's page WEB-06 (US-072), drawn on
- * the server for everyone, with no session. WEB-07 (US-073) and WEB-08 (US-074) are «قيد البناء» in the website's own frame.
+ * the server for everyone, with no session, and WEB-08 الفروع وتواصل معنا (US-074). WEB-07 (US-073) is «قيد البناء» in the
+ * website's own frame.
  */
 class WebsiteController extends Controller
 {
@@ -111,7 +112,13 @@ class WebsiteController extends Controller
             ->map(fn (array $line) => [$line[3], $line[2]])->values()->all();
     }
 
-    /** WEB-07 · المعرض (US-073) and WEB-08 · الفروع وتواصل معنا (US-074). */
+    /** WEB-08 · الفروع وتواصل معنا (US-074). The page itself reads its branches (SET-03) and its social accounts (SET-12). */
+    public function branches(string $lang): View
+    {
+        return view('site.branches', ['page' => new WebsitePage('WEB-08', $lang)]);
+    }
+
+    /** WEB-07 · المعرض (US-073). */
     public function soon(string $lang, string $screen): View
     {
         return view('site.soon', ['page' => new WebsitePage($screen, $lang, indexed: false)]);
@@ -129,6 +136,7 @@ class WebsiteController extends Controller
 
         return match (true) {
             $screen === 'WEB-01' => $this->homePage($page),
+            $screen === 'WEB-08' => view('site.branches', ['page' => $page]),
             $kind !== null => $this->itemsPage($page),
             default => view('site.soon', ['page' => $page]),
         };
