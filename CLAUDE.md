@@ -328,7 +328,7 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - The week starts on Saturday (review change). Staff counts come from BookingAgenda::counted() + between(), grouped by DATE(bookings.list_at) in Amman time. The filters (mine, branch, event type, booking type) are kept in the session under cal01.
 - Warehouse (WH) sees only its tasks, read on the server: a preparation task counts on its booking's date, a return task on its due date; cancelled tasks are left out. No filters, customer, price or booking number reach WH (BR-004); the test asserts it on the HTTP response.
 - Index bookings_calendar_index on (list_at, branch_id, status) (migration 2026_12_31_100003). It groups by list_at, not starts_at: a rental or sale can have no starts_at, and it must still show on its day.
-- The day panel shows the day's counted bookings with <x-booking-card>. «إصدار التنظيمات» is enabled when the day has a confirmed or completed event booking (any branch). WH-02 and WH-03 are not built, so warehouse task rows have no link yet.
+- The day panel shows the day's counted bookings with <x-booking-card>. «إصدار التنظيمات» is enabled when the day has a confirmed or completed event booking (any branch). The keeper's task rows open WH-02 and WH-03 (US-056).
 - The red dot is BookingsPage::whereNoFreelancer() for the day (from today on), the same rule as the tag.
 
 ## Payables (US-066, 25-12-2026)
@@ -374,7 +374,7 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 ## The keeper's tasks (US-055, 25-12-2026)
 - WH-01 is App\Livewire\Warehouse\MyTasksPage (route wh01): the home page of WH, open to SA too; AD and EM are refused (INV-06 is theirs). «اليوم» holds every open task due before tomorrow (due today or late, the late first), «القادمة» the later ones and the held ones whatever their date, «المنجزة» the last 30 days by confirmation. A cancelled task is in no tab. The open tab is kept for the session; a new day starts on «اليوم».
 - What WH receives about a task is read from warehouse_tasks only: the component names its columns and never loads the booking (BR-004, A-75). WH-02 and WH-03 do the same, and the story that builds one adds it to «US-055 AC-2», which searches the whole page, the snapshot and every Livewire answer for the booking's customer, phones, number, venue and prices.
-- wh02 (/warehouse/prep/{task}) and wh03 (/warehouse/return/{task}) are «قيد البناء» until US-056 and US-057. A task that is missing or of the other type says E-904; a cancelled one opens, for its N-18. N-17 still opens WH-01: US-056 changes its link to wh02.
+- wh02 (/warehouse/prep/{task}) is US-056; wh03 (/warehouse/return/{task}) is «قيد البناء» until US-057. A task that is missing or of the other type says E-904; a cancelled one opens, for its N-18. N-17 opens wh02.
 - A prep task is due the day before the event (team decision 6), so the task of a booking tomorrow shows under «اليوم» (Leen, 25-12-2026; AC-1 was written before that decision).
 - Pull to refresh is public/js/dania-pull.js, `x-data="daniaPull(() => $wire.refresh())"` on the root of the screen, with «تحديث» on a computer; WH-04 (US-059) uses it too. `<x-list :tools="false">` leaves out the search, the filters and the count.
 
@@ -608,3 +608,13 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - «تعطيل», «تفعيل» and «حذف» of a freelancer are in App\Livewire\Freelancers\Concerns\ManagesFreelancers, used by FRL-01 and FRL-03. Freelancer::withAssignmentCounts() reads month_count (FRL-01 «تعيينات هذا الشهر») and upcoming_count (C-351) with the list's query.
 - BookingTeam::confirm() is the one action of «تأشير كمؤكد» (BKG-07 and FRL-03): it writes a line on the booking and, for a freelancer, «تأشير مؤكد» on the freelancer.
 - The printed statement and its export never hold the customer's name or phone (A-63).
+
+## Prepare items with photos (US-056, 26-12-2026)
+- WH-02 is App\Livewire\Warehouse\PrepPage (route wh02; SA and WH, checked on every request). It reads warehouse_tasks by named columns. Only App\Support\WarehouseConfirmations::ready() reads the booking, for N-14 and the audit line, and nothing of it goes back to the keeper (BR-004): «US-055 AC-2» searches this page and all of its answers too.
+- The photos, the note and the confirmation are one component for WH-02, WH-03 (US-057) and WH-05 (US-059): the trait App\Livewire\Warehouse\Concerns\ConfirmsWithPhotos and the view livewire/warehouse/partials/proof. A photo is saved as soon as it is uploaded and the note when he leaves the field; every write locks the row and looks at it again (E-504, E-905); confirm() also wants one photo (E-502). A screen gives lockedRecord(), closed(), logPhoto(), confirmed() (a check of its own, like E-503, throws its Refusal there) and leave(). US-057 adds what its confirmation writes to WarehouseConfirmations.
+- What a change of a booking does to its tasks is in App\Support\WarehouseTaskChanges only: moved(), held() and itemsChanged() inside the save's transaction, then notify() after the commit. BKG-03 and BKG-13 call it. A changed prep task goes back to «جديدة», even when it was «جاهزة» (A-74; US-087b used to leave it ready), and its confirmer is cleared. Its photos and note stay, and so does «جُهّز» on the items that did not change.
+- itemsChanged() has no caller yet: the lines of a confirmed booking are read only (US-087a). The story that opens them for editing calls it after the lines are saved, in the same transaction, then notify().
+- change_summary keeps every change since he last confirmed, with « · » between them; each N-18 says only its own.
+- WarehouseTasks::url() is the keeper's screen of a task (N-17, N-18, CAL-02) and WarehouseTasks::closed() says why he cannot work on it any more.
+- The keeper may open the photos of tasks, stock items, products, koshas and users only (MediaController::WAREHOUSE); a booking's photo answers 403. A story that shows him photos of another kind (the shipment in US-059) adds its model there.
+- `<x-photos live heading>`: `live` is for photos saved on the spot, so adding and deleting stop with no connection; `heading` makes the label the title of its section.

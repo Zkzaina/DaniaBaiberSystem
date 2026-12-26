@@ -15,6 +15,7 @@ use App\Enums\WarehouseTaskStatus;
 use App\Enums\WarehouseTaskType;
 use App\Livewire\Auth\SignInPage;
 use App\Livewire\Warehouse\MyTasksPage;
+use App\Livewire\Warehouse\PrepPage;
 use App\Models\AuditLog;
 use App\Models\Booking;
 use App\Models\BookingItem;
@@ -33,6 +34,7 @@ use Carbon\CarbonImmutable;
 use Database\Factories\UserFactory;
 use Dom\HTMLDocument;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
@@ -166,11 +168,29 @@ it('US-055 AC-2 nothing the server sends to WH holds the customer, a phone, the 
     $clean($this->get(route('wh03', $tasks[WarehouseTaskType::Return->value]))->assertOk()->getContent());
 
     // every answer to a Livewire request: the snapshot, the effects and the new HTML
+    $answer = fn ($page) => $clean(json_encode([$page->snapshot, $page->effects], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES).$page->html());
     $page = wh1Page();
     foreach ([['show', 'next'], ['show', 'done'], ['show', 'today'], ['refresh'], ['loadMore'], ['gotoPage', 2]] as $call) {
-        $page->call(...$call);
-        $clean(json_encode([$page->snapshot, $page->effects], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES).$page->html());
+        $answer($page->call(...$call));
     }
+
+    // WH-02 (US-056): opened, then every write of it, up to the confirmation that reads the booking
+    $prep = WarehouseTask::find($tasks[WarehouseTaskType::Prep->value]);
+    $page = Livewire::test(PrepPage::class, ['task' => (string) $prep->id]);
+    $answer($page);
+    $answer($page->call('confirm'));   // refused: no photo yet
+    $answer($page->call('tick', $prep->items()->first()->id, true));
+    $answer($page->set('note', 'ملاحظة المستودع'));
+    foreach (['a.jpg', 'b.jpg'] as $name) {
+        $answer($page->set('photoUpload', UploadedFile::fake()->image($name))->call('addPhoto', 'photos', 10));
+    }
+    $answer($page->call('removePhoto', 'photos', 0));
+    $page->call('confirm')->assertRedirect(route('wh01'));
+    $left = json_encode([$page->snapshot, $page->effects, session()->all()], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    foreach ($secrets as $secret) {
+        expect($left)->not->toContain($secret);
+    }
+    $clean($this->get(route('wh02', $prep))->assertOk()->assertSee('جاهزة — أكّدها')->getContent());
 });
 
 it('US-055 AC-2 the page never reads the bookings, the customers or a price', function () {
@@ -351,7 +371,7 @@ it('US-055 a task that is not there, or is of the other type, says E-904; a canc
     $return = wh1Return('2026-12-25 23:00', WarehouseTaskStatus::Cancelled);
     $this->actingAs($this->wh);
 
-    $this->get(route('wh02', $prep))->assertOk()->assertSee('تنفيذ التجهيز')->assertSee('قيد البناء');
+    $this->get(route('wh02', $prep))->assertOk()->assertSee('أُلغيت هذه المهمة.');   // WH-02 (US-056)
     $this->get(route('wh03', $return))->assertOk()->assertSee('تنفيذ الإرجاع')->assertSee('قيد البناء');
     foreach ([route('wh02', $return), route('wh03', $prep), route('wh02', 999_999), '/warehouse/prep/'.str_repeat('9', 18)] as $url) {
         $this->get($url)->assertNotFound()->assertSee('هذا السجل غير موجود أو تم حذفه.');

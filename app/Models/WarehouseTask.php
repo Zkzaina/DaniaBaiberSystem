@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\WarehouseTaskStatus;
 use App\Enums\WarehouseTaskType;
+use App\Models\Concerns\Versioned;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -12,6 +13,8 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
 /** A warehouse prep or return task (FSD 6.7.1, BR-061). Created on confirmation (US-036b); its screens are US-054, US-055. */
 class WarehouseTask extends Model
 {
+    use Versioned;
+
     /** The media collection of its photos: the preparation, or the return (BR-062, BR-063). */
     public const PHOTOS = 'photos';
 

@@ -57,6 +57,7 @@ use App\Livewire\Settings\UsersPage;
 use App\Livewire\Settings\WebsiteContentPage;
 use App\Livewire\Suppliers\SuppliersPage;
 use App\Livewire\Warehouse\MyTasksPage;
+use App\Livewire\Warehouse\PrepPage;
 use App\Livewire\Warehouse\TasksPage;
 use App\Livewire\Warehouse\WarehouseItemsPage;
 use App\Models\Backup;
@@ -240,15 +241,15 @@ Route::middleware('auth')->group(function () use ($soon) {
     Route::get('/warehouse/shipments/{purchase}', fn () => view('placeholder', ['title' => 'استلام شحنة', 'screen' => 'WH-05']))
         ->middleware('role:sa,admin,warehouse')->whereNumber('purchase')->name('wh05');
 
-    // WH-02 · تنفيذ التجهيز (US-056) and WH-03 · تنفيذ الإرجاع (US-057), from a WH-01 card (US-055): «قيد البناء» until then.
+    // WH-02 · تنفيذ التجهيز (US-056), from a WH-01 card, CAL-02, N-17 and N-18.
+    Route::get('/warehouse/prep/{task}', PrepPage::class)->middleware('role:sa,warehouse')->where('task', '\d{1,18}')->name('wh02');
+    // WH-03 · تنفيذ الإرجاع (US-057), from a WH-01 card (US-055): «قيد البناء» until then.
     // A task that is not there, or is of the other type, says E-904; a cancelled one opens, for its N-18.
     $task = fn (WarehouseTaskType $type, string $title, string $screen) => function (string $task) use ($type, $title, $screen) {
         abort_unless(WarehouseTask::whereKey($task)->where('type', $type)->exists(), 404);
 
         return view('placeholder', ['title' => $title, 'screen' => $screen]);
     };
-    Route::get('/warehouse/prep/{task}', $task(WarehouseTaskType::Prep, 'تنفيذ التجهيز', 'WH-02'))
-        ->middleware('role:sa,warehouse')->where('task', '\d{1,18}')->name('wh02');
     Route::get('/warehouse/return/{task}', $task(WarehouseTaskType::Return, 'تنفيذ الإرجاع', 'WH-03'))
         ->middleware('role:sa,warehouse')->where('task', '\d{1,18}')->name('wh03');
 
