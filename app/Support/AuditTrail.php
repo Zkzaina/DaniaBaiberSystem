@@ -17,6 +17,7 @@ use App\Models\Package;
 use App\Models\PayrollSheet;
 use App\Models\Product;
 use App\Models\Purchase;
+use App\Models\Review;
 use App\Models\Service;
 use App\Models\Setting;
 use App\Models\Supplier;
@@ -64,6 +65,7 @@ final class AuditTrail
             Kosha::class => ['كوشة', 'name', fn ($id) => route('cat04', $id)],   // US-024
             Package::class => ['باقة', 'name', fn ($id) => route('cat06', $id)],   // US-025
             Purchase::class => ['أمر شراء', 'number', fn ($id) => route('sup05', $id)],   // US-033
+            Review::class => ['تقييم', null, fn ($id) => route('rev02', $id)],   // US-069 (written by the customer's link), REV-02 (US-070)
             Transaction::class => ['حركة مالية', 'number', fn () => $screen('FIN-01')],   // US-065
         ];
         foreach (ReferenceListsPage::TABS as $tab => [$class, $title]) {

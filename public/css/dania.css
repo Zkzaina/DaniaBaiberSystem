@@ -668,3 +668,23 @@ a.cal-task{padding:12px 14px}
 .tg-mut{color:var(--sub);background:var(--band)}
 .bd.tg-mut::before{display:none}
 .bulkbar{padding:8px 12px;margin-bottom:10px;flex-wrap:wrap;position:sticky;top:64px;z-index:20}
+
+/* US-070 · REV-01 «التقييمات»: indicator strip, star bars and REV-02 facts */
+.rvs{display:grid;gap:14px;padding:14px 16px;margin-bottom:12px}
+@media(min-width:720px){.rvs{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);align-items:center}}
+.rvs-main{display:flex;flex-wrap:wrap;gap:14px 26px;align-items:flex-end}
+.rvs-main>div{display:grid;gap:2px}
+.rvs-main b{font-size:22px;color:var(--wine)}
+.rvs-stars{color:var(--gold);letter-spacing:1px;font-size:15px;white-space:nowrap}
+.rvs-dist{display:grid;gap:4px}
+.rvs-row{display:grid;grid-template-columns:82px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;min-height:36px;padding:4px 8px;border:0;border-radius:8px;background:transparent;color:inherit;font:inherit;text-align:start;cursor:pointer}
+.rvs-row:hover:not(:disabled){background:var(--tint,#f6e8d5)}
+.rvs-row:disabled{cursor:default;opacity:.55}
+.rvs-row .num{font-size:13px;white-space:nowrap}
+.rvs-bar{display:block;height:10px;border-radius:99px;background:var(--band,#f3ebdd);overflow:hidden}
+.rvs-bar>span{display:block;height:100%;background:var(--gold);border-radius:inherit}
+.rvs-name{border:0;background:none;padding:0;font:inherit;font-weight:700;color:var(--wine);text-align:start;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.rv-facts{display:grid;gap:10px;margin:12px 0}
+.rv-facts dt{font-size:13px;color:var(--sub)}
+.rv-facts dd{margin:2px 0 0}
+.rv-comment{white-space:pre-line;margin-top:6px}
