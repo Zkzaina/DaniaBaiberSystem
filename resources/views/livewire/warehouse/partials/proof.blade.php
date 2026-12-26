@@ -1,7 +1,8 @@
-{{-- The photos, the note and the confirm bar of a warehouse job (US-056), for a component with ConfirmsWithPhotos: WH-02, then
-     WH-03 (US-057) and WH-05 (US-059). As the prototype's taskPage.
-     live: he can still work on it, otherwise the photos and the note are there to look at. photosTitle; saved and savedNote: the
-     photos and the note of the row. noteHint. bar: whether the confirm bar shows. ok: the button; ask: the question it asks first. --}}
+{{-- The photos, the note and the confirm bar of a warehouse job, for a component with ConfirmsWithPhotos: WH-02 (US-056) and
+     WH-03 (US-057), then WH-05 (US-059). As the prototype's taskPage.
+     live: he can still work on it, otherwise the photos and the note are there to look at. photosTitle; photosHint: a line under
+     the photos; saved and savedNote: the photos and the note of the row. noteHint. bar: whether the confirm bar shows. ok: the
+     button; ask: the question it asks first; wait: why it cannot be confirmed yet, although he can already add photos. --}}
 <section class="card fsec proof">
     @if ($live)
         <x-photos field="photos" :label="$photosTitle" hint="صورة واحدة على الأقل، حتى 10" heading live :items="$this->photoItems('photos')" />
@@ -13,6 +14,7 @@
             <p class="muted small" data-no-photos>لا توجد صور.</p>
         @endif
     @endif
+    @isset($photosHint)<p class="hint" data-photos-hint>{{ $photosHint }}</p>@endisset
 </section>
 
 <section class="card fsec">
@@ -30,10 +32,10 @@
 
 @if ($bar)
     <div class="fbar">
-        <span class="grow small muted" data-hint>{{ $live && $saved->isEmpty() ? msg('E-502') : '' }}</span>
+        <span class="grow small muted" data-hint>{{ $wait ?? ($live && $saved->isEmpty() ? msg('E-502') : '') }}</span>
         <div class="btns">
             {{-- not while a photo is still on its way: it would arrive after the confirmation --}}
-            <button type="button" class="btn" data-confirm-job data-save @disabled(! $live || $saved->isEmpty())
+            <button type="button" class="btn" data-confirm-job data-save @disabled(! $live || $saved->isEmpty() || isset($wait))
                     x-on:click="document.querySelector('[data-uploading]') || Dania.confirm({ code: @js($ask), title: @js($ok), then: () => $wire.confirm() })">{{ $ok }}</button>
         </div>
     </div>

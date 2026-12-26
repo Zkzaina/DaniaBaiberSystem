@@ -16,6 +16,7 @@ use App\Enums\WarehouseTaskType;
 use App\Livewire\Auth\SignInPage;
 use App\Livewire\Warehouse\MyTasksPage;
 use App\Livewire\Warehouse\PrepPage;
+use App\Livewire\Warehouse\ReturnPage;
 use App\Models\AuditLog;
 use App\Models\Booking;
 use App\Models\BookingItem;
@@ -174,23 +175,31 @@ it('US-055 AC-2 nothing the server sends to WH holds the customer, a phone, the 
         $answer($page->call(...$call));
     }
 
-    // WH-02 (US-056): opened, then every write of it, up to the confirmation that reads the booking
-    $prep = WarehouseTask::find($tasks[WarehouseTaskType::Prep->value]);
-    $page = Livewire::test(PrepPage::class, ['task' => (string) $prep->id]);
-    $answer($page);
-    $answer($page->call('confirm'));   // refused: no photo yet
-    $answer($page->call('tick', $prep->items()->first()->id, true));
-    $answer($page->set('note', 'ملاحظة المستودع'));
-    foreach (['a.jpg', 'b.jpg'] as $name) {
-        $answer($page->set('photoUpload', UploadedFile::fake()->image($name))->call('addPhoto', 'photos', 10));
+    // WH-02 (US-056) and WH-03 (US-057): opened, then every write of them, up to the confirmation that reads the booking
+    foreach ([[WarehouseTaskType::Prep, PrepPage::class, 'wh02', 'جاهزة — أكّدها'], [WarehouseTaskType::Return, ReturnPage::class, 'wh03', 'تم الإرجاع — أكّدها']] as [$type, $screen, $route, $done]) {
+        $task = WarehouseTask::find($tasks[$type->value]);
+        $page = Livewire::test($screen, ['task' => (string) $task->id]);
+        $answer($page);
+        $answer($page->call('confirm'));   // refused: no photo yet
+        if ($type === WarehouseTaskType::Prep) {
+            $answer($page->call('tick', $task->items()->first()->id, true));
+        }
+        $answer($page->set('note', 'ملاحظة المستودع'));
+        foreach (['a.jpg', 'b.jpg'] as $name) {
+            $answer($page->set('photoUpload', UploadedFile::fake()->image($name))->call('addPhoto', 'photos', 10));
+        }
+        $answer($page->call('removePhoto', 'photos', 0));
+        if ($type === WarehouseTaskType::Return) {
+            $answer($page->call('confirm'));   // refused: not before the day of the event
+            $this->travelTo(CarbonImmutable::parse('2026-12-26 10:00', 'Asia/Amman'));
+        }
+        $page->call('confirm')->assertRedirect(route('wh01'));
+        $left = json_encode([$page->snapshot, $page->effects, session()->all()], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        foreach ($secrets as $secret) {
+            expect($left)->not->toContain($secret);
+        }
+        $clean($this->get(route($route, $task))->assertOk()->assertSee($done)->getContent());
     }
-    $answer($page->call('removePhoto', 'photos', 0));
-    $page->call('confirm')->assertRedirect(route('wh01'));
-    $left = json_encode([$page->snapshot, $page->effects, session()->all()], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-    foreach ($secrets as $secret) {
-        expect($left)->not->toContain($secret);
-    }
-    $clean($this->get(route('wh02', $prep))->assertOk()->assertSee('جاهزة — أكّدها')->getContent());
 });
 
 it('US-055 AC-2 the page never reads the bookings, the customers or a price', function () {
@@ -372,7 +381,7 @@ it('US-055 a task that is not there, or is of the other type, says E-904; a canc
     $this->actingAs($this->wh);
 
     $this->get(route('wh02', $prep))->assertOk()->assertSee('أُلغيت هذه المهمة.');   // WH-02 (US-056)
-    $this->get(route('wh03', $return))->assertOk()->assertSee('تنفيذ الإرجاع')->assertSee('قيد البناء');
+    $this->get(route('wh03', $return))->assertOk()->assertSee('أُلغيت هذه المهمة.');   // WH-03 (US-057)
     foreach ([route('wh02', $return), route('wh03', $prep), route('wh02', 999_999), '/warehouse/prep/'.str_repeat('9', 18)] as $url) {
         $this->get($url)->assertNotFound()->assertSee('هذا السجل غير موجود أو تم حذفه.');
     }
