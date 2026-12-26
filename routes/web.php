@@ -45,6 +45,7 @@ use App\Livewire\Notifications\NotificationsPage;
 use App\Livewire\Purchases\PurchaseForm;
 use App\Livewire\Purchases\PurchasesPage;
 use App\Livewire\Reports\RevenueReportPage;
+use App\Livewire\Reports\WeeklySummaryPage;
 use App\Livewire\Reviews\ReviewsPage;
 use App\Livewire\Settings\AuditLogPage;
 use App\Livewire\Settings\BranchesPage;
@@ -230,6 +231,9 @@ Route::middleware('auth')->group(function () use ($soon) {
     // RPT-04 · تقرير الإيرادات والمدفوعات (US-079) from FIN-01 «تقرير الفترة».
     Route::get('/reports/revenue', RevenueReportPage::class)
         ->middleware('role:sa,admin,employee')->name('rpt04');
+    // RPT-05 · الملخص الأسبوعي والشهري (US-080): ?type=week|month&date=Y-m-d&branch=id
+    Route::get('/reports/summary', WeeklySummaryPage::class)
+        ->middleware('role:sa,admin,employee')->name('rpt05');
 
     // SUP-05 · نموذج أمر شراء (US-033), from INV-03 «+ أمر شراء» with ?product=: «قيد البناء» until then.
     Route::get('/purchases/new', fn () => view('placeholder', ['title' => 'أمر شراء جديد', 'screen' => 'SUP-05']))

@@ -48,8 +48,9 @@ class PayablesPage extends Component
 
     public function mount(): void
     {
-        $quick = session($this->listSessionKey().'.quick');
-        $this->quick = isset(self::QUICK[$quick]) ? $quick : 'due';
+        // RPT-05 «المستحقات» opens with ?quick=due: the address wins over the chip the session remembers (US-080).
+        $quick = request()->query('quick') ?? session($this->listSessionKey().'.quick');
+        $this->quick = is_string($quick) && isset(self::QUICK[$quick]) ? $quick : 'due';
     }
 
     /** A quick chip: applies its condition and drops the other chip. */
