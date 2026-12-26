@@ -186,12 +186,12 @@ it('US-069 the page is not indexed and is not in the sitemap', function () {
     $this->get('/sitemap.xml')->assertDontSee($b->review_token);
 });
 
-it('US-069 the link of N-24 opens REV-02 for a manager (the placeholder until US-070)', function () {
+it('US-069 the link of N-24 opens REV-02 for a manager (its window, built in US-070)', function () {
     $b = reviewBooking();
     $this->post('/review/'.$b->review_token, reviewForm());
 
     $link = Notification::query()->where('code', 'N-24')->where('user_id', $this->am->id)->value('link');
     expect($link)->toContain('/reviews/');
 
-    $this->actingAs($this->am)->get($link)->assertOk()->assertSeeText('قيد البناء');
+    $this->actingAs($this->am)->get($link)->assertOk()->assertSeeText('تفاصيل تقييم')->assertDontSeeText('قيد البناء');
 });
