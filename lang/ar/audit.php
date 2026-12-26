@@ -55,6 +55,9 @@ return [
         'print_cashbox' => 'طباعة ملخص الصندوق',   // US-068: FIN-04 «طباعة الملخص»
         'download_cashbox' => 'تنزيل ملخص الصندوق',   // US-068
         'download_contract' => 'تنزيل العقد',   // US-052
+        'photo_add' => 'رفع صورة',   // US-056: a photo of a warehouse task, on the booking with the task's number
+        'photo_delete' => 'حذف صورة',   // US-056
+        'confirm_prep' => 'تأكيد جاهزية',   // US-056: WH-02 «تأكيد الجاهزية»
     ],
 
     // Who did it, when it was not a staff member's own action (FSD §4.1, SET-10).

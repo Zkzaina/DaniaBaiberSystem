@@ -118,12 +118,12 @@
             <div class="cal-sheet-body">
                 @if ($isWarehouse)
                     @forelse ($panel['tasks'] as $t)
-                        <div class="card cal-task">
+                        <a class="card cal-task" href="{{ $t['url'] }}" data-task>
                             <b>{{ $t['label'] }}</b>
                             <span class="small">الموعد: <span class="num">{{ $t['time'] }}</span></span>
                             <span class="small">عدد الأغراض: <span class="num">{{ $t['items'] }}</span></span>
                             <span class="small muted">الحالة: {{ $t['status'] }}</span>
-                        </div>
+                        </a>
                     @empty
                         <p class="muted" data-empty-day>لا توجد مهام في هذا اليوم.</p>
                     @endforelse

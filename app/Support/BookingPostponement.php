@@ -6,9 +6,6 @@ use App\Enums\BookingStatus;
 use App\Enums\BookingType;
 use App\Enums\LineType;
 use App\Enums\PayableStatus;
-use App\Enums\Role;
-use App\Enums\WarehouseTaskStatus;
-use App\Enums\WarehouseTaskType;
 use App\Exceptions\VersionConflict;
 use App\Livewire\Bookings\BookingPage;
 use App\Messaging\Messenger;
@@ -97,7 +94,7 @@ final class BookingPostponement
             }
             Audit::log(Audit::UPDATE, $b, $rows, $actor);
 
-            $tasks = self::moveTasks($fresh, $when === null);
+            $tasks = $when === null ? WarehouseTaskChanges::held($fresh) : WarehouseTaskChanges::moved($fresh);
             if ($when !== null) {
                 self::moveDueDates($fresh);
             }
@@ -173,37 +170,6 @@ final class BookingPostponement
         return $at ? AmmanTime::dateTime($at) : 'بدون موعد';
     }
 
-    /**
-     * The open warehouse tasks: held («معلّقة», no date) when the booking has no date; otherwise the prep task is new and the
-     * return task awaiting, both on the new date with the tag «معدّلة» (BR-064). Returns [task, N-18 variant] for each.
-     *
-     * @return list<array{0: WarehouseTask, 1: string}>
-     */
-    private static function moveTasks(Booking $fresh, bool $hold): array
-    {
-        $out = [];
-        $tasks = WarehouseTask::query()->where('booking_id', $fresh->id)
-            ->whereNotIn('status', [WarehouseTaskStatus::Cancelled->value, WarehouseTaskStatus::Returned->value])->get();
-        foreach ($tasks as $task) {
-            if ($hold) {
-                $task->update(['status' => WarehouseTaskStatus::Suspended, 'due_at' => null]);
-                $out[] = [$task, 'task_suspended'];
-
-                continue;
-            }
-            $prep = $task->type === WarehouseTaskType::Prep;
-            $task->update([
-                'status' => $prep ? WarehouseTaskStatus::New : WarehouseTaskStatus::Awaiting,
-                'due_at' => $prep ? ConfirmationEffects::prepDueAt($fresh) : ConfirmationEffects::returnDueAt($fresh),
-                'is_modified' => true,
-                'change_summary' => 'الموعد تغيّر',
-            ]);
-            $out[] = [$task, 'task_changed'];
-        }
-
-        return $out;
-    }
-
     /** The open payables of the booking fall due on the new day (the prototype and A-18). */
     private static function moveDueDates(Booking $fresh): void
     {
@@ -218,7 +184,7 @@ final class BookingPostponement
     /**
      * N-06 to every party (its text with the dates, or without a date) and N-18 to the warehouse users for each task.
      *
-     * @param  list<array{0: WarehouseTask, 1: string}>  $tasks
+     * @param  list<array{0: WarehouseTask, 1: string, 2: string}>  $tasks
      */
     private static function notify(int $bookingId, ?CarbonImmutable $previous, ?CarbonImmutable $new, array $tasks): void
     {
@@ -237,10 +203,6 @@ final class BookingPostponement
             $messenger->toRecipient($party['type'], $party['id'], $party['phone'], 'N-06', $vars, $b->id, $new ? 'N-06-date' : 'N-06-none');
         }
 
-        $warehouse = User::query()->where('role', Role::WH->value)->where('is_active', true)->get();
-        foreach ($tasks as [$task, $variant]) {
-            $link = route($task->type === WarehouseTaskType::Prep ? 'wh02' : 'wh03', ['task' => $task->id]);
-            Notices::send($warehouse, 'N-18', ['رقم_المهمة' => (string) $task->number, 'ملخص_التغيير' => 'الموعد تغيّر'], $link, $variant);
-        }
+        WarehouseTaskChanges::notify($tasks);
     }
 }

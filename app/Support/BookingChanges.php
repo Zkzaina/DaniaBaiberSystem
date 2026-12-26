@@ -3,14 +3,10 @@
 namespace App\Support;
 
 use App\Enums\CommissionKind;
-use App\Enums\Role;
-use App\Enums\WarehouseTaskStatus;
-use App\Enums\WarehouseTaskType;
 use App\Messaging\Messenger;
 use App\Models\Booking;
 use App\Models\Commission;
 use App\Models\EventType;
-use App\Models\User;
 use App\Models\WarehouseTask;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -74,10 +70,10 @@ final class BookingChanges
 
     /**
      * After the save, inside its transaction: the commission line takes the new price, and the open warehouse tasks take
-     * the new day when the time changed. Returns [task, N-18 variant] for each task that moved.
+     * the new day when the time changed. Returns what WarehouseTaskChanges::notify() sends for each task that moved.
      *
      * @param  array{schedule: bool, commission: ?array{id: int, user: int, rate: int, paid: bool, delta_base: int, delta_amount: int, line_base: int, line_amount: int}}  $plan
-     * @return list<array{0: WarehouseTask, 1: string}>
+     * @return list<array{0: WarehouseTask, 1: string, 2: string}>
      */
     public static function apply(Booking $fresh, array $plan): array
     {
@@ -99,7 +95,7 @@ final class BookingChanges
                 ->update(['base_fils' => $c['line_base'], 'amount_fils' => $c['line_amount']]);
         }
 
-        return $plan['schedule'] ? self::moveTasks($fresh) : [];
+        return $plan['schedule'] ? WarehouseTaskChanges::moved($fresh) : [];
     }
 
     /**
@@ -107,7 +103,7 @@ final class BookingChanges
      * freelancer, N-11 to each supplier, and N-18 to the warehouse for each task that moved.
      *
      * @param  array{message: bool, summary: string, recipients: list<array{type: string, id: int, name: string, phone: ?string, roles: string}>}  $plan
-     * @param  list<array{0: WarehouseTask, 1: string}>  $tasks
+     * @param  list<array{0: WarehouseTask, 1: string, 2: string}>  $tasks
      */
     public static function notify(Booking $b, array $plan, array $tasks): void
     {
@@ -131,13 +127,7 @@ final class BookingChanges
             }
         }
 
-        if ($tasks !== []) {
-            $warehouse = User::query()->where('role', Role::WH->value)->where('is_active', true)->get();
-            foreach ($tasks as [$task, $variant]) {
-                $link = route($task->type === WarehouseTaskType::Prep ? 'wh02' : 'wh03', ['task' => $task->id]);
-                Notices::send($warehouse, 'N-18', ['رقم_المهمة' => (string) $task->number, 'ملخص_التغيير' => 'الموعد تغيّر'], $link, $variant);
-            }
-        }
+        WarehouseTaskChanges::notify($tasks);
     }
 
     /**
@@ -243,30 +233,5 @@ final class BookingChanges
             'amount' => $amount,
             'old' => $amountNow,
         ];
-    }
-
-    /**
-     * BR-064: an open task follows the new time. Its due day is computed again and it shows «معدّلة»; a held (suspended) or
-     * finished task is left alone.
-     *
-     * @return list<array{0: WarehouseTask, 1: string}>
-     */
-    private static function moveTasks(Booking $fresh): array
-    {
-        $out = [];
-        WarehouseTask::query()->where('booking_id', $fresh->id)
-            ->whereNotIn('status', [WarehouseTaskStatus::Cancelled->value, WarehouseTaskStatus::Returned->value, WarehouseTaskStatus::Suspended->value])
-            ->get()
-            ->each(function (WarehouseTask $task) use ($fresh, &$out) {
-                $prep = $task->type === WarehouseTaskType::Prep;
-                $task->update([
-                    'due_at' => $prep ? ConfirmationEffects::prepDueAt($fresh) : ConfirmationEffects::returnDueAt($fresh),
-                    'is_modified' => true,
-                    'change_summary' => 'الموعد تغيّر',
-                ]);
-                $out[] = [$task, 'task_changed'];
-            });
-
-        return $out;
     }
 }

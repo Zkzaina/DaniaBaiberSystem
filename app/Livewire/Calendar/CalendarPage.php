@@ -14,6 +14,7 @@ use App\Models\EventType;
 use App\Models\WarehouseTask;
 use App\Support\AmmanTime;
 use App\Support\BookingAgenda;
+use App\Support\WarehouseTasks;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -302,7 +303,7 @@ class CalendarPage extends Component
                 ->get()
                 ->map(fn (WarehouseTask $t) => [
                     'label' => $t->type->label(), 'at' => $t->booking?->list_at,
-                    'items' => $t->items_count, 'status' => $t->status->label(),
+                    'items' => $t->items_count, 'status' => $t->status->label(), 'url' => WarehouseTasks::url($t),
                 ]);
 
             $return = WarehouseTask::query()->withCount('items')
@@ -312,7 +313,7 @@ class CalendarPage extends Component
                 ->get()
                 ->map(fn (WarehouseTask $t) => [
                     'label' => $t->type->label(), 'at' => $t->due_at,
-                    'items' => $t->items_count, 'status' => $t->status->label(),
+                    'items' => $t->items_count, 'status' => $t->status->label(), 'url' => WarehouseTasks::url($t),
                 ]);
 
             $tasks = $prep->concat($return)
@@ -323,6 +324,7 @@ class CalendarPage extends Component
                     'time' => $t['at'] ? AmmanTime::time($t['at']->format('H:i')) : '—',
                     'items' => $t['items'],
                     'status' => $t['status'],
+                    'url' => $t['url'],   // WH-02 and WH-03 (US-056)
                 ])
                 ->all();
 
