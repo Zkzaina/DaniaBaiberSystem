@@ -53,6 +53,7 @@ const FOUNDATION_DEPENDENTS = [
     '2026_12_31_100020_show_costume_colour_only_when_set_in_n09',   // US-061-b (N-09 colour line dropped with no colour)
     '2026_12_31_100021_create_reviews_table',   // US-069 (the customer's rating, one per booking)
     '2026_12_31_100022_add_alert_key_to_notifications',   // US-091 (the dedupe key of a team alert)
+    '2026_12_31_100024_add_supplier_follow_up_to_booking_items',   // US-028 (booking_items: who confirmed the supplier, the times of pick-up and return)
 ];
 
 const FOUNDATION_TABLES = [

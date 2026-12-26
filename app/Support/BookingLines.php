@@ -338,6 +338,7 @@ final class BookingLines
             $oldSupplier = $old->supplier?->name;
             if ((int) $old->supplier_id !== (int) ($r['supplier'] ?? 0)) {
                 $audit[] = Audit::row('مورد «'.$r['name'].'»', $oldSupplier, $r['supplier_name'] ?? null);
+                $data += ['supplier_confirmed_at' => null, 'supplier_confirmed_by' => null];   // the new supplier has not confirmed (US-028)
             }
             if ((int) $old->cost_fils !== (int) ($r['cost'] ?? 0)) {
                 $audit[] = Audit::row('تكلفة «'.$r['name'].'»', Money::number((int) $old->cost_fils), Money::number((int) ($r['cost'] ?? 0)));
