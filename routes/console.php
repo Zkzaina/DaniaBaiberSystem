@@ -3,6 +3,7 @@
 use App\Support\Backups\BackupRunner;
 use App\Support\EventReminders;
 use App\Support\MorningSummary;
+use App\Support\ReturnReminders;
 use App\Support\TeamAlerts;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Inspiring;
@@ -46,3 +47,11 @@ Artisan::command('alerts:team', function () {
 })->purpose('Send the team alerts (N-19, N-20) for events starting within the alert window');
 
 Schedule::command('alerts:team')->hourly()->withoutOverlapping();
+
+// US-057 (N-26): the returns not confirmed the morning after, at SET-07 morning_summary_time; once a day for each user (ReturnReminders).
+Artisan::command('reminders:returns', function () {
+    $sent = ReturnReminders::runDue(CarbonImmutable::now());
+    $this->info($sent ? 'Reminders sent: '.$sent : 'Nothing to do.');
+})->purpose('Remind the warehouse of the returns not confirmed yet (N-26) when their time has come');
+
+Schedule::command('reminders:returns')->everyMinute()->withoutOverlapping();

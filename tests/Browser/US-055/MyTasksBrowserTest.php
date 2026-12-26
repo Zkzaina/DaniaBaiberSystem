@@ -77,7 +77,7 @@ it('US-055 on a phone: the tabs and the cards fit, a tap opens the task, and com
         ->click('[data-back]')
         ->assertPathIs(route('wh01', absolute: false))->assertVisible($card($next))
         ->click($card($held))
-        ->assertPathIs(route('wh03', $held, false))->assertSee('تنفيذ الإرجاع')
+        ->assertPathIs(route('wh03', $held, false))->assertSee('المهمة معلّقة حتى يتحدد موعد جديد.')
         ->assertNoJavaScriptErrors();
 });
 
