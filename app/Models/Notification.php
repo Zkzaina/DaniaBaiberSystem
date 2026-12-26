@@ -73,6 +73,16 @@ class Notification extends Model
     {
         $link = (string) $this->link;
 
+        // a link made with route() starts with the site's own address (APP_URL when the scheduler wrote it): keep its path
+        foreach ([url('/'), (string) config('app.url')] as $site) {
+            $site = rtrim($site, '/');
+            if ($site !== '' && str_starts_with($link, $site.'/')) {
+                $link = substr($link, strlen($site));
+
+                break;
+            }
+        }
+
         return str_starts_with($link, '/') && ! str_starts_with($link, '//') ? url($link) : route($user->homeRoute());
     }
 }

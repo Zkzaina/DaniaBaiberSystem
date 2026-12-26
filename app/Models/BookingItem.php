@@ -23,7 +23,7 @@ class BookingItem extends Model
     protected $fillable = [
         'booking_id', 'parent_line_id', 'line_type', 'ref_id', 'name_snapshot', 'qty',
         'unit_price_fils', 'total_fils', 'price_edited', 'kosha_options', 'delivery_due_at',
-        'supplier_id', 'cost_fils', 'supplier_receive_at', 'supplier_return_at', 'supplier_confirmed_at',
+        'supplier_id', 'cost_fils', 'supplier_receive_at', 'supplier_return_at', 'supplier_confirmed_at', 'supplier_confirmed_by',
         'supplier_return_status', 'payable_id', 'notes', 'sort_order',
     ];
 
@@ -40,6 +40,8 @@ class BookingItem extends Model
             'supplier_receive_at' => 'datetime',
             'supplier_return_at' => 'datetime',
             'supplier_confirmed_at' => 'datetime',
+            'received_from_supplier_at' => 'datetime',
+            'returned_to_supplier_at' => 'datetime',
             'sort_order' => 'integer',
         ];
     }

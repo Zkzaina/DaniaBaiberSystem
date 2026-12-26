@@ -60,6 +60,7 @@ use App\Livewire\Settings\TechnicalSettingsPage;
 use App\Livewire\Settings\TemplatesPage;
 use App\Livewire\Settings\UsersPage;
 use App\Livewire\Settings\WebsiteContentPage;
+use App\Livewire\Suppliers\ExternalStockPage;
 use App\Livewire\Suppliers\SuppliersPage;
 use App\Livewire\Warehouse\MyTasksPage;
 use App\Livewire\Warehouse\PrepPage;
@@ -130,6 +131,7 @@ Route::middleware('auth')->group(function () use ($soon) {
         'FIN-02' => PayablesPage::class,   // US-066
         'FIN-04' => CashBoxPage::class,   // US-068
         'WH-06' => WarehouseItemsPage::class,   // US-058
+        'INV-05' => ExternalStockPage::class,   // US-028
         'INV-06' => TasksPage::class,   // US-054
         'WH-01' => MyTasksPage::class,   // US-055
         'DSH-01' => ManagementPage::class,   // US-062

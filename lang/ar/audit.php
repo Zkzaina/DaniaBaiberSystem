@@ -34,6 +34,8 @@ return [
         'payment' => 'إنشاء دفعة',   // US-035: BKG-10 on the booking
         'confirm_assignment' => 'تأشير مؤكد',   // US-022: «تأشير كمؤكد» on the freelancer, with the booking's number
         'product_status' => 'حالة المنتج',
+        'line_status' => 'تغيير حالة بند',   // US-028: a supplier item, on the booking (INV-05, BKG-07 #25)
+        'confirm_supplier' => 'تأكيد مورد',   // US-028: INV-05 #5, BKG-07 #26
         'transfer_follow' => 'نقل متابعة',
         'security_record' => 'إنشاء تأمين',
         'security_edit' => 'تعديل التأمين',

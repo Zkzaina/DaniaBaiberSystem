@@ -15,6 +15,7 @@ use App\Enums\ProductStatus;
 use App\Enums\Role;
 use App\Enums\TransactionStatus;
 use App\Enums\TransportType;
+use App\Livewire\Concerns\TracksSupplierItems;
 use App\Livewire\Concerns\WithFormFeedback;
 use App\Messaging\Messenger;
 use App\Messaging\WhatsAppSendFailed;
@@ -58,7 +59,7 @@ use Livewire\Component;
  */
 class BookingPage extends Component
 {
-    use WithFormFeedback;
+    use TracksSupplierItems, WithFormFeedback;
 
     public const TABS = [
         'summary' => 'الملخص', 'lines' => 'البنود والأسعار', 'team' => 'الفريق', 'payments' => 'الدفعات',
@@ -427,6 +428,12 @@ class BookingPage extends Component
         }
 
         return ProductStatus::tryFrom((string) $l->product_status)?->next() !== null;
+    }
+
+    /** «تحديث الحالة» of a supplier item (BKG-07 #25, US-028): S-001. #26 is confirmSupplier(); both are in TracksSupplierItems. */
+    protected function supplierItemMoved(): string
+    {
+        return 'S-001';
     }
 
     /** «تأشير كمؤكد» (BKG-07 #30) on a team row: S-119. */
