@@ -22,6 +22,7 @@
             </x-field>
 
             <livewire:customers.customer-picker wire:model.live="customer_id" />
+                <livewire:customers.customer-form />
 
             <x-date name="sale_date" label="تاريخ البيع" required wire:model="sale_date" />
 
