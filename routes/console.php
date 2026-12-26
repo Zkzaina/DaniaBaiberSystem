@@ -4,6 +4,7 @@ use App\Support\Backups\BackupRunner;
 use App\Support\EventReminders;
 use App\Support\MorningSummary;
 use App\Support\ReturnReminders;
+use App\Support\SupplierAlerts;
 use App\Support\TeamAlerts;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Inspiring;
@@ -47,6 +48,14 @@ Artisan::command('alerts:team', function () {
 })->purpose('Send the team alerts (N-19, N-20) for events starting within the alert window');
 
 Schedule::command('alerts:team')->hourly()->withoutOverlapping();
+
+// US-028 (N-21): the suppliers not confirmed yet, checked every hour with the same window (SupplierAlerts).
+Artisan::command('alerts:suppliers', function () {
+    $sent = SupplierAlerts::runDue(CarbonImmutable::now());
+    $this->info($sent ? 'Alerts written: '.$sent : 'Nothing to do.');
+})->purpose('Send the alerts of unconfirmed suppliers (N-21) for bookings starting within the alert window');
+
+Schedule::command('alerts:suppliers')->hourly()->withoutOverlapping();
 
 // US-057 (N-26): the returns not confirmed the morning after, at SET-07 morning_summary_time; once a day for each user (ReturnReminders).
 Artisan::command('reminders:returns', function () {
