@@ -354,6 +354,20 @@ class BookingsPage extends Component
             : route('bkg.modify', $b->id);
     }
 
+    /**
+     * BKG-01 «تقرير اليوم» (US-077, BKG-01 #18): RPT-02 for the day of the period filter when it is one day, else today.
+     */
+    public function dayReportUrl(): string
+    {
+        $period = $this->filters['period'] ?? [];
+        $from = (string) ($period['from'] ?? '');
+        $day = $from !== '' && $from === (string) ($period['to'] ?? '')
+            ? $from
+            : CarbonImmutable::now(AmmanTime::ZONE)->toDateString();
+
+        return route('rpt02', ['date' => $day]);
+    }
+
     public function render()
     {
         return view('livewire.bookings.bookings')

@@ -46,6 +46,8 @@ use App\Livewire\Notifications\NotificationsPage;
 use App\Livewire\Organisation\OrganisationReportPage;
 use App\Livewire\Purchases\PurchaseForm;
 use App\Livewire\Purchases\PurchasesPage;
+use App\Livewire\Reports\DayReportPage;
+use App\Livewire\Reports\ReportCenterPage;
 use App\Livewire\Reports\RevenueReportPage;
 use App\Livewire\Reports\WeeklySummaryPage;
 use App\Livewire\Reviews\ReviewsPage;
@@ -140,6 +142,7 @@ Route::middleware('auth')->group(function () use ($soon) {
         'DSH-02' => TodayPage::class,   // US-063
         'MSG-01' => MessagesPage::class,   // US-060
         'ORG-02' => OrganisationReportPage::class,   // US-051
+        'RPT-01' => ReportCenterPage::class,   // US-077
     ];
 
     foreach (Navigation::SCREENS as $id => [$title, $path]) {
@@ -182,7 +185,7 @@ Route::middleware('auth')->group(function () use ($soon) {
         Route::get('/bookings/{booking}/deliver', BookingPage::class)->whereNumber('booking')->defaults('handover', 'deliver')->name('bkg.deliver');   // US-046: BKG-07 #14
         Route::get('/bookings/{booking}/collect', BookingPage::class)->whereNumber('booking')->defaults('handover', 'collect')->name('bkg.collect');   // US-046: BKG-07 #15
         Route::get('/bookings/{booking}/delete', BookingPage::class)->whereNumber('booking')->name('bkg.delete');   // US-044-b: BKG-07 #18
-        Route::get('/reports/day', $soon('تقرير اليوم', 'RPT-02'))->name('rpt02');   // US-077
+        Route::get('/reports/day', DayReportPage::class)->name('rpt02');   // US-077: RPT-02, from BKG-01, DSH-02 and RPT-01
         // BKG-07 tabs (US-048b): windows of later stories open «قيد البناء» until they are built.
         Route::get('/bookings/{booking}/assign', BookingPage::class)->whereNumber('booking')->defaults('assign', true)->name('bkg09');   // US-037-a: BKG-09 over BKG-07
         Route::get('/bookings/{booking}/security', BookingPage::class)->whereNumber('booking')->name('bkg11');   // US-038: BKG-11 over BKG-07

@@ -22,7 +22,7 @@
         @endforeach
         <span class="grow"></span>
         <span class="rbtns">
-            <a class="btn sm o" href="{{ route('rpt02') }}" data-r2><x-icon name="doc" /> تقرير اليوم</a>
+            <a class="btn sm o" href="{{ $this->dayReportUrl() }}" data-r2><x-icon name="doc" /> تقرير اليوم</a>
             <a class="btn sm o" href="{{ route('rpt03') }}" data-r3><x-icon name="cal" /> تقرير لفترة</a>
         </span>
     </div>
