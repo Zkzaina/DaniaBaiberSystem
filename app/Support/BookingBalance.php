@@ -37,7 +37,8 @@ final class BookingBalance
     public static function moved(int $bookingId, ?BookingPayment $before = null): int
     {
         return (int) CreditEntry::query()->where('booking_id', $bookingId)->where('is_difference', true)
-            ->when($before, fn ($q) => $q->where('created_at', '<', $before->created_at))
+            ->when($before, fn ($q) => $q->where('created_at', '<', $before->created_at)
+                ->where('created_at', '<=', $before->paid_at->copy()->endOfMinute()))   // a payment dated earlier comes before the move
             ->get()->sum(fn (CreditEntry $e) => $e->signedFils());
     }
 

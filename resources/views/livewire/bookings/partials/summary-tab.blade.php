@@ -3,6 +3,7 @@
 @php
     use App\Enums\BookingStatus;
     use App\Enums\BookingType;
+    use App\Livewire\Bookings\BookingPage;
     use App\Livewire\Bookings\BookingsPage;
     use App\Support\AmmanTime;
     $at = fn ($d) => $d ? AmmanTime::date($d).' '.AmmanTime::time($d->format('H:i')) : '—';
@@ -60,7 +61,16 @@
         @endif
 
         <h4>التنظيمات</h4>
-        <p class="muted small">لم تُعبّأ التنظيمات بعد.</p>
+        @if ($org && ($org->values->isNotEmpty() || filled($org->time_text)))
+            <dl class="sum" data-org>
+                <dt>الوقت</dt><dd style="white-space:pre-line">{{ $org->time_text }}</dd>
+                @foreach ($org->values as $v)
+                    <dt>{{ $v->category?->name }}</dt><dd style="white-space:pre-line">{{ $v->value }}</dd>
+                @endforeach
+            </dl>
+        @else
+            <p class="muted small">لم تُعبّأ التنظيمات بعد.</p>
+        @endif
         <a class="btn sm o" data-act="org" href="{{ route('org01', $b->id) }}">فتح التنظيمات</a>
     @endif
 
@@ -72,7 +82,7 @@
         <dt>المدفوع</dt><dd class="num" data-amount="paid">{{ money($paid) }}</dd>
         <dt>المتبقي</dt><dd class="num" data-amount="remaining">{{ money($remaining) }}</dd>
         @if (in_array($b->type, [BookingType::Event, BookingType::Rental], true))
-            <dt>التأمين</dt><dd data-amount="security">لا يوجد</dd>
+            <dt>التأمين</dt><dd data-amount="security">@if ($deposit)<span class="num">{{ money((int) $deposit->amount_fils) }}</span> · {{ $deposit->type->label() }} · {{ BookingPage::depositState($deposit) }}@else لا يوجد @endif</dd>
         @endif
         <dt>الربح</dt>
         <dd><b class="num" data-amount="profit">{{ money($profit['total']) }}</b>
@@ -83,6 +93,8 @@
     <dl class="sum" data-dates>
         <dt>أُنشئ</dt><dd>{{ $at($b->created_at?->setTimezone(AmmanTime::ZONE)) }} — {{ $b->creator?->name ?? '—' }}</dd>
         @if ($confirmedAt)<dt>أُكّد</dt><dd class="num">{{ AmmanTime::date($confirmedAt) }}</dd>@endif
+        @if ($b->delivered_at)<dt>سُلّمت الأغراض</dt><dd>{{ $at($b->delivered_at) }} — {{ $b->deliverer?->name ?? '—' }}</dd>@endif
+        @if ($b->collected_at)<dt>استُلمت الأغراض</dt><dd>{{ $at($b->collected_at) }} — {{ $b->collector?->name ?? '—' }}</dd>@endif
         @if ($b->completed_at)<dt>أُنهي</dt><dd>{{ $at($b->completed_at) }}</dd>@endif
         @if ($b->cancelled_at)<dt>أُلغي</dt><dd>{{ $at($b->cancelled_at) }} — {{ $b->cancel_reason }}</dd>@endif
         @if ($b->postponed_at)<dt>أُجّل</dt><dd data-postponed-at>{{ $at($b->postponed_at) }}@if ($b->postponed_from) — الموعد السابق: {{ AmmanTime::date($b->postponed_from) }}@endif</dd>@endif

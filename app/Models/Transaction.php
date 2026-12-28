@@ -69,6 +69,12 @@ class Transaction extends Model
     }
 
     /** The customer payment this revenue entry belongs to, if any. */
+    /** The security deposit this entry received (US-038). */
+    public function deposit(): HasOne
+    {
+        return $this->hasOne(BookingSecurity::class);
+    }
+
     public function payment(): HasOne
     {
         return $this->hasOne(BookingPayment::class);

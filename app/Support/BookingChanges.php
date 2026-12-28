@@ -82,7 +82,7 @@ final class BookingChanges
             // the month of the line is paid (A-90): the line stays as it was paid, and the difference goes to this month
             Commission::create([
                 'user_id' => $c['user'],
-                'month' => Commissions::currentMonth(),
+                'month' => Commissions::openMonth($c['user']),
                 'kind' => CommissionKind::Adjustment,
                 'booking_id' => $fresh->id,
                 'source_date' => CarbonImmutable::now(AmmanTime::ZONE)->toDateString(),

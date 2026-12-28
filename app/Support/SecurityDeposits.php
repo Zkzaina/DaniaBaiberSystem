@@ -193,6 +193,7 @@ final class SecurityDeposits
             'type' => PayableType::SecurityRefund,
             'booking_id' => $fresh->id,
             'description' => 'رد تأمين'.($note ? ' — '.$note : ''),
+            'paid_directly' => true,   // UC-21: «إلغاء الحركة» cancels it as a whole, and the deposit is held again
             'amount_fils' => $amount,
             'paid_fils' => 0,
             'due_date' => $day->toDateString(),
@@ -217,6 +218,42 @@ final class SecurityDeposits
     {
         BookingSecurity::query()->where('transaction_id', $tx->id)->whereNull('cancelled_at')
             ->update(['cancelled_at' => CarbonImmutable::now()]);
+    }
+
+    /**
+     * Whether the entry of a deposit can still be cancelled in FIN-01: not once it was refunded or a fine was taken from it
+     * (more would have left than came in). The refund or the fine is cancelled first.
+     */
+    public static function entryCancellable(Transaction $tx): bool
+    {
+        $row = BookingSecurity::query()->where('transaction_id', $tx->id)->whereNull('cancelled_at')->first();
+
+        return $row === null || ($row->refunded_at === null && self::deducted($row) === 0);
+    }
+
+    /** PayablePayments: the refund was cancelled in FIN-02, so the deposit is held again and can be refunded. */
+    public static function refundCancelled(Payable $payable): void
+    {
+        BookingSecurity::query()->where('refund_payable_id', $payable->id)
+            ->update(['refunded_at' => null, 'refunded_fils' => 0, 'refund_payable_id' => null]);
+    }
+
+    /**
+     * The entry of a fine taken from the deposit is cancelled in FIN-01: its amount returns to the deposit (team decision
+     * 5), and the fine is owed again («تُقبض لاحقاً»), so it can be collected another way or cancelled with its reason.
+     *
+     * @return list<array{0: string, 1: ?string, 2: ?string}>
+     */
+    public static function fineEntryCancelled(Transaction $tx): array
+    {
+        $fine = $tx->payment ? BookingFine::query()->where('payment_id', $tx->payment->id)
+            ->where('status', FineStatus::Active->value)->where('collection', FineCollection::FromSecurity->value)->first() : null;
+        if ($fine === null) {
+            return [];
+        }
+        $fine->update(['collection' => FineCollection::Later]);
+
+        return [Audit::row('طريقة التحصيل', FineCollection::FromSecurity->label(), FineCollection::Later->label())];
     }
 
     /**

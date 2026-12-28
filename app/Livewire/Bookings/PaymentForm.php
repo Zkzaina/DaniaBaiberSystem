@@ -20,6 +20,7 @@ use App\Support\BookingConfirmation;
 use App\Support\LoyaltyPoints;
 use App\Support\Money;
 use App\Support\PaymentRecorder;
+use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
@@ -218,6 +219,10 @@ class PaymentForm extends Component
                 $this->toast($e->errors()['booking'][0], 'e', true);
             }
             throw $e;
+        } catch (Refusal $e) {
+            $this->toast(msg($e->refusal[0], $e->refusal[1]), 'e', true);   // the confirmation refused: a product ran out (E-109)
+
+            return;
         } catch (Throwable $e) {
             report($e);
             $this->toast(msg('E-900'), 'e', true);

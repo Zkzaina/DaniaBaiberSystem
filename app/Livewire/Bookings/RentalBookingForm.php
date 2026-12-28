@@ -246,7 +246,8 @@ class RentalBookingForm extends Component
         }
 
         $this->formSaved();
-        $this->toast(msg($confirm ? 'S-102' : ($this->bookingId ? 'S-103' : 'S-101'), ['الرقم' => $booking->number]));
+        // the page changes: the message waits for the next one
+        session()->flash('toast', ['text' => msg($confirm ? 'S-102' : ($this->bookingId ? 'S-103' : 'S-101'), ['الرقم' => $booking->number]), 'kind' => 's']);
         $this->redirectRoute('bkg07', ['booking' => $booking->id], navigate: false);
     }
 
@@ -270,17 +271,20 @@ class RentalBookingForm extends Component
 
         $pickup = $this->moment($this->pickup_date, $this->pickup_time, 'pickup_date', 'pickup_time', $fail);
 
+        // a draft may have no return yet (A-35), but the one typed is checked and kept
         $return = null;
-        if ($confirm) {
+        if ($confirm || trim($this->return_date) !== '' || trim($this->return_time) !== '') {
             $return = $this->moment($this->return_date, $this->return_time, 'return_date', 'return_time', $fail);
             if ($pickup && $return && ! $return->gt($pickup)) {
                 $fail('return_date', 'E-106');   // BKG-05 R3: under the field
             }
+        }
+        if (mb_strlen($this->address) > 300) {
+            $fail('address', 'E-009', ['الحد' => 300]);
+        }
+        if ($confirm) {
             if ($this->delivery_method === 'delivery' && trim($this->address) === '') {
                 $fail('address', 'E-001');
-            }
-            if (mb_strlen($this->address) > 300) {
-                $fail('address', 'E-009', ['الحد' => 300]);
             }
             if (! collect($this->lines)->contains(fn (array $r) => $r['type'] === LineType::InventoryItem->value)) {
                 $this->addError('lines', msg('E-104'));   // BKG-05 R6, shown under the list of items

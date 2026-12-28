@@ -224,7 +224,7 @@ class RevenueReportPage extends Component
         return view('livewire.reports.revenue-report', [
             'report' => $report,
             'branches' => Branch::query()->orderBy('sort')->orderBy('id')->get(['id', 'name']),
-            'methods' => RevenueReport::methods(),
+            'allMethods' => RevenueReport::methods(),   // not «methods»: the chosen ones are the public property
             'sheet' => $sheet,
         ])->layout('components.layouts.app', ['title' => 'الإيرادات والمدفوعات', 'screen' => 'RPT-04']);
     }

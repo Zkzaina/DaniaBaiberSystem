@@ -151,7 +151,7 @@ class SaleBookingForm extends Component
         }
 
         $this->formSaved();
-        $this->toast(msg('S-126', ['الرقم' => $booking->number]));
+        session()->flash('toast', ['text' => msg('S-126', ['الرقم' => $booking->number]), 'kind' => 's']);   // the page changes
         $this->redirectRoute('bkg07', ['booking' => $booking->id], navigate: false);
     }
 
@@ -307,7 +307,7 @@ class SaleBookingForm extends Component
             $methods[$m->value] = $m->label();
         }
         if ($this->customer_id && ($credit = PaymentRecorder::creditOf($this->customer_id)) > 0) {
-            $methods[PaymentMethod::CustomerCredit->value] = PaymentMethod::CustomerCredit->label().' (المتاح '.Money::format($credit).' د.أ)';
+            $methods[PaymentMethod::CustomerCredit->value] = PaymentMethod::CustomerCredit->label().' (المتاح '.Money::format($credit).')';
         }
         $customer = $this->customer_id ? (int) $this->customer_id : null;
         if (LoyaltyPoints::offered($customer)) {

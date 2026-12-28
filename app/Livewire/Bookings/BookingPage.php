@@ -13,6 +13,7 @@ use App\Enums\PaymentMethod;
 use App\Enums\PersonType;
 use App\Enums\ProductStatus;
 use App\Enums\Role;
+use App\Enums\SecurityType;
 use App\Enums\TransactionStatus;
 use App\Enums\TransportType;
 use App\Livewire\Concerns\TracksSupplierItems;
@@ -24,6 +25,8 @@ use App\Models\Booking;
 use App\Models\BookingAssignment;
 use App\Models\BookingFine;
 use App\Models\BookingItem;
+use App\Models\BookingOrganization;
+use App\Models\BookingSecurity;
 use App\Models\CreditEntry;
 use App\Models\Customer;
 use App\Models\Freelancer;
@@ -178,6 +181,8 @@ class BookingPage extends Component
         if ($complete && ($b = Booking::find($booking)) && self::can($b, 'complete')) {
             $this->completing = true;
         }
+        // the route name says which step, as for bkg11 and bkg12: route defaults are given to mount() by position
+        $handover ??= request()->routeIs('bkg.deliver') ? 'deliver' : (request()->routeIs('bkg.collect') ? 'collect' : null);
         if ($handover && ($b = Booking::find($booking)) && in_array($handover, ['deliver', 'collect'], true) && self::can($b, $handover)) {
             $this->handover = true;
             $this->handoverMode = $handover;
@@ -420,10 +425,10 @@ class BookingPage extends Component
         $this->toast(msg('S-122', ['الحالة' => $to->label()]));
     }
 
-    /** BKG-07 #24 rule: a made-to-order product line of a confirmed sale that still has a next state. */
+    /** BKG-07 #24 rule: a made-to-order product line of a confirmed booking (a sale or an event, prototype) that still has a next state. */
     public static function canAdvanceProduct(Booking $b, BookingItem $l): bool
     {
-        if ($b->type !== BookingType::Sale || $b->status !== BookingStatus::Confirmed || $l->line_type !== LineType::Product) {
+        if (in_array($b->status, [BookingStatus::Draft, BookingStatus::Cancelled], true) || $l->line_type !== LineType::Product) {
             return false;
         }
 
@@ -602,6 +607,7 @@ class BookingPage extends Component
             'groups' => $groups,
             'children' => $lines->whereNotNull('parent_line_id')->groupBy('parent_line_id'),
             'externalPayments' => $b->payables()->where('type', PayableType::ExternalPayment->value)->orderBy('id')->get(),
+            'plannedPayments' => $b->externalPayments()->whereNull('payable_id')->orderBy('sort_order')->orderBy('id')->get(),   // a draft's: no payable yet
         ];
     }
 
@@ -717,12 +723,24 @@ class BookingPage extends Component
         return [
             'deposit' => $deposit,
             'left' => $left,
+            'depositEntry' => $deposit?->transaction()->with('branch:id,name')->first(),
             'deducted' => $deposit ? SecurityDeposits::deducted($deposit) : 0,
             'canRecord' => self::can($b, 'security') && ! $deposit?->transaction_id,
             'canEdit' => self::can($b, 'security') && (bool) $deposit?->transaction_id,
             'canRefund' => self::can($b, 'security_refund') && $left > 0,
-            'fines' => BookingFine::query()->with(['violationType', 'payment.transaction'])->where('booking_id', $b->id)->orderBy('id')->get(),
+            'fines' => BookingFine::query()->with(['violationType', 'payment.transaction', 'creator:id,name'])->where('booking_id', $b->id)->orderBy('id')->get(),
         ];
+    }
+
+    /** The state of a deposit as the tabs show it (prototype BK.SEC). */
+    public static function depositState(BookingSecurity $s): string
+    {
+        return match (true) {
+            ! $s->transaction_id => 'غير مسجّل بعد (مع المسودة)',
+            $s->refunded_at !== null => 'مُسترد',
+            $s->type === SecurityType::NonRefundable => 'غير مسترد',
+            default => 'محتفظ به',
+        };
     }
 
     public function render()
@@ -762,6 +780,8 @@ class BookingPage extends Component
                 'profit' => BookingProfit::of($b),
                 'transport' => BookingTransport::text($b->transport_type ?? TransportType::None, BookingTransport::driverOf($b)),
                 'suggested' => (int) $b->items()->sum('total_fils'),
+                'deposit' => SecurityDeposits::current($b),
+                'org' => $b->type === BookingType::Event ? BookingOrganization::query()->with('values.category')->where('booking_id', $b->id)->first() : null,
                 'photos' => Media::query()->of($b, Booking::PHOTOS)->orderBy('id')->get(),
                 'confirmedAt' => self::confirmedAt($b),
                 // W-105 (A-41): a confirmed booking with no active payment
@@ -769,7 +789,8 @@ class BookingPage extends Component
                     ->whereHas('transaction', fn ($t) => $t->where('status', '!=', TransactionStatus::Cancelled->value))->exists(),
                 // the cancelled banner: what moved to the customer's credit (US-041 writes it)
                 'creditMoved' => $b->status === BookingStatus::Cancelled
-                    ? (int) CreditEntry::query()->where('booking_id', $b->id)->where('direction', CreditDirection::In->value)->sum('amount_fils') : 0,
+                    ? (int) CreditEntry::query()->where('booking_id', $b->id)->where('direction', CreditDirection::In->value)
+                        ->where('is_difference', false)->whereNull('payment_id')->sum('amount_fils') : 0,
             ],
             'lines' => self::linesData($b) + [
                 'profit' => BookingProfit::of($b),

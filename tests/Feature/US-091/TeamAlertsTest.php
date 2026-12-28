@@ -174,7 +174,7 @@ it('US-091 AC-3 the dedupe key is unique in the database, so overlapping runs ca
     $b = alertEvent(30);
     TeamAlerts::runDue($this->now);
 
-    $key = 'N-19|booking:'.$b->id.'|'.$this->follower->id;
+    $key = 'N-19|booking:'.$b->id.'|'.$b->starts_at->toDateString().'|'.$this->follower->id;
     expect(Notification::query()->where('alert_key', $key)->exists())->toBeTrue();
 
     expect(fn () => Notification::query()->create([

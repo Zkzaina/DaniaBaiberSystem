@@ -51,6 +51,19 @@ class PayablesPage extends Component
         // RPT-05 «المستحقات» opens with ?quick=due: the address wins over the chip the session remembers (US-080).
         $quick = request()->query('quick') ?? session($this->listSessionKey().'.quick');
         $this->quick = is_string($quick) && isset(self::QUICK[$quick]) ? $quick : 'due';
+
+        // RPT-04 opens the payments of its period and box; the address wins over the remembered filters, as in FIN-01
+        $q = request()->query();
+        $ymd = fn ($v) => is_string($v) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $v) ? $v : '';
+        if (array_intersect_key($q, array_flip(['from', 'to', 'branch']))) {
+            $this->filters = array_filter([
+                'paid' => ($ymd($q['from'] ?? null) || $ymd($q['to'] ?? null)) ? ['from' => $ymd($q['from'] ?? null), 'to' => $ymd($q['to'] ?? null)] : null,
+                'br' => is_string($q['branch'] ?? null) && ctype_digit($q['branch']) ? [$q['branch']] : null,
+            ]);
+            $this->quick = 'all';
+            $this->search = '';
+            $this->rememberList();
+        }
     }
 
     /** A quick chip: applies its condition and drops the other chip. */
@@ -62,6 +75,28 @@ class PayablesPage extends Component
         $this->quick = $key;
         $this->selected = [];
         $this->restartList();
+    }
+
+    /** «تحديد الكل» (prototype): ticks every due payable of the page shown, or clears them when all are ticked. */
+    public function togglePage(): void
+    {
+        $due = $this->dueOnPage();
+        $this->selected = $this->allTicked()
+            ? array_values(array_diff($this->selected, $due))
+            : array_values(array_unique([...$this->selected, ...$due]));
+    }
+
+    public function allTicked(): bool
+    {
+        $due = $this->dueOnPage();
+
+        return $due !== [] && array_diff($due, $this->selected) === [];
+    }
+
+    /** @return list<string> */
+    private function dueOnPage(): array
+    {
+        return $this->listRows->getCollection()->where('status', PayableStatus::Due)->map(fn (Payable $p) => (string) $p->id)->values()->all();
     }
 
     protected function rememberList(): void
@@ -87,7 +122,7 @@ class PayablesPage extends Component
             ->leftJoin('suppliers', 'suppliers.id', '=', 'payables.supplier_id')
             ->leftJoin('users', 'users.id', '=', 'payables.user_id')
             ->leftJoin('bookings', 'bookings.id', '=', 'payables.booking_id')
-            ->select('payables.*')
+            ->select('payables.*')->selectRaw('payables.amount_fils - payables.paid_fils AS left_fils')
             ->with([
                 'freelancer:id,name', 'supplier:id,name', 'user:id,name', 'booking:id,number,type,branch_id',
                 'transactions' => fn ($t) => $t->where('transactions.status', '!=', TransactionStatus::Cancelled->value)
@@ -117,7 +152,7 @@ class PayablesPage extends Component
             Column::make('ref', 'الحجز أو البيان')->value(fn (Payable $p) => $p->booking?->number ?? $p->description),
             Column::make('amount_fils', 'المبلغ')->money()->sortable('payables.amount_fils'),
             Column::make('paid_fils', 'المدفوع')->money(),
-            Column::make('remaining', 'المتبقي')->money()->sortable('(payables.amount_fils - payables.paid_fils)')
+            Column::make('remaining', 'المتبقي')->money()->sortable('left_fils')
                 ->value(fn (Payable $p) => $p->remainingFils()),
             Column::make('status', 'الحالة')->value(fn (Payable $p) => __('statuses.payable.'.$p->status->value)),
             Column::make('last', 'آخر دفع')->value(fn (Payable $p) => self::lastPayment($p)),
@@ -166,7 +201,10 @@ class PayablesPage extends Component
             Filter::multi('st', 'الحالة', collect(PayableStatus::cases())->mapWithKeys(fn ($s) => [$s->value => __('statuses.payable.'.$s->value)])->all())
                 ->using(fn (Builder $q, array $v) => $q->whereIn('payables.status', $v)),
             Filter::one('br', 'الفرع', Branch::query()->orderBy('sort')->orderBy('id')->pluck('name', 'id')->all())
-                ->using(fn (Builder $q, array $v) => $q->where('bookings.branch_id', (int) reset($v))),
+                ->using(fn (Builder $q, array $v) => $q->where(fn (Builder $w) => $w->where('bookings.branch_id', (int) reset($v))
+                    // an entry with no booking belongs to the box it was paid from
+                    ->orWhere(fn (Builder $o) => $o->whereNull('payables.booking_id')->whereHas('transactions', fn (Builder $t) => $t
+                        ->where('transactions.status', '!=', TransactionStatus::Cancelled->value)->where('transactions.branch_id', (int) reset($v)))))),
         ];
     }
 

@@ -73,6 +73,9 @@ class HandoverWindow extends Component
                 throw new VersionConflict;
             }
             $b->status = $this->mode === 'deliver' ? BookingStatus::Delivered : BookingStatus::Returned;
+            $b->forceFill($this->mode === 'deliver'
+                ? ['delivered_at' => now(), 'delivered_by' => auth()->id()]
+                : ['collected_at' => now(), 'collected_by' => auth()->id()]);
             $b->saveAtVersion($this->version);   // E-905 when someone saved in between
         } catch (VersionConflict) {
             $this->toast(msg('E-905'), 'e', true);

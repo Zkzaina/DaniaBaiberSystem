@@ -35,7 +35,7 @@
         @endforeach
     @endif
 
-    @if ($externalPayments->isNotEmpty())
+    @if ($externalPayments->isNotEmpty() || $plannedPayments->isNotEmpty())
         <div class="lgrp" data-group="external_payment">
             <div class="hd"><h4>مدفوعات خارجية</h4></div>
             @foreach ($externalPayments as $p)
@@ -43,6 +43,14 @@
                     <div><b>{{ $p->description ?: '—' }}</b>
                         <div class="m"><b class="num">{{ money($p->amount_fils) }}</b> · تكلفة لا تدخل في المقترح</div>
                         <div class="m">الحالة في المدفوعات: <b>{{ __('statuses.payable.'.$p->status->value) }}</b></div>
+                    </div>
+                </div>
+            @endforeach
+            @foreach ($plannedPayments as $p)
+                <div class="ln" data-extpay-planned="{{ $p->id }}">
+                    <div><b>{{ $p->name }}</b>
+                        <div class="m"><b class="num">{{ money((int) $p->amount_fils) }}</b> · تكلفة لا تدخل في المقترح</div>
+                        <div class="m">{{ $p->payee ? $p->payee.' · ' : '' }}الحالة في المدفوعات: <b>تُنشأ عند التأكيد</b></div>
                     </div>
                 </div>
             @endforeach

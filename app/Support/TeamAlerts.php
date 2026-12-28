@@ -63,7 +63,7 @@ final class TeamAlerts
             'الساعات' => (string) self::hoursLeft($b, $now),
         ];
 
-        return Notices::send(self::recipients($b), self::NO_TEAM, $vars, route('bkg07', $b->id), null, 'N-19|booking:'.$b->id);
+        return Notices::send(self::recipients($b), self::NO_TEAM, $vars, route('bkg07', $b->id), null, 'N-19|booking:'.$b->id.'|'.$b->starts_at->toDateString());
     }
 
     /** N-20: the follower only, for each assignment still unconfirmed. */
@@ -85,7 +85,7 @@ final class TeamAlerts
                 ];
 
                 $count += Notices::send($b->responsible, self::UNCONFIRMED, $vars, route('bkg07', $b->id).'?tab=team', null,
-                    'N-20|assignment:'.$a->id);
+                    'N-20|assignment:'.$a->id.'|'.$b->starts_at->toDateString());
             });
 
         return $count;

@@ -27,7 +27,7 @@
             <div class="m"><span class="num">{{ $row['qty'] }} × {{ Money::number((int) $row['unit']) }} = <b>{{ Money::format(BookingLines::total($row)) }}</b></span></div>
         @endif
         @if ($isSupplierItem)
-            <div class="m" data-supplier-line>المورد: {{ $row['supplier_name'] ?? '—' }} · التكلفة <span class="num">{{ Money::format((int) ($row['cost'] ?? 0)) }}</span></div>
+            <div class="m" data-supplier-line>المورد: {{ $row['supplier_name'] ?? '—' }} · التكلفة <span class="num">{{ Money::format((int) ($row['cost'] ?? 0) * max(1, (int) $row['qty'])) }}</span></div>
             <div class="m">الاستلام {{ ! empty($row['pickup']) ? CarbonImmutable::parse($row['pickup'])->format('d/m/Y H:i') : '—' }} · الإرجاع {{ ! empty($row['back']) ? CarbonImmutable::parse($row['back'])->format('d/m/Y H:i') : '—' }}</div>
             <div class="m">الحالة: <b data-ext-status>{{ \App\Livewire\Bookings\BookingPage::EXTERNAL_STATUS[$row['ext_status'] ?? 'ordered'] ?? 'مطلوب' }}</b></div>
         @endif

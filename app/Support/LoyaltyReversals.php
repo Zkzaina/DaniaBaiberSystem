@@ -14,8 +14,8 @@ use App\Models\User;
 /**
  * What a cancellation takes back from loyalty points (US-086-a; BR-197, A-105, W-127).
  *
- * - A cancelled qualifying payment (cash, CliQ or bank) takes back the points its booking earned beyond what the
- *   payments still standing earn: earned − floor(confirmed qualifying fils ÷ earn amount) (team review). The earn
+ * - A cancelled qualifying payment (cash, CliQ or bank) takes back the points its booking still holds beyond what the
+ *   payments still standing earn: (earned − taken back before) − floor(confirmed qualifying fils ÷ earn amount) (team review). The earn
  *   amount is the snapshot on the booking's latest earned line, until the team says otherwise (team review). The
  *   points go to the customer on that line, and the points can go negative (BR-197).
  * - A cancelled points payment gives back exactly the points it used (booking_payments.points_used), as «إعادة بعد
@@ -48,7 +48,7 @@ final class LoyaltyReversals
 
         $earn = (int) $last->earn_amount_fils;
         $target = intdiv(max(0, $qualifyingAfter), $earn);
-        $points = (int) $earned->sum('points') - $target;
+        $points = LoyaltyPoints::heldBy($payment->booking_id) - $target;
 
         return $points > 0 ? ['customer_id' => (int) $last->customer_id, 'points' => $points, 'earn' => $earn] : null;
     }

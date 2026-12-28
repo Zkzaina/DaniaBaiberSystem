@@ -37,6 +37,11 @@ class BookingSecurity extends Model
         return $this->belongsTo(Booking::class);
     }
 
+    public function recorder(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'recorded_by');
+    }
+
     public function transaction(): BelongsTo
     {
         return $this->belongsTo(Transaction::class);

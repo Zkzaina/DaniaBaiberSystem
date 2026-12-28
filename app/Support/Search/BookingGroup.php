@@ -50,7 +50,7 @@ final class BookingGroup implements SearchGroup
                         }
                     });
             })
-            ->orderByDesc('starts_at')->orderByDesc('id');
+            ->orderByDesc('list_at')->orderByDesc('id');
     }
 
     public function find(int $id): ?Model

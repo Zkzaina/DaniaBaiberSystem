@@ -46,7 +46,7 @@
         <div class="f">
             <div class="lbl">طريقة الدفع</div>
             <div class="chips" data-methods>
-                @foreach ($methods as $m)
+                @foreach ($allMethods as $m)
                     <label class="chip"><input type="checkbox" wire:model.live="methods" value="{{ $m->value }}" data-method="{{ $m->value }}"> {{ $m->label() }}</label>
                 @endforeach
             </div>

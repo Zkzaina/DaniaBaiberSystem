@@ -58,6 +58,8 @@ class Booking extends Model
             'final_price_edited' => 'boolean',
             'event_date' => 'date',
             'starts_at' => 'datetime',
+            'delivered_at' => 'datetime',
+            'collected_at' => 'datetime',
             'ends_at' => 'datetime',
             'postponed_without_date' => 'boolean',
             'postponed_from' => 'datetime',
@@ -141,6 +143,18 @@ class Booking extends Model
     public function canceller(): BelongsTo
     {
         return $this->belongsTo(User::class, 'cancelled_by');
+    }
+
+    /** Who handed the rental items over (US-046). */
+    public function deliverer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'delivered_by');
+    }
+
+    /** Who took them back. */
+    public function collector(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'collected_by');
     }
 
     public function items(): HasMany

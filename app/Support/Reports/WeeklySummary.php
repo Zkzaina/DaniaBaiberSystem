@@ -161,7 +161,7 @@ final class WeeklySummary
             ],
             'bookings' => $bookings->count(),
             'types' => $types,
-            'profit' => (int) $bookings->sum(fn (Booking $b) => BookingProfit::of($b)['total']),
+            'profit' => (int) array_sum(array_column(BookingProfit::forMany($bookings), 'total')),
             'open' => [
                 'freelancers' => self::openPayables(self::FREELANCER_TYPES, $to, $branch),
                 'suppliers' => self::openPayables(self::SUPPLIER_TYPES, $to, $branch),

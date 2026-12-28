@@ -3,9 +3,11 @@
 namespace App\Support;
 
 use App\Enums\CreditDirection;
+use App\Enums\FineStatus;
 use App\Enums\PaymentKind;
 use App\Enums\PaymentMethod;
 use App\Models\Booking;
+use App\Models\BookingFine;
 use App\Models\BookingPayment;
 use App\Models\CreditEntry;
 use App\Models\User;
@@ -57,13 +59,14 @@ final class BookingDifference
 
     /**
      * A payment cancelled in FIN-01 whose money had moved to the credit: it was never received, so it leaves the credit too.
-     * A payment made after the move, a fine's or a points payment never gave anything to it.
+     * A payment made after the move, one of a fine still due or a points payment never gave anything to it.
      *
      * @return list<array> the audit rows
      */
     public static function paymentCancelled(BookingPayment $p, User $by): array
     {
-        if ($p->kind === PaymentKind::Fine || $p->method === PaymentMethod::LoyaltyPoints) {
+        if (($p->kind === PaymentKind::Fine && BookingFine::query()->where('booking_id', $p->booking_id)->where('status', FineStatus::Active->value)->exists())
+            || $p->method === PaymentMethod::LoyaltyPoints) {
             return [];
         }
         $last = CreditEntry::query()->where('booking_id', $p->booking_id)->where('is_difference', true)

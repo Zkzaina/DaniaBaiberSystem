@@ -32,6 +32,7 @@ use App\Rules\DateField;
 use App\Rules\TimeField;
 use App\Support\AmmanTime;
 use App\Support\Audit;
+use App\Support\BookingBalance;
 use App\Support\BookingChanges;
 use App\Support\BookingConflicts;
 use App\Support\BookingDifference;
@@ -427,9 +428,10 @@ class EventBookingForm extends Component
     public function totals(): array
     {
         $final = max(0, (int) Money::parse($this->final_price));
+        $fines = ($b = $this->booking()) ? BookingBalance::activeFines($b) : 0;
         $paid = (int) ($this->booking()?->paid_fils ?? 0) + max(0, (int) Money::parse($this->deposit));
 
-        return ['final' => $final, 'remaining' => max(0, $final - $paid)];
+        return ['final' => $final, 'remaining' => max(0, $final + $fines - $paid)];
     }
 
     /** Field 29 «الملخص» (prototype): type, date and time, customer, lines and team counts. */
@@ -1189,12 +1191,23 @@ class EventBookingForm extends Component
             return null;
         }
 
+        if ((int) $b->version !== $this->version) {   // before anything: the team and the lines are saved after the booking
+            $this->toast(msg('E-905'), 'e', true);
+
+            return null;
+        }
+
         $values = $this->values();
         // US-087b: the change is worked out against the saved booking, before anything is written (review change)
         $plan = $this->editing ? BookingChanges::plan($b, $values) : null;
         $b->fill($values);
         $b->withAuditRows([...$this->elementAndPhotoRows($b), ...($plan['audit'] ?? []), ...($this->editing ? BookingDifference::rows($b) : [])]);
         if (! $b->isDirty() && $b->extraAuditRows === []) {
+            if (! $this->editing) {   // the team or the lines may change: another open copy of the draft must see it (E-905)
+                Booking::query()->whereKey($b->id)->update(['version' => ++$this->version]);
+                $b->setRawAttributes(array_merge($b->getAttributes(), ['version' => $this->version]), true);
+            }
+
             return $b;   // nothing changed
         }
         if (! $this->saveVersioned($b)) {

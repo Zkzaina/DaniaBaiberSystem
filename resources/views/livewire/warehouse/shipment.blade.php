@@ -13,6 +13,9 @@
     </div>
     <div class="row" style="margin-bottom:12px">
         <span class="bd {{ $purchase->status->badge() }}" data-shipment-status="{{ $purchase->status->value }}">{{ $purchase->status->shipmentLabel() }}</span>
+        @if ($purchase->isLate())<x-badge group="tag" status="late" />@endif
+        <span class="grow"></span>
+        <span class="small muted" data-expected>المتوقع <span class="num">{{ AmmanTime::date($purchase->expected_date) }}</span></span>
     </div>
 
     @if ($purchase->status === PurchaseStatus::Cancelled)
@@ -34,6 +37,7 @@
                 <p class="muted">—</p>
             @endforelse
         </div>
+        @if ($purchase->notes)<p class="small" style="margin-top:8px" data-order-note><b>ملاحظة الطلب:</b> {{ $purchase->notes }}</p>@endif
     </section>
 
     @include('livewire.warehouse.partials.proof', [
