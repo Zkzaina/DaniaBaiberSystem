@@ -33,6 +33,16 @@ class FakeWhatsApp implements WhatsApp
         return null;
     }
 
+    public function sendTemplate(string $phone, string $templateCode, array $parameters): ?string
+    {
+        if ($this->refuse) {
+            throw new WhatsAppSendFailed('refused by the fake');
+        }
+        $this->sent[] = ['phone' => $phone, 'text' => $templateCode, 'masked' => $templateCode, 'parameters' => $parameters];
+
+        return null;
+    }
+
     /** «اختبار الاتصال»: the calls made, and the reason it fails with when set. */
     public array $tests = [];
 
