@@ -6,14 +6,19 @@ use App\Livewire\Settings\ReferenceListsPage;
 use App\Models\AuditLog;
 use App\Models\Backup;
 use App\Models\Booking;
+use App\Models\BookingItem;
 use App\Models\Branch;
 use App\Models\CashClosing;
+use App\Models\Commission;
+use App\Models\Customer;
 use App\Models\Freelancer;
 use App\Models\ImportJob;
 use App\Models\InventoryItem;
 use App\Models\Kosha;
+use App\Models\Message;
 use App\Models\MessageTemplate;
 use App\Models\Package;
+use App\Models\Payable;
 use App\Models\PayrollSheet;
 use App\Models\Product;
 use App\Models\Purchase;
@@ -31,7 +36,7 @@ use Illuminate\Support\Facades\DB;
 /**
  * SET-10 · سجل التدقيق (US-017): how a line names its record («نوع السجل», «المرجع»), what it changed and the device.
  *
- * TYPES lists every audited record: its type name, the column that names it, and the screen that opens it.
+ * types() lists every audited record: its type name, the column that names it («a|b»: b when a is empty), and the screen that opens it.
  * A story that audits a new kind of record (customers, freelancers, payments …) adds it in types().
  */
 final class AuditTrail
@@ -58,7 +63,8 @@ final class AuditTrail
             WebsiteContent::class => ['محتوى الموقع', null, fn () => $screen('SET-12')],   // US-018
             ImportJob::class => ['استيراد بيانات', 'file_name', fn () => $screen('SET-08')],   // US-015-a
             Freelancer::class => ['فري لانسر', 'name', fn ($id) => route('frl03', $id)],   // US-021, FRL-03 (US-022)
-            Supplier::class => ['مورد', 'name', fn () => $screen('SUP-01')],   // US-031; SUP-03 comes with US-032
+            Customer::class => ['عميل', 'name|phone', fn ($id) => route('cus03', $id)],   // US-019, US-020: the phone when she has no name (A-60)
+            Supplier::class => ['مورد', 'name', fn ($id) => route('sup03', $id)],   // US-031, SUP-03 (US-032)
             Service::class => ['خدمة', 'name', fn ($id) => route('cat02', $id)],   // US-023
             InventoryItem::class => ['غرض', 'name', fn ($id) => route('inv02', $id)],   // US-026
             Product::class => ['منتج', 'name', fn ($id) => route('inv04', $id)],   // US-027
@@ -67,6 +73,10 @@ final class AuditTrail
             Purchase::class => ['أمر شراء', 'number', fn ($id) => route('sup05', $id)],   // US-033
             Review::class => ['تقييم', null, fn ($id) => route('rev02', $id)],   // US-069 (written by the customer's link), REV-02 (US-070)
             Transaction::class => ['حركة مالية', 'number', fn () => $screen('FIN-01')],   // US-065
+            Payable::class => ['مستحق', 'description', fn () => $screen('FIN-02')],   // US-066, US-067
+            Commission::class => ['عمولة', null, fn () => $screen('COM-01')],   // US-045: the henna share of a day
+            BookingItem::class => ['بند حجز', 'name_snapshot', fn ($id) => route('bkg07', BookingItem::query()->whereKey($id)->value('booking_id'))],   // US-047: the state of a sale's product
+            Message::class => ['رسالة', null, fn () => $screen('MSG-01')],   // US-037-b, US-060: a message sent again
         ];
         foreach (ReferenceListsPage::TABS as $tab => [$class, $title]) {
             $types[$class] = [$title, 'name', fn () => $screen('SET-04').'?tab='.$tab];
@@ -110,7 +120,8 @@ final class AuditTrail
                 continue;
             }
             $table = (new $class)->getTable();
-            $cases .= ' WHEN '.$pdo->quote($class)." THEN (SELECT `{$table}`.`{$column}` FROM `{$table}` WHERE `{$table}`.`id` = `audit_logs`.`entity_id`)";
+            $name = 'COALESCE('.implode(', ', array_map(fn (string $c) => "`{$table}`.`{$c}`", explode('|', $column))).')';
+            $cases .= ' WHEN '.$pdo->quote($class)." THEN (SELECT {$name} FROM `{$table}` WHERE `{$table}`.`id` = `audit_logs`.`entity_id`)";
         }
 
         return "(CASE `audit_logs`.`entity_type`{$cases} END)";

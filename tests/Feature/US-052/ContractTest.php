@@ -9,19 +9,24 @@
 
 use App\Enums\BookingStatus;
 use App\Enums\BookingType;
+use App\Enums\FineCollection;
+use App\Enums\FineStatus;
 use App\Enums\LineType;
 use App\Enums\PaymentKind;
 use App\Enums\PaymentMethod;
 use App\Enums\PersonType;
 use App\Enums\Role;
+use App\Enums\SecurityType;
 use App\Livewire\Bookings\BookingPage;
 use App\Livewire\Bookings\BookingsPage;
 use App\Livewire\Documents\ContractPage;
 use App\Models\AuditLog;
 use App\Models\Booking;
 use App\Models\BookingAssignment;
+use App\Models\BookingFine;
 use App\Models\BookingItem;
 use App\Models\BookingPayment;
+use App\Models\BookingSecurity;
 use App\Models\Branch;
 use App\Models\ContractElement;
 use App\Models\Customer;
@@ -30,6 +35,8 @@ use App\Models\Freelancer;
 use App\Models\Payable;
 use App\Models\Supplier;
 use App\Models\User;
+use App\Models\ViolationType;
+use App\Support\BookingBalance;
 use App\Support\ConfirmationEffects;
 use App\Support\ContractTerms;
 use App\Support\PaymentRecorder;
@@ -296,7 +303,7 @@ it('US-052 each type shows its parts: elements for events only, lines for all bu
     }
     expect($shown)->toBe($parts);
     if (in_array('security', $parts, true)) {
-        expect(ctrSays($sheet, '[data-part=security]'))->toBe('التأمين لا يوجد تأمين.');   // until US-038
+        expect(ctrSays($sheet, '[data-part=security]'))->toBe('التأمين لا يوجد تأمين.');
     }
 })->with([
     ['event', ['customer', 'booking', 'elements', 'lines', 'amounts', 'payments', 'security', 'terms', 'signatures']],
@@ -304,6 +311,48 @@ it('US-052 each type shows its parts: elements for events only, lines for all bu
     ['henna', ['customer', 'booking', 'amounts', 'payments', 'terms', 'signatures']],
     ['sale', ['customer', 'booking', 'lines', 'amounts', 'payments', 'terms', 'signatures']],
 ]);
+
+it('US-052 every active fine has its line «غرامة: {النوع}» and adds to the total; a cancelled one is not shown', function () {
+    $b = ctrBooking();
+    $fine = fn (string $type, int $fils, FineCollection $how) => BookingFine::create([
+        'booking_id' => $b->id, 'violation_type_id' => ViolationType::create(['name' => $type, 'sort' => 1])->id,
+        'amount_fils' => $fils, 'collection' => $how, 'status' => FineStatus::Active, 'created_by' => test()->em->id,
+    ]);
+    $fine('تأخير الإرجاع', 20_000, FineCollection::Later);
+    $fine('كسر', 5_000, FineCollection::Later);
+    $fine('تنظيف', 7_000, FineCollection::Later)->update(['status' => FineStatus::Cancelled]);
+    BookingBalance::refresh($b);
+
+    $sheet = ctrSheet($b);
+    expect(ctrSays($sheet, '[data-part=amounts]'))->toBe('المبالغ السعر النهائي'.money(500_000).' غرامة: تأخير الإرجاع'.money(20_000).' غرامة: كسر'.money(5_000).' الإجمالي المستحق'.money(525_000))
+        ->and(ctrSays($sheet, '[data-remaining]'))->toBe(money(525_000));
+});
+
+it('US-052 the security deposit shows its amount, type and state: held, reduced by a fine, then returned', function () {
+    $b = ctrBooking();
+    $deposit = BookingSecurity::create(['booking_id' => $b->id, 'amount_fils' => 50_000, 'type' => SecurityType::Refundable]);
+    $shown = function () use ($b): array {
+        $out = [];
+        foreach (ctrSheet($b)->querySelectorAll('[data-part=security] [data-deposit]') as $el) {
+            $out[$el->getAttribute('data-deposit')] = trim($el->textContent);
+        }
+
+        return $out;
+    };
+    expect($shown())->toBe(['المبلغ' => money(50_000), 'النوع' => 'مسترد', 'الحالة' => 'محتجز']);
+
+    BookingFine::create([
+        'booking_id' => $b->id, 'violation_type_id' => ViolationType::create(['name' => 'كسر', 'sort' => 1])->id,
+        'amount_fils' => 10_000, 'collection' => FineCollection::FromSecurity, 'status' => FineStatus::Active, 'created_by' => $this->em->id,
+    ]);
+    expect($shown()['الحالة'])->toBe('مخصوم منه '.money(10_000));
+
+    $deposit->update(['refunded_at' => now()]);
+    expect($shown()['الحالة'])->toBe('مُرجَع');
+
+    $deposit->update(['cancelled_at' => now()]);   // its entry was cancelled (A-53): no deposit any more
+    expect(ctrSays(ctrSheet($b), '[data-part=security]'))->toBe('التأمين لا يوجد تأمين.');
+});
 
 it('US-052 an element added with no details reads «✓»; one disabled since stays only on the booking that holds it', function () {
     $cake = ContractElement::create(['name' => 'كيك', 'sort' => 1]);

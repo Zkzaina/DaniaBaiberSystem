@@ -87,7 +87,7 @@
 
             <section class="card fsec">
                 <h3>الأصناف</h3>
-                <div class="pline hdr small muted" aria-hidden="true"><span class="grow">المنتج</span><span style="width:72px">الكمية</span><span style="width:96px">سعر الوحدة</span><span style="min-width:80px">الإجمالي</span><span style="width:44px"></span></div>
+                <div class="pline plhead small muted" aria-hidden="true"><span class="grow">المنتج</span><span style="width:72px">الكمية</span><span style="width:96px">سعر الوحدة</span><span style="min-width:80px">الإجمالي</span><span style="width:44px"></span></div>
                 <div @class(['f', 'bad' => $errors->has('lines')]) data-linesf style="margin:0">
                     @forelse ($lines as $k => $l)
                         @php

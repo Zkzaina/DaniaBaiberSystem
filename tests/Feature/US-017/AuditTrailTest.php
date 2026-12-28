@@ -7,20 +7,29 @@
  */
 
 use App\Enums\BookingStatus;
+use App\Enums\CommissionKind;
 use App\Enums\Role;
 use App\Livewire\Settings\AuditLogPage;
 use App\Models\AuditLog;
 use App\Models\Booking;
+use App\Models\BookingItem;
 use App\Models\Branch;
+use App\Models\Commission;
+use App\Models\Customer;
 use App\Models\EventType;
+use App\Models\Message;
+use App\Models\Payable;
+use App\Models\Supplier;
 use App\Models\User;
 use App\Support\Audit;
+use App\Support\AuditTrail;
 use App\Support\Navigation;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Livewire\Livewire;
 
 uses(RefreshDatabase::class);
@@ -245,4 +254,43 @@ it('US-017 «تصدير» downloads the list with S-003 and is the only line thi
 it('US-017 «تصدير» with nothing to export shows E-019', function () use ($toast) {
     auditPage()->set('draft', ['created_at' => ['from' => '01/01/2026', 'to' => '02/01/2026']])->call('applyFilters')
         ->call('export')->assertDispatched('dania-toast', $toast('E-019'))->assertNoFileDownloaded();
+});
+
+/* ---------- system check of 28-12-2026 ---------- */
+
+it('US-017 every action the code writes has an Arabic name', function () {
+    $keys = array_values((new ReflectionClass(Audit::class))->getConstants());
+    foreach (File::allFiles(app_path()) as $file) {
+        preg_match_all("/Audit::log\\(\\s*'([a-z_]+)'/", $file->getContents(), $m);
+        $keys = [...$keys, ...$m[1]];
+        if (preg_match("/function docAudit\\(\\).*?return \\['([a-z_]+)'/s", $file->getContents(), $m)) {
+            $keys = [...$keys, 'print_'.$m[1], 'download_'.$m[1]];
+        }
+    }
+
+    $keys = array_unique(array_filter($keys, fn ($k) => is_string($k) && $k !== Audit::NONE));
+    expect(array_values(array_diff($keys, array_keys(__('audit.actions')))))->toBe([])
+        ->and($keys)->toContain('complete', 'print_salary', 'login_failed');
+});
+
+it('US-017 a customer, a payable, a commission, a sale product and a message have their type, name and screen', function () {
+    $booking = Booking::factory()->create(['branch_id' => $this->souq->id]);
+    $noName = Customer::factory()->create(['name' => null, 'phone' => '962791112233']);
+    $payable = Payable::factory()->create(['description' => 'أجرة توصيل']);
+    $item = BookingItem::factory()->create(['booking_id' => $booking->id, 'name_snapshot' => 'شمع معطّر']);
+    $commission = Commission::create(['user_id' => $this->manager->id, 'month' => '2026-12', 'kind' => CommissionKind::Henna, 'source_date' => '2026-12-23', 'base_fils' => 40_000, 'rate' => 3000, 'amount_fils' => 12_000]);
+    $supplier = Supplier::factory()->create(['name' => 'أضواء إربد']);
+
+    $seen = fn ($record) => (function (AuditLog $l) {
+        $ref = DB::table('audit_logs')->where('id', $l->id)->selectRaw(AuditTrail::refSql().' AS r')->value('r');
+
+        return [AuditTrail::typeLabel($l->entity_type), $ref, AuditTrail::url($l)];
+    })(lineAt('2026-12-23 12:00:00', 'update', $record));
+
+    expect($seen($noName))->toBe(['عميل', '962791112233', route('cus03', $noName->id)])
+        ->and($seen($payable))->toBe(['مستحق', 'أجرة توصيل', url('/finance/payments')])
+        ->and($seen($item))->toBe(['بند حجز', 'شمع معطّر', route('bkg07', $booking->id)])
+        ->and($seen($commission))->toBe(['عمولة', null, url('/commissions')])
+        ->and($seen($supplier))->toBe(['مورد', 'أضواء إربد', route('sup03', $supplier->id)])
+        ->and(AuditTrail::typeLabel(Message::class))->toBe('رسالة');
 });

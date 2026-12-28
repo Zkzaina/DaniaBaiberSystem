@@ -55,7 +55,7 @@
                 <article class="card bcard clk" data-card="{{ $p->id }}" wire:key="c{{ $p->id }}" x-data x-on:click="location.href = @js(route('sup05', $p->id))">
                     <div class="row" style="padding-inline-end:40px"><b class="num" dir="ltr">{{ $p->number }}</b><span class="grow"></span><span class="bd {{ $p->status->badge() }}">{{ $p->status->label() }}</span></div>
                     <div class="small">{{ $p->supplier_name }} · {{ $p->lines_count }} أصناف · <b class="num">{{ money((int) $p->total_fils) }}</b></div>
-                    <div class="small muted num">{{ AmmanTime::date($p->order_date) }} · المتوقع {{ AmmanTime::date($p->expected_date) }} @if ($p->isLate())<span class="bd tg-late">متأخرة</span>@endif <span class="bd {{ $payClass }}">{{ $payLabel }}</span></div>
+                    <div class="small muted"><span class="num">{{ AmmanTime::date($p->order_date) }}</span> · المتوقع <span class="num">{{ AmmanTime::date($p->expected_date) }}</span> @if ($p->isLate())<span class="bd tg-late">متأخرة</span>@endif <span class="bd {{ $payClass }}">{{ $payLabel }}</span></div>
                     @if ($p->isAwaiting())
                         <div class="card-acts" x-on:click.stop>@include('livewire.purchases.purchases-menu', ['p' => $p])</div>
                     @endif

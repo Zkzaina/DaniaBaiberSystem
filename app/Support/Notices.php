@@ -40,10 +40,11 @@ final class Notices
             }
 
             try {
-                Notification::create(['user_id' => $user->id, 'code' => $code, 'text' => $text, 'link' => $link, 'alert_key' => $key]);
+                $notice = Notification::create(['user_id' => $user->id, 'code' => $code, 'text' => $text, 'link' => $link, 'alert_key' => $key]);
             } catch (UniqueConstraintViolationException) {
                 continue;   // another run wrote the same alert first: the unique key keeps it to one notice
             }
+            PushDevices::notify($notice);   // US-003: the browsers this user switched on
             $sent++;
         }
 

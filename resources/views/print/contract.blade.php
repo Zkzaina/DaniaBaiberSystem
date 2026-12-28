@@ -85,7 +85,9 @@
         <h5>المبالغ</h5>
         <div class="kv2">
             <div><span>السعر النهائي</span><b data-price>{{ money((int) $b->final_price_fils) }}</b></div>
-            {{-- US-039: a line per active fine, «غرامة: {النوع}» --}}
+            @foreach ($fines as $f)
+                <div data-fine><span>غرامة: {{ $f['type'] }}</span><b>{{ money($f['amount']) }}</b></div>
+            @endforeach
             <div><span>الإجمالي المستحق</span><b data-due>{{ money($due) }}</b></div>
         </div>
     </section>
@@ -116,8 +118,15 @@
     @if ($security)
         <section data-part="security">
             <h5>التأمين</h5>
-            {{-- US-038: the amount, the type and the state --}}
-            <p style="margin:0">لا يوجد تأمين.</p>
+            @if ($deposit)
+                <div class="kv2">
+                    @foreach ($deposit as $label => $value)
+                        <div><span>{{ $label }}</span><b data-deposit="{{ $label }}">{{ $value }}</b></div>
+                    @endforeach
+                </div>
+            @else
+                <p style="margin:0">لا يوجد تأمين.</p>
+            @endif
         </section>
     @endif
 

@@ -11,6 +11,10 @@
         <meta name="dania-user" content="{{ auth()->id() }}">
     @endauth
     <title>{{ $title ? $title.' · ' : '' }}دانيا بيبرس</title>
+    {{-- US-003 AC-5: the system on the phone's home screen, without the browser's bar (NFR-16) --}}
+    <link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
+    <link rel="apple-touch-icon" href="{{ asset('img/app-192.png') }}">
+    <meta name="theme-color" content="#fffaf2">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@400;700&family=Noto+Kufi+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Support\Audit;
+use App\Support\PushDevices;
 use App\Support\SignIn;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -15,6 +16,7 @@ class SignOutController extends Controller
     public function __invoke(Request $request): RedirectResponse
     {
         Audit::log('logout', $request->user());
+        PushDevices::forgetThis();
 
         Auth::guard('web')->logout();
         $request->session()->invalidate();

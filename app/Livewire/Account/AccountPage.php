@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Support\Accounts;
 use App\Support\Audit;
 use App\Support\Photos;
+use App\Support\PushDevices;
 use App\Support\SignIn;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cookie;
@@ -21,6 +22,8 @@ use Throwable;
  * Shows the name, phone, role and branch to read only (edited in SET-02). The user changes:
  * - the profile photo (field 1, CMP-06 with one photo): saved at once with S-001, deleted after C-003;
  * - the password: «تغيير كلمة المرور» opens AUTH-03 in its «change» mode (route auth03change);
+ * - «إشعارات المتصفح» (field 2): the browser asks for its permission and this device is registered (S-001, E-960);
+ * - «تثبيت التطبيق على الهاتف» (#4): in the browser only (public/js/dania-account.js);
  * - «تسجيل الخروج من كل الأجهزة» after C-950: every session ends, «تذكرني» included, then AUTH-01.
  * Photo changes and the sign-out of all devices write an audit line.
  */
@@ -72,6 +75,22 @@ class AccountPage extends Component
         $this->storePhoto();
     }
 
+    /** «إشعارات المتصفح» switched on, after the browser allowed it: this device is registered (AUTH-04 #3). */
+    public function pushOn(array $subscription): bool
+    {
+        $ok = PushDevices::register($this->user(), $subscription);
+        $ok ? $this->toast(msg('S-001')) : $this->toast(msg('E-900'), 'e');
+
+        return $ok;
+    }
+
+    /** «إشعارات المتصفح» switched off: this device only (A-97). */
+    public function pushOff(): void
+    {
+        PushDevices::forgetThis();
+        $this->toast(msg('S-001'));
+    }
+
     /** «تسجيل الخروج من كل الأجهزة», after C-950 (AUTH-04 #5). */
     public function signOutEverywhere()
     {
@@ -121,7 +140,11 @@ class AccountPage extends Component
 
     public function render()
     {
-        return view('livewire.account.page', ['user' => $this->user()->load('branch')])
+        return view('livewire.account.page', [
+            'user' => $this->user()->load('branch'),
+            'pushKey' => PushDevices::publicKey(),
+            'pushOn' => PushDevices::current($this->user()) !== null,
+        ])
             ->layout('components.layouts.app', ['title' => 'حسابي', 'screen' => 'AUTH-04']);
     }
 }

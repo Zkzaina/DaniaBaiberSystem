@@ -7,6 +7,7 @@
     $list = $this->listView();
     $totals = $this->totals();
     $pending = fn ($t) => $t->status === TransactionStatus::Pending;
+    $all = $this->allTicked();
 @endphp
 <div>
     <div class="ph">
@@ -39,7 +40,13 @@
             <table class="tbl btbl">
                 <thead>
                     <tr>
-                        <th><span class="sr">اختيار</span></th>
+                        <th>
+                            @if ($this->listRows->getCollection()->contains($pending))
+                                <input type="checkbox" wire:key="all-{{ $all ? 'on' : 'off' }}" wire:click="togglePage" @checked($all) aria-label="تحديد الكل" data-pick-all>
+                            @else
+                                <span class="sr">اختيار</span>
+                            @endif
+                        </th>
                         <x-list.th :list="$list" key="date" label="التاريخ والوقت" sortable />
                         <th>النوع</th>
                         <x-list.th :list="$list" key="amount_fils" label="المبلغ" sortable />

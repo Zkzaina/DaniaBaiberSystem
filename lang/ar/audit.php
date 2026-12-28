@@ -69,6 +69,16 @@ return [
         'confirm_prep' => 'تأكيد جاهزية',   // US-056: WH-02 «تأكيد الجاهزية»
         'confirm_receipt' => 'تأكيد استلام',   // US-059: WH-05 «تأكيد الاستلام»
         'confirm_return' => 'تأكيد إرجاع',   // US-057: WH-03 «تأكيد الإرجاع»
+        // logged since their stories but never named here (system check, 28-12-2026)
+        'complete' => 'إنهاء حجز',   // US-042, as the prototype
+        'login_failed' => 'محاولة دخول فاشلة',   // US-001 (label for approval, like the ones below)
+        'locked_out' => 'إيقاف الدخول مؤقتاً',   // US-001
+        'test_send' => 'إرسال تجربة',   // US-012
+        'backup' => 'نسخ احتياطي',   // US-013
+        'print_salary' => 'طباعة كشف الراتب',   // US-082
+        'download_salary' => 'تنزيل كشف الراتب',   // US-082
+        'print_summary' => 'طباعة الملخص',   // US-080
+        'download_summary' => 'تنزيل الملخص',   // US-080
     ],
 
     // Who did it, when it was not a staff member's own action (FSD §4.1, SET-10).

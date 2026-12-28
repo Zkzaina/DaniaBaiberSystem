@@ -152,7 +152,7 @@ These settle the open decisions referenced in the developer prompts ("follow the
 ## Audit trail (US-017, 23-12-2026)
 - audit_logs lines cannot be changed or deleted, in MySQL too: triggers raise SQLSTATE 45000 on UPDATE and DELETE. Never write a prune job or a test that deletes lines (create the record with `Model::withoutEvents()` instead).
 - The triggers need `log_bin_trust_function_creators=1` on every MySQL server (each machine and the test server); see docs/SETUP.md step 5. Without it `php artisan migrate` fails with error 1419.
-- SET-10 names records through App\Support\AuditTrail::types() (record type, the column that names it, the screen that opens it). A story that audits a new kind of record adds it there; the booking link waits for BKG-07 (US-048).
+- SET-10 names records through App\Support\AuditTrail::types() (record type, the column that names it, the screen that opens it). A story that audits a new kind of record adds it there («a|b» names the record by b when a is empty), and names a new action in lang/ar/audit.php: tests/Feature/US-017 fails for a literal Audit::log key or a docAudit() with no Arabic name.
 
 ## Contract terms (US-014, 24-12-2026)
 - The five SET-06 terms and the footer note are settings (terms_cancellation, terms_deposit, terms_security, terms_fines, terms_other, footer_note), seeded empty until the team approves a starting text.
@@ -358,7 +358,7 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - AmmanTime::parseMoment() reads the typed date (dd/mm/yyyy) and time (12-hour or 24-hour) of CMP-09 fields; FIN-02 and FIN-03 both use it.
 
 ## Contract (US-052, 25-12-2026)
-- DOC-01 is App\Livewire\Documents\ContractPage (route doc01), for every booking type and status. App\Support\BookingContract is the only place its data is read: find() names every column it takes, and nothing there reads a cost, a supplier, a payable, the team, a commission or a profit (BR-071; a test checks the queries). US-039 adds one line per active fine beside «السعر النهائي» (the total already follows BookingBalance::due()) and US-038 the security in place of «لا يوجد تأمين.», both in BookingContract and print/contract.blade.php.
+- DOC-01 is App\Livewire\Documents\ContractPage (route doc01), for every booking type and status. App\Support\BookingContract is the only place its data is read: find() names every column it takes, and nothing there reads a cost, a supplier, a payable, the team, a commission or a profit (BR-071; a test checks the queries). It shows one line per active fine beside «السعر النهائي» (they add up to BookingBalance::due()) and the security deposit with its amount, type and state.
 - The terms are kept on the booking when it is confirmed (team decision 2): ContractTerms::keep(), called by ConfirmationEffects::apply(), imports included, writes bookings.contract_terms_snapshot. Every print reads ContractTerms::of($booking): the kept terms; the terms saved now for a draft, and for a booking confirmed before any term was written.
 - A document that can run past one page goes inside `<x-print-pages :watermark="…">` (a head slot; blocks kept whole; data-split="rows" for a table; data-split="text" for long text). It deals itself out to A4 pages in the browser, so the preview, the paper and the PDF have the same pages, page numbers and watermark. `<x-doc-page>` and Printer wait for window.sheetReady. ORG-02 can use it; do not write another page engine.
 
@@ -648,3 +648,10 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - A notice may keep a full link made with route(): Notification::target() keeps the path of an address of this site, and any other address opens the home page.
 - A wide table whose last title is hidden (`.sr`) goes in a box with `position:relative`, or that title widens the whole page on a computer.
 - Open: removing a supplier item from a confirmed booking (AC-6: N-11, and its payable cancelled) waits until US-087 opens the lines of a confirmed booking. ConfirmationEffects::supplierPayables() (US-036) writes the cost of one piece, not of the quantity. Both tests are written and skipped in tests/Feature/US-028/SupplierMessagesTest.php.
+
+## Browser notifications and the installed app (US-003, 28-12-2026)
+- App\Support\PushDevices is the one place for «إشعارات المتصفح» (AUTH-04, A-97): one push_subscriptions row per browser, known by the cookie dania_device. It ends with the switch, a sign-out, Accounts::endSessions(), or another user signing in on the same browser.
+- Notices::send() hands every new notice to App\Contracts\WebPush for the user's registered browsers. The «log» driver sends nothing, like WhatsApp; the real driver, and the «push» event in public/sw.js, are not built yet.
+- The keys come from `php artisan push:keys`, once on every machine (docs/SETUP.md step 11), and stay in .env. Never replace them: every registered device would stop.
+- public/manifest.webmanifest and public/sw.js belong to the internal system; the public website does not load them. public/js/dania-account.js runs the switch and the install button.
+- Never use the class .hdr inside a page: it is the sticky bar at the top (dania.css).

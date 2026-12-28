@@ -4,9 +4,11 @@ namespace App\Support;
 
 use App\Enums\BookingStatus;
 use App\Enums\BookingType;
+use App\Enums\FineStatus;
 use App\Enums\LineType;
 use App\Enums\TransactionStatus;
 use App\Models\Booking;
+use App\Models\BookingFine;
 use App\Models\BookingItem;
 use App\Models\Branch;
 use App\Models\ContractElement;
@@ -17,8 +19,7 @@ use Illuminate\Support\Collection;
  * so nothing here ever reads a cost, a payable, a supplier, a team member or a profit (BR-071): find() names every
  * column it takes, and a new one is added only when the contract itself needs it.
  *
- * Still to come: US-039 adds one line per active fine beside «السعر النهائي» (the total already follows
- * BookingBalance::due()), and US-038 the security deposit in place of «لا يوجد تأمين.».
+ * The active fines stand beside «السعر النهائي» (US-039) and the security deposit has its own part (US-038).
  */
 final class BookingContract
 {
@@ -53,11 +54,13 @@ final class BookingContract
             'details' => self::details($b),
             'elements' => $b->type === BookingType::Event ? self::elements($b) : null,
             'lines' => $b->type === BookingType::Henna ? null : self::lines($b),
+            'fines' => self::fines($b),
             'due' => BookingBalance::due($b),
             'payments' => self::payments($b),
             'paid' => BookingBalance::paid($b),
             'remaining' => BookingBalance::remaining($b),
             'security' => in_array($b->type, [BookingType::Event, BookingType::Rental], true),
+            'deposit' => self::deposit($b),
             'terms' => ContractTerms::of($b),
         ];
     }
@@ -149,6 +152,43 @@ final class BookingContract
             'qty' => $l->line_type === LineType::OtherRequest ? '—' : (string) $l->qty,
             'details' => implode(' · ', $details) ?: '—',
             'kid' => $kid,
+        ];
+    }
+
+    /**
+     * «غرامة: {النوع}», one line per active fine: with the final price they add up to «الإجمالي المستحق».
+     *
+     * @return list<array{type: string, amount: int}>
+     */
+    private static function fines(Booking $b): array
+    {
+        return BookingFine::query()->where('booking_id', $b->id)->where('status', FineStatus::Active->value)
+            ->with('violationType:id,name')->orderBy('id')->get(['id', 'violation_type_id', 'amount_fils'])
+            ->map(fn (BookingFine $f) => ['type' => (string) $f->violationType?->name, 'amount' => (int) $f->amount_fils])
+            ->all();
+    }
+
+    /**
+     * «التأمين»: the amount, the type and the state (prototype: returned, reduced by the fines taken from it, or held).
+     *
+     * @return array<string, string>|null label => value; null when the booking has no deposit
+     */
+    private static function deposit(Booking $b): ?array
+    {
+        $s = SecurityDeposits::current($b);
+        if ($s === null) {
+            return null;
+        }
+        $deducted = SecurityDeposits::deducted($s);
+
+        return [
+            'المبلغ' => money((int) $s->amount_fils),
+            'النوع' => $s->type->label(),
+            'الحالة' => match (true) {
+                $s->refunded_at !== null => 'مُرجَع',
+                $deducted > 0 => 'مخصوم منه '.money($deducted),
+                default => 'محتجز',
+            },
         ];
     }
 

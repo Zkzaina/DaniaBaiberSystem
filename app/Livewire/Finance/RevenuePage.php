@@ -257,6 +257,40 @@ class RevenuePage extends Component
         $this->selected = array_values(array_diff($this->selected, [$id]));
     }
 
+    /** «تحديد الكل» (prototype, on a computer): ticks every pending entry of the page shown, or clears them when all are ticked. */
+    public function togglePage(): void
+    {
+        $pending = $this->pendingOnPage();
+        $this->selected = $this->allTicked()
+            ? array_values(array_diff($this->selected, $pending))
+            : array_values(array_unique([...$this->selected, ...$pending]));
+    }
+
+    public function allTicked(): bool
+    {
+        $pending = $this->pendingOnPage();
+
+        return $pending !== [] && array_diff($pending, $this->selected) === [];
+    }
+
+    /** @return list<string> */
+    private function pendingOnPage(): array
+    {
+        return $this->listRows->getCollection()->where('status', TransactionStatus::Pending)->map(fn (Transaction $t) => (string) $t->id)->values()->all();
+    }
+
+    /** An entry the search or the filters hide, or one no longer pending, is not ticked any more (prototype). */
+    private function dropHiddenTicks(): void
+    {
+        if ($this->selected === []) {
+            return;
+        }
+
+        $shown = $this->filteredListQuery()->reorder()->where('transactions.status', TransactionStatus::Pending->value)
+            ->whereIn('transactions.id', array_map('intval', $this->selected))->pluck('transactions.id')->all();
+        $this->selected = array_values(array_filter($this->selected, fn ($id) => in_array((int) $id, $shown, true)));
+    }
+
     /** C-404 «تأكيد {العدد} حركات بمجموع {المبلغ} د.أ؟» for the rows ticked: [count, amount as typed]. */
     public function selectionSummary(): array
     {
@@ -288,6 +322,8 @@ class RevenuePage extends Component
 
     public function render()
     {
+        $this->dropHiddenTicks();
+
         return view('livewire.finance.revenue')
             ->layout('components.layouts.app', ['title' => 'الإيرادات', 'screen' => 'FIN-01']);
     }
