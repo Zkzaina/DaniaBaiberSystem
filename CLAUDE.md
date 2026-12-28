@@ -666,3 +666,8 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - FIN-03, BKG-17 and ORG-01 keep a page address of their own and are drawn as windows (`.ov.sheet` with `.mdl`). The buttons of a window stand in `.mdl-f`, outside its form: `<button type="submit" form="…">`.
 - Shared classes, next to the COM-01 block of dania.css: `.ftop` (filter row), `.pickl` (pick list), `.chk` (✓/✗ checks), `.warnbox` and `.errbox` (with the alert icon), `details.bsec` (folding section), `.org-team`. BKG-15 takes its checks from CompletionWindow::checks().
 - A table whose last title is hidden (`.sr`) needs `position:relative` on its scroll box, or the page is wider than a phone.
+
+## Shared demo data (28-12-2026)
+- `php artisan demo:load` (App\Support\DemoData) fills an empty development database from docs/demo-data/demo-data.xlsx, the export of the team's shared Google Sheet. It runs only with APP_ENV local or testing and the «log» WhatsApp driver. It adds what is missing, by phone, name or booking number, and never changes or deletes a row.
+- The bookings go through the same classes as the screens (ConfirmationEffects, PaymentRecorder, RevenueEntries, BookingTeam …) with the clock set to each day. A story that changes one of them runs tests/Feature/DemoData too.
+- A new column or sheet is added in both places: the Google Sheet and the file. Never put a password or a real customer in them.
