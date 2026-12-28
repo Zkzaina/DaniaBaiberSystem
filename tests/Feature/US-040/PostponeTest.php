@@ -87,7 +87,7 @@ function ppWindow(Booking $b, ?User $as = null)
 function ppWithoutDate(Booking $b, string $reason = ''): void
 {
     ppWindow($b)->set('mode', 'none')->set('reason', $reason)->call('save')->assertDispatched('confirm-postpone')
-        ->call('commit')->assertDispatched('postpone-closed');
+        ->call('confirmAnswer')->assertDispatched('postpone-closed');
 }
 
 it('US-040 AC-1 a confirmed booking with 3 freelancers, postponed with no date: status «مؤجل», the 3 get N-06 and the prep task is held', function () {
@@ -125,7 +125,7 @@ it('US-040 AC-2 a postponed booking gets a new date: confirmed again, the prep t
     $paid = Booking::find($b->id)->paid_fils;
 
     ppWindow(Booking::find($b->id))->set('mode', 'new')->set('date', '25/07/2027')->set('start', '7:00 م')->set('end', '11:00 م')
-        ->call('save')->assertDispatched('confirm-postpone')->call('commit')->assertDispatched('postpone-closed');
+        ->call('save')->assertDispatched('confirm-postpone')->call('confirmAnswer')->assertDispatched('postpone-closed');
 
     $b->refresh();
     expect($b->status)->toBe(BookingStatus::Confirmed)
@@ -197,7 +197,7 @@ it('US-040 a booking changed by someone else since the window opened: E-905 show
     $window = ppWindow($b)->set('mode', 'none')->call('save');
     Booking::query()->whereKey($b->id)->update(['version' => $b->version + 1]);
 
-    $window->call('commit')->assertDispatched('dania-toast', fn ($name, $p) => $p['text'] === msg('E-905'));
+    $window->call('confirmAnswer')->assertDispatched('dania-toast', fn ($name, $p) => $p['text'] === msg('E-905'));
 
     expect(Booking::find($b->id)->status)->toBe(BookingStatus::Confirmed);
 });
@@ -222,7 +222,7 @@ it('US-040 the warehouse is told: N-18 «عُلّقت» when a task is held, «�
         ->toBe('عُلّقت مهمة '.$task->number.' حتى يتحدد موعد جديد.');
 
     ppWindow(Booking::find($b->id))->set('mode', 'new')->set('date', '25/07/2027')->set('start', '7:00 م')->set('end', '11:00 م')
-        ->call('save')->call('commit');
+        ->call('save')->call('confirmAnswer');
     expect(Notification::query()->where('code', 'N-18')->where('user_id', $this->wh->id)->latest('id')->value('text'))
         ->toBe('تم تعديل مهمة '.$task->number.': الموعد تغيّر.');
 });

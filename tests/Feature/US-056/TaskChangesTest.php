@@ -259,7 +259,7 @@ it('US-056 a held task takes the new items and stays «معلّقة»; its new d
     $b = tchBooking();
     tchReady($b);
     $window = fn () => Livewire::actingAs($this->em)->test(PostponeWindow::class, ['bookingId' => $b->id, 'version' => Booking::find($b->id)->version]);
-    $window()->set('mode', 'none')->call('save')->call('commit')->assertDispatched('postpone-closed');
+    $window()->set('mode', 'none')->call('save')->call('confirmAnswer')->assertDispatched('postpone-closed');
     [$prep] = tchTasks($b);
     expect($prep->status)->toBe(WarehouseTaskStatus::Suspended)->and($prep->due_at)->toBeNull();
 
@@ -268,7 +268,7 @@ it('US-056 a held task takes the new items and stays «معلّقة»; its new d
     [$prep] = tchTasks($b);
     expect($prep->status)->toBe(WarehouseTaskStatus::Suspended)->and($prep->due_at)->toBeNull()->and($prep->change_summary)->toBe('أُضيف: كرسي ×10');
 
-    $window()->set('mode', 'new')->set('date', '28/12/2026')->set('start', '7:00 م')->set('end', '11:00 م')->call('save')->call('commit')->assertDispatched('postpone-closed');
+    $window()->set('mode', 'new')->set('date', '28/12/2026')->set('start', '7:00 م')->set('end', '11:00 م')->call('save')->call('confirmAnswer')->assertDispatched('postpone-closed');
     [$prep, $return] = tchTasks($b);
     expect($prep->status)->toBe(WarehouseTaskStatus::New)->and($prep->due_at->format('Y-m-d'))->toBe('2026-12-27')
         ->and($prep->change_summary)->toBe('أُضيف: كرسي ×10 · الموعد تغيّر')->and($prep->confirmed_by)->toBeNull()
@@ -302,7 +302,7 @@ it('US-056 a new time saved in BKG-03 puts a «جاهزة» task back to «جد�
 
     Livewire::actingAs($this->wh)->test(PrepPage::class, ['task' => (string) $prep->id])->call('confirm')->assertRedirect(route('wh01'));
     Livewire::actingAs($this->em)->test(PostponeWindow::class, ['bookingId' => $b->id, 'version' => Booking::find($b->id)->version])
-        ->set('mode', 'new')->set('date', '30/12/2026')->set('start', '7:00 م')->set('end', '11:00 م')->call('save')->call('commit')->assertDispatched('postpone-closed');
+        ->set('mode', 'new')->set('date', '30/12/2026')->set('start', '7:00 م')->set('end', '11:00 م')->call('save')->call('confirmAnswer')->assertDispatched('postpone-closed');
     expect(tchTasks($b)[0])->status->toBe(WarehouseTaskStatus::New)->change_summary->toBe('الموعد تغيّر');
 });
 

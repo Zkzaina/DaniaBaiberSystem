@@ -66,7 +66,7 @@ it('US-043 AC-1 a booking Sara created and follows: moving the follow-up to Lina
         ->set('note', 'تكملين معه')
         ->call('save')
         ->assertDispatched('confirm-followup', fn ($name, $p) => $p['name'] === 'لينا')
-        ->call('commit')
+        ->call('confirmAnswer')
         ->assertDispatched('followup-closed');
 
     $b = test()->booking->fresh();
@@ -134,7 +134,7 @@ it('US-043 E-905 when the booking changed after the window opened: nothing moves
     $window = followWindow();
     Booking::query()->whereKey(test()->booking->id)->update(['version' => test()->booking->version + 1]);
 
-    $window->set('new_responsible_id', (string) test()->lina->id)->call('commit')
+    $window->set('new_responsible_id', (string) test()->lina->id)->call('confirmAnswer')
         ->assertDispatched('dania-toast', fn ($name, $p) => $p['text'] === msg('E-905'))
         ->assertDispatched('followup-closed');
 

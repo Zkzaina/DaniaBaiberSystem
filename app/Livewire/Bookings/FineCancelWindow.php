@@ -14,7 +14,7 @@ use Livewire\Component;
 use Throwable;
 
 /**
- * BKG-07 #41 «إلغاء الغرامة» (US-039, C-111): a reason is required; the answer («إلغاء الغرامة») calls commit(), which cancels
+ * BKG-07 #41 «إلغاء الغرامة» (US-039, C-111): a reason is required; the answer («إلغاء الغرامة») calls confirmAnswer(), which cancels
  * through BookingFines (E-121 when the fine was collected and its entry is confirmed; A-50).
  */
 class FineCancelWindow extends Component
@@ -55,7 +55,7 @@ class FineCancelWindow extends Component
     }
 
     /** After C-111. */
-    public function commit(): void
+    public function confirmAnswer(): void
     {
         $fine = $this->fine();
         if ($fine === null) {

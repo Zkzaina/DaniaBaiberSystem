@@ -1,6 +1,6 @@
-{{-- BKG-16 «نقل المتابعة» (US-043): a window over BKG-07. «نقل» asks C-112 and the answer calls commit(). --}}
+{{-- BKG-16 «نقل المتابعة» (US-043): a window over BKG-07. «نقل» asks C-112 and the answer calls confirmAnswer(). --}}
 <div x-data x-on:keydown.escape.window="$wire.close()"
-     x-on:confirm-followup.window="Dania.confirm({ code: 'C-112', vars: { 'الرقم': $event.detail.number, 'الاسم': $event.detail.name }, then: () => $wire.commit() })">
+     x-on:confirm-followup.window="Dania.confirm({ code: 'C-112', vars: { 'الرقم': $event.detail.number, 'الاسم': $event.detail.name }, then: () => $wire.confirmAnswer() })">
     <div class="ov sheet" x-on:click.self="$wire.close()">
         <div class="mdl" role="dialog" aria-modal="true" aria-labelledby="transfer-title" data-transfer-window>
             <div class="mdl-h">

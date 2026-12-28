@@ -64,7 +64,7 @@ test('US-044-b AC-1 a draft with no payment goes to the bin after C-002 and S-00
     Livewire::actingAs($this->em)->test(DeleteDraftWindow::class, ['bookingId' => $b->id, 'version' => $b->version])
         ->call('ask')
         ->assertDispatched('confirm-draft-delete')
-        ->call('commit')
+        ->call('confirmAnswer')
         ->assertRedirect(route('bkg01'));
 
     expect(Booking::find($b->id))->toBeNull();

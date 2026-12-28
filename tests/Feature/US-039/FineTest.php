@@ -171,7 +171,7 @@ test('US-039 AC-5 an active fine with an unconfirmed entry is cancelled with a r
         ->set('reason', 'الغرامة كانت على حجز آخر')
         ->call('ask')
         ->assertDispatched('confirm-fine-cancel')
-        ->call('commit')
+        ->call('confirmAnswer')
         ->assertDispatched('fine-closed');
 
     $fine->refresh();
