@@ -34,6 +34,7 @@ use App\Support\AmmanTime;
 use App\Support\Audit;
 use App\Support\BookingChanges;
 use App\Support\BookingConflicts;
+use App\Support\BookingDifference;
 use App\Support\BookingLines;
 use App\Support\BookingNumbers;
 use App\Support\BookingTeam;
@@ -1192,7 +1193,7 @@ class EventBookingForm extends Component
         // US-087b: the change is worked out against the saved booking, before anything is written (review change)
         $plan = $this->editing ? BookingChanges::plan($b, $values) : null;
         $b->fill($values);
-        $b->withAuditRows([...$this->elementAndPhotoRows($b), ...($plan['audit'] ?? [])]);
+        $b->withAuditRows([...$this->elementAndPhotoRows($b), ...($plan['audit'] ?? []), ...($this->editing ? BookingDifference::rows($b) : [])]);
         if (! $b->isDirty() && $b->extraAuditRows === []) {
             return $b;   // nothing changed
         }
@@ -1202,6 +1203,7 @@ class EventBookingForm extends Component
         $this->saveElements($b);
         $this->savePhotos('photos', $b, Booking::PHOTOS);
         if ($plan !== null) {
+            BookingDifference::move($b, auth()->user());   // paid above the new price: to her credit (BR-080)
             $this->changeTasks = BookingChanges::apply($b, $plan);
             $this->changePlan = $plan;
         }
@@ -1234,7 +1236,9 @@ class EventBookingForm extends Component
             return [];
         }
 
-        return [...$b->previewChanges($this->values()), ...$this->elementAndPhotoRows($b)];
+        $values = $this->values();
+
+        return [...$b->previewChanges($values), ...$this->elementAndPhotoRows($b), ...BookingDifference::rows((clone $b)->fill($values))];
     }
 
     /**

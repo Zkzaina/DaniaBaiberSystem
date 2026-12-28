@@ -144,10 +144,13 @@ final class BookingFines
 
             $fine->update(['status' => FineStatus::Cancelled, 'cancel_reason' => $reason, 'cancelled_by' => $by->id, 'cancelled_at' => now()]);
             BookingBalance::refresh($b);
+            $difference = BookingDifference::rows($b);   // a fine already paid with another payment: its money is hers again
+            BookingDifference::move($b, $by);
             Audit::log('fine_cancel', $b, [
                 Audit::row('الغرامة', FineStatus::Active->label(), FineStatus::Cancelled->label()),
                 Audit::row('المبلغ', null, Money::format((int) $fine->amount_fils)),
                 Audit::row('سبب الإلغاء', null, $reason),
+                ...$difference,
             ], $by);
         });
     }

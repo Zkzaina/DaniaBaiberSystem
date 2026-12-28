@@ -3,14 +3,17 @@
 namespace App\Support;
 
 use App\Enums\FineStatus;
+use App\Enums\PaymentMethod;
 use App\Enums\TransactionStatus;
 use App\Models\Booking;
 use App\Models\BookingFine;
 use App\Models\BookingPayment;
+use App\Models\CreditEntry;
 
 /**
  * A booking's money (BKG-07 rule 2, A-49): total due = final price + active fines; paid = the customer payments
- * whose revenue entry is not cancelled (pending or confirmed); remaining = total due − paid, never below 0.
+ * whose revenue entry is not cancelled (pending or confirmed), less what moved to her credit when the price went down
+ * (BookingDifference); remaining = total due − paid, never below 0.
  * Fines join with US-039 (activeFines).
  */
 final class BookingBalance
@@ -19,7 +22,23 @@ final class BookingBalance
     {
         return (int) $b->payments()
             ->whereHas('transaction', fn ($t) => $t->where('status', '!=', TransactionStatus::Cancelled->value))
+            ->sum('amount_fils') - self::moved($b->id);
+    }
+
+    /** The payments not cancelled of one method. */
+    public static function paidBy(Booking $b, PaymentMethod $method): int
+    {
+        return (int) $b->payments()->where('method', $method->value)
+            ->whereHas('transaction', fn ($t) => $t->where('status', '!=', TransactionStatus::Cancelled->value))
             ->sum('amount_fils');
+    }
+
+    /** What moved from the booking to the customer's credit after its price went down; with a payment, before that payment. */
+    public static function moved(int $bookingId, ?BookingPayment $before = null): int
+    {
+        return (int) CreditEntry::query()->where('booking_id', $bookingId)->where('is_difference', true)
+            ->when($before, fn ($q) => $q->where('created_at', '<', $before->created_at))
+            ->get()->sum(fn (CreditEntry $e) => $e->signedFils());
     }
 
     /**
@@ -32,7 +51,7 @@ final class BookingBalance
             ->whereHas('transaction', fn ($t) => $t->where('status', '!=', TransactionStatus::Cancelled->value))
             ->where(fn ($q) => $q->where('paid_at', '<', $p->paid_at)
                 ->orWhere(fn ($q) => $q->where('paid_at', $p->paid_at)->where('id', '<=', $p->id)))
-            ->sum('amount_fils');
+            ->sum('amount_fils') - self::moved($p->booking_id, $p);
     }
 
     /** Active fines on the booking (US-039): the amounts that count in the total due and in the profit (BR-084). */

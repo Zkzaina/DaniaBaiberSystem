@@ -13,11 +13,11 @@ class CreditEntry extends Model
 
     protected $table = 'customer_credit_ledger';
 
-    protected $fillable = ['customer_id', 'booking_id', 'direction', 'amount_fils', 'payment_id', 'note', 'created_by'];
+    protected $fillable = ['customer_id', 'booking_id', 'direction', 'amount_fils', 'payment_id', 'note', 'is_difference', 'created_by'];
 
     protected function casts(): array
     {
-        return ['direction' => CreditDirection::class, 'amount_fils' => 'integer'];
+        return ['direction' => CreditDirection::class, 'amount_fils' => 'integer', 'is_difference' => 'boolean'];
     }
 
     public function customer(): BelongsTo

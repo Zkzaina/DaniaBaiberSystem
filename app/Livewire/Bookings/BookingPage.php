@@ -663,13 +663,14 @@ class BookingPage extends Component
             if ($p->transaction?->status !== TransactionStatus::Cancelled) {
                 $run += $p->amount_fils;
             }
-            $after[$p->id] = max(0, $due - $run);
+            $after[$p->id] = max(0, $due - $run + BookingBalance::moved($b->id, $p));
         }
 
         return [
             'payments' => $payments,
             'remainingAfter' => $after,
-            'creditUses' => CreditEntry::query()->where('booking_id', $b->id)->where('direction', CreditDirection::Out->value)->orderBy('id')->get(),
+            'creditUses' => CreditEntry::query()->where('booking_id', $b->id)
+                ->where(fn ($q) => $q->where('direction', CreditDirection::Out->value)->orWhere('is_difference', true))->orderBy('id')->get(),
             'pointUses' => $payments->filter(fn ($p) => $p->method === PaymentMethod::LoyaltyPoints && $p->transaction?->status !== TransactionStatus::Cancelled)->values(),
         ];
     }

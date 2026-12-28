@@ -153,6 +153,7 @@ final class RevenueEntries
     {
         SecurityDeposits::entryCancelled($tx);   // US-038: a cancelled deposit entry frees the deposit (A-53)
         $payment = $tx->payment;
+        $rows = $payment ? BookingDifference::paymentCancelled($payment, $by) : [];   // before refresh(), which reads it
         if ($tx->booking) {
             BookingBalance::refresh($tx->booking);
         }
@@ -164,7 +165,7 @@ final class RevenueEntries
             ]);
         }
 
-        return $payment ? LoyaltyReversals::cancelled($payment, $by) : [];   // US-086-a: points taken back or given back
+        return $payment ? [...$rows, ...LoyaltyReversals::cancelled($payment, $by)] : [];   // US-086-a: points taken back or given back
     }
 
     public static function label(TransactionStatus $s): string
