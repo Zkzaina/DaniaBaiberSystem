@@ -660,3 +660,8 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - When a confirmed or postponed booking's price goes down below what was paid, the difference becomes the customer's credit: 600 paid, new price 62, credit 538 (BR-080). App\Support\BookingDifference is the one place that moves it, called by BKG-03 «حفظ التعديلات», BKG-04 edit and a cancelled fine. A story that lowers a total some other way calls move() in its transaction.
 - The payments, their entries and the boxes stay as they are. The line in customer_credit_ledger has is_difference = true, and BookingBalance::paid() takes it off, so a later cancellation never gives the same money twice. Never add up booking_payments by hand: read BookingBalance.
 - With no customer the money stays as revenue (A-13); money paid with points never becomes credit. A price that goes up again takes nothing from the credit: she pays the remaining. Cancelling the payment itself in FIN-01 takes its money out of the credit.
+
+## Shared demo data (28-12-2026)
+- `php artisan demo:load` (App\Support\DemoData) fills an empty development database from docs/demo-data/demo-data.xlsx, the export of the team's shared Google Sheet. It runs only with APP_ENV local or testing and the «log» WhatsApp driver. It adds what is missing, by phone, name or booking number, and never changes or deletes a row.
+- The bookings go through the same classes as the screens (ConfirmationEffects, PaymentRecorder, RevenueEntries, BookingTeam …) with the clock set to each day. A story that changes one of them runs tests/Feature/DemoData too.
+- A new column or sheet is added in both places: the Google Sheet and the file. Never put a password or a real customer in them.

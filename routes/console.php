@@ -1,6 +1,7 @@
 <?php
 
 use App\Support\Backups\BackupRunner;
+use App\Support\DemoData;
 use App\Support\EventReminders;
 use App\Support\MorningSummary;
 use App\Support\ReturnReminders;
@@ -96,3 +97,30 @@ Artisan::command('push:keys', function () {
 
     return 0;
 })->purpose('Make the keys of the browser notifications and keep them in .env');
+
+// The shared demo data of docs/demo-data/demo-data.xlsx (App\Support\DemoData): the same customers, catalogue and bookings on
+// every development machine. Adds only what is missing; never on a real server, never with a real WhatsApp provider.
+Artisan::command('demo:load {file? : Another workbook with the same sheets}', function () {
+    if (! app()->environment('local', 'testing') || config('services.whatsapp.driver') !== 'log') {
+        $this->error('Only on a development machine with the «log» WhatsApp driver.');
+
+        return 1;
+    }
+    $password = (string) env('SEED_PASSWORD');
+    if (strlen($password) < 8 || ! preg_match('/\pL/u', $password) || ! preg_match('/\d/', $password)) {
+        $this->error('Put SEED_PASSWORD in .env: at least 8 characters with a letter and a number.');
+
+        return 1;
+    }
+    $path = $this->argument('file') ?? base_path('docs/demo-data/demo-data.xlsx');
+    if (! is_file($path)) {
+        $this->error('No such file: '.$path);
+
+        return 1;
+    }
+
+    DemoData::load($path, $password, fn (string $sheet, int $added) => $this->line($sheet.': '.$added));
+    $this->info('Done. The demo users sign in with SEED_PASSWORD.');
+
+    return 0;
+})->purpose('Fill the development database with the shared demo data');
