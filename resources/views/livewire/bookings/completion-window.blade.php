@@ -15,7 +15,7 @@
                     @foreach ($checks as $c)
                         <div data-check="{{ $c['key'] }}">
                             <span @class(['ok' => $c['ok'], 'no' => ! $c['ok'] && $c['block'], 'wn' => ! $c['ok'] && ! $c['block']])>{{ $c['ok'] ? '✓' : '✗' }}</span>
-                            <span>{{ $c['text'] }}@unless ($c['ok'])<small style="color:var({{ $c['block'] ? '--err' : '--warn' }})">{{ $c['message'] }}</small>@endunless</span>
+                            <span>{{ $c['text'] }}@unless ($c['ok'])<small @if ($c['key'] === 'returns') data-w102 @endif style="color:var({{ $c['block'] ? '--err' : '--warn' }})">{{ $c['message'] }}</small>@endunless</span>
                         </div>
                     @endforeach
                 </div>

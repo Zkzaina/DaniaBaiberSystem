@@ -188,7 +188,7 @@ class CommissionsPage extends Component
             'hennaRate' => Settings::formatPercent(Settings::int('henna_rate')),
             'hennaMin' => Money::number(Settings::int('henna_threshold')),
             'branches' => $this->isStaffView() ? collect() : Branch::query()->orderBy('sort')->orderBy('id')->get(['id', 'name']),
-        ])->layout('components.layouts.app', ['title' => $this->isStaffView() ? 'عمولتي' : 'العمولات الشهرية', 'screen' => 'COM-01']);
+        ])->layout('components.layouts.app', ['title' => 'العمولات الشهرية', 'screen' => 'COM-01']);
     }
 
     private function moveTo(string $month): void
