@@ -24,5 +24,5 @@ interface WhatsApp
      *
      * @throws WhatsAppConnectionFailed with the reason shown in E-814
      */
-    public function testConnection(string $provider, string $accountId, string $apiKey, string $sender): array;
+    public function testConnection(string $provider, string $accountId, string $apiKey, string $phoneNumberId, string $sender): array;
 }
