@@ -14,7 +14,7 @@ use Throwable;
 
 /**
  * BKG-07 #18 «حذف المسودة» (US-044-b): opened by the «المزيد» item. C-002 asks in the browser on opening; the answer
- * («حذف») calls commit(), which moves the draft to the recycle bin (S-002) and takes the user to BKG-01. «تراجع» goes back
+ * («حذف») calls confirmAnswer(), which moves the draft to the recycle bin (S-002) and takes the user to BKG-01. «تراجع» goes back
  * to the booking.
  */
 class DeleteDraftWindow extends Component
@@ -50,7 +50,7 @@ class DeleteDraftWindow extends Component
     }
 
     /** After C-002 («حذف»): moves the draft to the bin, then BKG-01 with S-002. */
-    public function commit()
+    public function confirmAnswer()
     {
         $b = $this->booking();
         if ($b === null) {

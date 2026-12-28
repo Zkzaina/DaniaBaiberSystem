@@ -103,7 +103,7 @@ test('US-038 AC-2 a refundable deposit goes back as a paid «رد تأمين» o
         ->set('paid_time', AmmanTime::time('09:00'))
         ->call('save')
         ->assertDispatched('confirm-security-refund')
-        ->call('commit')
+        ->call('confirmAnswer')
         ->assertHasNoErrors();
 
     $payable = Payable::where('type', 'security_refund')->sole();

@@ -1,7 +1,7 @@
 {{-- BKG-14 «إلغاء الحجز» (US-041): a window over BKG-07. «إلغاء الحجز» is disabled until a reason is typed; it asks C-107
-     and the answer («إلغاء الحجز») calls commit(). --}}
+     and the answer («إلغاء الحجز») calls confirmAnswer(). --}}
 <div x-data x-on:keydown.escape.window="$wire.close()"
-     x-on:confirm-cancel.window="Dania.confirm({ code: 'C-107', danger: true, vars: { 'الرقم': $event.detail.number }, then: () => $wire.commit() })">
+     x-on:confirm-cancel.window="Dania.confirm({ code: 'C-107', danger: true, vars: { 'الرقم': $event.detail.number }, then: () => $wire.confirmAnswer() })">
     <div class="ov sheet" x-on:click.self="$wire.close()">
         <div class="mdl" role="dialog" aria-modal="true" aria-labelledby="cancel-title" data-cancel-window>
             <div class="mdl-h">

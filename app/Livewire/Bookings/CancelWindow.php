@@ -16,7 +16,7 @@ use Livewire\Component;
 
 /**
  * BKG-14 «إلغاء الحجز» (US-041): a window over BKG-07 («المزيد» #12). «إلغاء الحجز» is disabled until a reason is typed;
- * it asks C-107 in the browser, and the answer calls commit(), which cancels through BookingCancellation.
+ * it asks C-107 in the browser, and the answer calls confirmAnswer(), which cancels through BookingCancellation.
  */
 class CancelWindow extends Component
 {
@@ -81,7 +81,7 @@ class CancelWindow extends Component
     }
 
     /** C-107 answered «إلغاء الحجز»: cancels the booking and its effects. */
-    public function commit(): void
+    public function confirmAnswer(): void
     {
         $b = $this->booking();
         if ($b === null) {

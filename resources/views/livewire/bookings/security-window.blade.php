@@ -4,7 +4,7 @@
     use App\Support\Money;
 @endphp
 <div x-data x-on:keydown.escape.window="$wire.close()"
-     x-on:confirm-security-refund.window="Dania.confirm({ code: 'C-110', vars: { 'المبلغ': $event.detail.amount, 'الفرع': $event.detail.branch }, then: () => $wire.commit() })">
+     x-on:confirm-security-refund.window="Dania.confirm({ code: 'C-110', vars: { 'المبلغ': $event.detail.amount, 'الفرع': $event.detail.branch }, then: () => $wire.confirmAnswer() })">
     <div class="ov sheet paysheet" x-on:click.self="$wire.close()">
         <div class="mdl" role="dialog" aria-modal="true" aria-labelledby="security-title" data-security-window data-mode="{{ $mode }}">
             <div class="mdl-h">

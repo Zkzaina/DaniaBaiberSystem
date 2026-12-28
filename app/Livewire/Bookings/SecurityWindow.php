@@ -106,7 +106,7 @@ class SecurityWindow extends Component
     }
 
     /** After C-110 («رد التأمين»). */
-    public function commit(): void
+    public function confirmAnswer(): void
     {
         $b = $this->booking();
         $this->trimInputs();

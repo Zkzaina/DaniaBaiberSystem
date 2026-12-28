@@ -1,6 +1,6 @@
-{{-- BKG-07 #41 «إلغاء الغرامة» (US-039): a reason is required; C-111 asks in the browser, and the answer calls commit(). --}}
+{{-- BKG-07 #41 «إلغاء الغرامة» (US-039): a reason is required; C-111 asks in the browser, and the answer calls confirmAnswer(). --}}
 <div x-data x-on:keydown.escape.window="$wire.close()"
-     x-on:confirm-fine-cancel.window="Dania.confirm({ code: 'C-111', danger: true, vars: { 'النوع': $event.detail.type, 'المبلغ': $event.detail.amount }, then: () => $wire.commit() })">
+     x-on:confirm-fine-cancel.window="Dania.confirm({ code: 'C-111', danger: true, vars: { 'النوع': $event.detail.type, 'المبلغ': $event.detail.amount }, then: () => $wire.confirmAnswer() })">
     <div class="ov sheet" x-on:click.self="$wire.close()">
         <div class="mdl" role="dialog" aria-modal="true" aria-labelledby="fine-cancel-title" data-fine-cancel-window>
             <div class="mdl-h">

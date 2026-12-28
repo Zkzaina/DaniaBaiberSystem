@@ -90,7 +90,7 @@ it('US-041 AC-1 a confirmed booking whose customer paid the 100 JOD deposit: can
     $b = cxEvent();
 
     cxWindow($b)->set('reason', 'طلب العميل')->call('save')->assertDispatched('confirm-cancel')
-        ->call('commit')->assertDispatched('cancel-closed');
+        ->call('confirmAnswer')->assertDispatched('cancel-closed');
 
     expect(Booking::find($b->id))->status->toBe(BookingStatus::Cancelled)
         ->and(Booking::find($b->id)->cancel_reason)->toBe('طلب العميل');
@@ -115,7 +115,7 @@ it('US-041 AC-2 a commission counted in an earlier month: a negative line of the
     expect($counted->month)->toBe('2026-11')->and($counted->amount_fils)->toBe(13_000);
 
     $this->travelTo(CarbonImmutable::parse('2026-12-24 10:00', 'Asia/Amman'));
-    cxWindow($b)->set('reason', 'تغيير الخطة')->call('save')->call('commit');
+    cxWindow($b)->set('reason', 'تغيير الخطة')->call('save')->call('confirmAnswer');
 
     $reversal = Commission::query()->where('booking_id', $b->id)->where('month', '2026-12')->sole();
     expect($reversal->amount_fils)->toBe(-13_000)
@@ -128,7 +128,7 @@ it('US-041 AC-3 an unpaid freelancer payable: the payable becomes «ملغى» a
     cxFreelancer($b, $this->hiba, '25.000');
     $payable = Payable::query()->where('booking_id', $b->id)->sole();
 
-    cxWindow($b)->set('reason', 'عدم الدفع')->call('save')->call('commit');
+    cxWindow($b)->set('reason', 'عدم الدفع')->call('save')->call('confirmAnswer');
 
     expect($payable->fresh()->status)->toBe(PayableStatus::Cancelled);
     $text = Message::query()->where('template_code', 'N-05')->where('recipient_type', 'freelancer')->where('recipient_id', $this->hiba->id)->sole()->body;
@@ -173,7 +173,7 @@ it('US-041 the warehouse is refused on every request', function () {
 it('US-041 a booking with no customer keeps its paid money as revenue: no credit line (A-13)', function () {
     $b = cxEvent(['customer_id' => null]);
 
-    cxWindow($b)->set('reason', 'أخرى')->call('save')->call('commit');
+    cxWindow($b)->set('reason', 'أخرى')->call('save')->call('confirmAnswer');
 
     expect(Booking::find($b->id)->status)->toBe(BookingStatus::Cancelled);
     expect(CreditEntry::query()->where('booking_id', $b->id)->exists())->toBeFalse();
@@ -186,7 +186,7 @@ it('US-041 a partly paid payable stays; an unpaid one is cancelled', function ()
     $payable = Payable::query()->where('booking_id', $b->id)->sole();
     $payable->update(['paid_fils' => 5_000]);
 
-    cxWindow($b)->set('reason', 'أخرى')->call('save')->call('commit');
+    cxWindow($b)->set('reason', 'أخرى')->call('save')->call('confirmAnswer');
 
     expect($payable->fresh()->status)->toBe(PayableStatus::Due);
 });
@@ -198,7 +198,7 @@ it('US-041 the open warehouse tasks are cancelled and the warehouse is told with
         'status' => WarehouseTaskStatus::New, 'due_at' => CarbonImmutable::parse('2027-06-19 10:00', 'Asia/Amman'),
     ]);
 
-    cxWindow($b)->set('reason', 'طلب العميل')->call('save')->call('commit');
+    cxWindow($b)->set('reason', 'طلب العميل')->call('save')->call('confirmAnswer');
 
     expect($task->fresh()->status)->toBe(WarehouseTaskStatus::Cancelled);
     expect(Notification::query()->where('code', 'N-18')->where('user_id', $this->wh->id)->value('text'))
@@ -208,7 +208,7 @@ it('US-041 the open warehouse tasks are cancelled and the warehouse is told with
 it('US-041 the audit keeps the cancel with its reason and a line for each financial effect', function () {
     $b = cxEvent();
 
-    cxWindow($b)->set('reason', 'طلب العميل')->call('save')->call('commit');
+    cxWindow($b)->set('reason', 'طلب العميل')->call('save')->call('confirmAnswer');
 
     $log = AuditLog::query()->where('action', 'cancel')->where('entity_id', $b->id)->sole();
     $json = json_encode($log->changes, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
@@ -220,7 +220,7 @@ it('US-041 a booking changed by someone else since the window opened: E-905 and 
     $window = cxWindow($b)->set('reason', 'أخرى')->call('save');
     Booking::query()->whereKey($b->id)->update(['version' => $b->version + 1]);
 
-    $window->call('commit')->assertDispatched('dania-toast', fn ($name, $p) => $p['text'] === msg('E-905'));
+    $window->call('confirmAnswer')->assertDispatched('dania-toast', fn ($name, $p) => $p['text'] === msg('E-905'));
 
     expect(Booking::find($b->id)->status)->toBe(BookingStatus::Confirmed);
 });

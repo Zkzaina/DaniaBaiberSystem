@@ -1,7 +1,7 @@
 {{-- BKG-13 «تأجيل الحجز» / «تحديد الموعد» (US-040): a window over BKG-07. «تأجيل» checks the fields and asks C-106;
-     the answer («تأكيد») calls commit(). A postponed booking only sets its date. --}}
+     the answer («تأكيد») calls confirmAnswer(). A postponed booking only sets its date. --}}
 <div x-data x-on:keydown.escape.window="$wire.close()"
-     x-on:confirm-postpone.window="Dania.confirm({ code: 'C-106', vars: { 'الموعد_الجديد': $event.detail.text }, then: () => $wire.commit() })">
+     x-on:confirm-postpone.window="Dania.confirm({ code: 'C-106', vars: { 'الموعد_الجديد': $event.detail.text }, then: () => $wire.confirmAnswer() })">
     <div class="ov sheet" x-on:click.self="$wire.close()">
         <div class="mdl" role="dialog" aria-modal="true" aria-labelledby="postpone-title" data-postpone-window>
             <div class="mdl-h">

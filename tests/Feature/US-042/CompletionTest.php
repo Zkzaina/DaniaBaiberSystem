@@ -94,7 +94,7 @@ it('US-042 AC-3 0 remaining and an unconfirmed return task: W-102 shows and the 
     ]);
 
     cdWindow($b)->assertSee('توجد أغراض لم يُؤكَّد إرجاعها')->call('save')->assertDispatched('confirm-complete')
-        ->call('commit')->assertDispatched('complete-closed');
+        ->call('confirmAnswer')->assertDispatched('complete-closed');
 
     expect(Booking::find($b->id)->status)->toBe(BookingStatus::Completed)
         ->and(Booking::find($b->id)->completed_at)->not->toBeNull();
@@ -104,7 +104,7 @@ it('US-042 AC-4 a customer with no number: no message is sent and no review link
     $this->customer->update(['phone' => null, 'whatsapp' => null]);
     $b = cdEvent();
 
-    cdWindow($b)->call('save')->call('commit');
+    cdWindow($b)->call('save')->call('confirmAnswer');
 
     expect(Booking::find($b->id)->status)->toBe(BookingStatus::Completed)
         ->and(Booking::find($b->id)->review_token)->toBeNull();
@@ -114,7 +114,7 @@ it('US-042 AC-4 a customer with no number: no message is sent and no review link
 it('US-042 AC-5 a completed booking with a customer number and the link on: N-12 with a review link that stays valid until used', function () {
     $b = cdEvent();
 
-    cdWindow($b)->call('save')->call('commit');
+    cdWindow($b)->call('save')->call('confirmAnswer');
 
     $token = Booking::find($b->id)->review_token;
     expect($token)->toHaveLength(40);
@@ -131,7 +131,7 @@ it('US-042 review change: with «إرسال رابط التقييم تلقائي
     Settings::put('auto_review_link', '0');
     $b = cdEvent();
 
-    cdWindow($b)->call('save')->call('commit');
+    cdWindow($b)->call('save')->call('confirmAnswer');
 
     expect(Booking::find($b->id)->status)->toBe(BookingStatus::Completed)
         ->and(Booking::find($b->id)->review_token)->toBeNull();
@@ -171,7 +171,7 @@ it('US-042 a booking changed by someone else since the window opened: E-905 and 
     $window = cdWindow($b)->call('save');
     Booking::query()->whereKey($b->id)->update(['version' => $b->version + 1]);
 
-    $window->call('commit')->assertDispatched('dania-toast', fn ($name, $p) => $p['text'] === msg('E-905'));
+    $window->call('confirmAnswer')->assertDispatched('dania-toast', fn ($name, $p) => $p['text'] === msg('E-905'));
 
     expect(Booking::find($b->id)->status)->toBe(BookingStatus::Confirmed);
 });
@@ -183,7 +183,7 @@ it('US-042 the audit keeps «إنهاء» with the warnings that were shown', fu
         'status' => WarehouseTaskStatus::Awaiting, 'due_at' => CarbonImmutable::parse('2026-12-25 10:00', 'Asia/Amman'),
     ]);
 
-    cdWindow($b)->call('save')->call('commit');
+    cdWindow($b)->call('save')->call('confirmAnswer');
 
     $log = AuditLog::query()->where('action', 'complete')->where('entity_id', $b->id)->sole();
     expect(json_encode($log->changes, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES))->toContain('توجد أغراض لم يُؤكَّد إرجاعها');
@@ -191,7 +191,7 @@ it('US-042 the audit keeps «إنهاء» with the warnings that were shown', fu
 
 it('US-042 the completed booking takes no more changes: it is not editable any more', function () {
     $b = cdEvent();
-    cdWindow($b)->call('save')->call('commit');
+    cdWindow($b)->call('save')->call('confirmAnswer');
 
     expect(BookingPage::can(Booking::find($b->id), 'edit'))->toBeFalse()
         ->and(BookingPage::can(Booking::find($b->id), 'complete'))->toBeFalse();

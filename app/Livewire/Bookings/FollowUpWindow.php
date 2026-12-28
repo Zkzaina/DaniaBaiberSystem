@@ -14,7 +14,7 @@ use Livewire\Component;
 
 /**
  * BKG-16 «نقل المتابعة» (US-043): a window over BKG-07 («المزيد» #17). Picks the new follower (AD or EM, active, not the
- * current one) and an optional note. «نقل» asks C-112 in the browser, and the answer calls commit(), which goes through
+ * current one) and an optional note. «نقل» asks C-112 in the browser, and the answer calls confirmAnswer(), which goes through
  * BookingFollowUp::transfer().
  */
 class FollowUpWindow extends Component
@@ -76,7 +76,7 @@ class FollowUpWindow extends Component
     }
 
     /** C-112 answered «نقل»: moves the follow-up, then S-117. */
-    public function commit(): void
+    public function confirmAnswer(): void
     {
         $b = $this->booking();
         if ($b === null) {
