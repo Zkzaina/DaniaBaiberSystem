@@ -20,6 +20,13 @@ class LogWhatsApp implements WhatsApp
      * No provider yet: the connection always works, and every text waiting for approval comes back approved
      * (team choice for US-012, 24-12-2026, as the prototype). US-090 replaces it with the provider's statuses.
      */
+    public function sendTemplate(string $phone, string $templateCode, array $parameters): ?string
+    {
+        Log::info('WhatsApp template (log driver, not sent)', ['phone' => $phone, 'template' => $templateCode]);
+
+        return null;
+    }
+
     public function testConnection(string $provider, string $accountId, string $apiKey, string $phoneNumberId, string $sender): array
     {
         Log::info('WhatsApp connection test (log driver)', ['provider' => $provider, 'sender' => $sender]);
