@@ -210,6 +210,9 @@ final class RevenueReport
                 }
                 $rows[] = [
                     'label' => $method->label().' · '.$br->name,
+                    'method' => $method->value,
+                    'branch_id' => $br->id,
+                    'method_label' => $method->label(),
                     'received' => ['fils' => $in, 'url' => self::link('fin01', $from, $to, $br->id)],
                     'paid' => ['fils' => $out, 'url' => self::link('fin02', $from, $to, $br->id)],
                     'net' => ['fils' => $in - $out, 'url' => null],

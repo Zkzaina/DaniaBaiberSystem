@@ -110,7 +110,7 @@ it('US-077 AC-1 three confirmed bookings tomorrow and a draft: three cards, in t
     $lw = reportPage($this->ad, '27/12/2026');
 
     expect(reportIds($lw))->toBe([$early->id, $mid->id, $late->id])
-        ->and(substr_count($lw->viewData('sheet'), 'data-day-card='))->toBe(3);
+        ->and(substr_count($lw->html(), 'data-day-card='))->toBe(3);
 });
 
 it('US-077 leaves out cancelled bookings and bookings postponed without a date', function () {
@@ -163,7 +163,7 @@ it('US-077 a card shows its lines, team, arrangements, task and notes, and no pr
     ]);
 
     $lw = reportPage($this->ad, '27/12/2026');
-    $html = $lw->viewData('sheet');
+    $html = $lw->set('showPrint', true)->viewData('sheet');
 
     expect($html)->toContain('كوشة الورد (الثيمة: زفاف)')
         ->toContain('تورتة × 2 (تسليم 28/12/2026)')
