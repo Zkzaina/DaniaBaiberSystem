@@ -7,8 +7,8 @@
     use App\Support\AmmanTime;
 @endphp
 @foreach ($days as $day)
-    <section class="rday" data-day="{{ $day['date']->format('Y-m-d') }}" data-split="rows" style="margin-bottom:12px">
-        <h5>{{ AmmanTime::dayLabel($day['date']) }} <span class="small muted">· {{ count($day['rows']) }} حجوزات</span></h5>
+    <section data-day="{{ $day['date']->format('Y-m-d') }}" data-split="rows">
+        <h4 class="rday">{{ AmmanTime::dayLabel($day['date']) }} <span class="small muted">· {{ count($day['rows']) }} حجوزات</span></h4>
         <div class="scroll">
             <table class="tbl" border="1" cellpadding="3" style="width:100%;border-collapse:collapse">
                 <thead>

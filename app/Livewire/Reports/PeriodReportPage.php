@@ -272,6 +272,9 @@ class PeriodReportPage extends Component
         return view('livewire.reports.period-report', [
             'report' => $report,
             'sheet' => $sheet,
+            'logo' => Printer::logo(),
+            'periodLabel' => $this->from.' إلى '.$this->to,
+            'branchName' => $this->branch === '' ? 'كل الفروع' : (Branch::query()->find((int) $this->branch)?->name ?? 'كل الفروع'),
             'branches' => Branch::query()->orderBy('sort')->orderBy('id')->get(['id', 'name']),
             // AD and EM only: the staff members a booking can be followed by (the team's filter)
             'followers' => User::query()

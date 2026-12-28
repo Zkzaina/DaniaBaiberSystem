@@ -167,7 +167,7 @@ it('US-079 the warehouse user is refused the report', function () {
 it('US-079 the page opens for AD and the print preview carries the six parts', function () {
     rptBooking(test()->souq, 100_000);
 
-    $this->actingAs($this->ad)->get(route('rpt04'))->assertOk()->assertSee('تقرير الفترة');
+    $this->actingAs($this->ad)->get(route('rpt04'))->assertOk()->assertSee('الإيرادات والمدفوعات');
 
     Livewire::actingAs(test()->ad)->test(RevenueReportPage::class)
         ->set('showPrint', true)
