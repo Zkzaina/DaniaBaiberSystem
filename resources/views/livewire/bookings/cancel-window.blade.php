@@ -3,13 +3,13 @@
 <div x-data x-on:keydown.escape.window="$wire.close()"
      x-on:confirm-cancel.window="Dania.confirm({ code: 'C-107', danger: true, vars: { 'الرقم': $event.detail.number }, then: () => $wire.confirmAnswer() })">
     <div class="ov sheet" x-on:click.self="$wire.close()">
-        <div class="mdl" role="dialog" aria-modal="true" aria-labelledby="cancel-title" data-cancel-window>
+        <div class="mdl" role="dialog" aria-modal="true" aria-labelledby="cancel-title" data-cancel-window data-cancel-form>
             <div class="mdl-h">
                 <h2 id="cancel-title">إلغاء الحجز {{ $booking?->number }}</h2>
                 <button type="button" class="ib" aria-label="إغلاق" wire:click="close" data-close><x-icon name="close" /></button>
             </div>
 
-            <form class="mdl-b" id="cancel-form" wire:submit.prevent="save" data-cancel-form>
+            <form class="mdl-b" id="cancel-form" wire:submit.prevent="save">
                 <x-field name="reason" label="سبب الإلغاء" required>
                     <textarea id="reason" class="in" rows="3" wire:model.live.debounce.250ms="reason" maxlength="255" data-reason></textarea>
                     <div class="chips" style="margin-top:6px" data-reason-chips>
