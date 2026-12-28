@@ -4,11 +4,13 @@
  * US-003 in a browser on a 360 px phone: «حسابي» from the avatar menu, «تغيير كلمة المرور» with «إلغاء»
  * and a real change, and «تسجيل الخروج من كل الأجهزة» with C-950.
  * The photo upload is tested on the server (tests/Feature/US-003): the Pest browser server does not accept
- * file uploads yet (see tests/Browser/EN-01/PhotosTest.php). AC-4 and AC-5 are manual QA.
+ * file uploads yet (see tests/Browser/EN-01/PhotosTest.php). AC-4 and AC-5: the browser's answers are played here; its own
+ * permission and install windows are manual QA.
  */
 
 use App\Enums\Role;
 use App\Models\Branch;
+use App\Models\PushSubscription;
 use App\Models\User;
 use Database\Factories\UserFactory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -84,4 +86,35 @@ it('US-003 AC-2 «تسجيل الخروج من كل الأجهزة» asks C-950;
         ->assertNoJavaScriptErrors();
 
     $page->navigate('/account')->assertPathIs('/login');
+});
+
+it('US-003 AC-4 the switch refused by the browser: E-960, it goes back off and no device is registered', function () {
+    config(['services.push.public_key' => 'BKey']);
+    $this->actingAs($this->user);
+
+    $page = visit('/account')->resize(360, 740);
+    $page->assertScript("(() => { Notification.requestPermission = async () => 'denied'; return document.querySelector('#push').checked; })()", false)
+        ->click('#push')
+        ->assertSee(msg('E-960'))
+        ->assertScript("document.querySelector('#push').checked", false)
+        ->assertNoJavaScriptErrors();
+
+    expect(PushSubscription::count())->toBe(0);
+});
+
+it('US-003 AC-5 «تثبيت التطبيق على الهاتف» opens the browser\'s window when it offers one, otherwise the guide', function () {
+    $this->actingAs($this->user);
+
+    $page = visit('/account')->resize(360, 740);
+    $page->click('[data-install]')
+        ->assertSee('اختاري «إضافة إلى الشاشة الرئيسية».')
+        ->assertScript('document.documentElement.scrollWidth <= 360', true)
+        ->click('[data-guide-done]')
+        ->assertMissing('[data-install-guide]');
+
+    $page->assertScript("(() => { const e = new Event('beforeinstallprompt'); e.prompt = async () => { window.asked = true; }; window.dispatchEvent(e); return true; })()", true)
+        ->click('[data-install]')
+        ->assertScript('window.asked === true', true)
+        ->assertMissing('[data-install-guide]')
+        ->assertNoJavaScriptErrors();
 });

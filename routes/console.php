@@ -64,3 +64,35 @@ Artisan::command('reminders:returns', function () {
 })->purpose('Remind the warehouse of the returns not confirmed yet (N-26) when their time has come');
 
 Schedule::command('reminders:returns')->everyMinute()->withoutOverlapping();
+
+// US-003 (AUTH-04 #3): the key pair (VAPID) that lets browsers register for notifications. Once per machine, like key:generate.
+Artisan::command('push:keys', function () {
+    $env = app()->environmentFilePath();
+    $text = (string) file_get_contents($env);
+    if (preg_match('/^VAPID_PUBLIC_KEY=\S+/m', $text)) {
+        $this->info('The keys are already there: nothing changed.');   // new ones would cut off every registered device
+
+        return 0;
+    }
+
+    $options = ['curve_name' => 'prime256v1', 'private_key_type' => OPENSSL_KEYTYPE_EC];
+    // PHP on Windows does not find its openssl.cnf by itself: the one beside php.exe
+    $config = dirname(PHP_BINARY).'/extras/ssl/openssl.cnf';
+    $key = openssl_pkey_new(is_file($config) ? $options + ['config' => $config] : $options);
+    if ($key === false) {
+        $this->error('OpenSSL could not make the keys.');
+
+        return 1;
+    }
+    $ec = openssl_pkey_get_details($key)['ec'];
+    $pad = fn (string $v) => str_pad($v, 32, "\0", STR_PAD_LEFT);
+    $url = fn (string $v) => rtrim(strtr(base64_encode($v), '+/', '-_'), '=');
+
+    $text = preg_replace('/^VAPID_(PUBLIC|PRIVATE)_KEY=.*\R?/m', '', $text);
+    file_put_contents($env, rtrim($text).PHP_EOL.PHP_EOL
+        .'VAPID_PUBLIC_KEY='.$url("\4".$pad($ec['x']).$pad($ec['y'])).PHP_EOL
+        .'VAPID_PRIVATE_KEY='.$url($pad($ec['d'])).PHP_EOL);
+    $this->info('The keys were written to the .env file.');
+
+    return 0;
+})->purpose('Make the keys of the browser notifications and keep them in .env');

@@ -45,6 +45,14 @@ return [
         'driver' => env('WHATSAPP_DRIVER', 'log'),
     ],
 
+    // Browser notifications (US-003): «log» records the notice and sends nothing, like WhatsApp. The keys come from
+    // `php artisan push:keys`; without them the switch in «حسابي» stays disabled.
+    'push' => [
+        'driver' => env('PUSH_DRIVER', 'log'),
+        'public_key' => env('VAPID_PUBLIC_KEY'),
+        'private_key' => env('VAPID_PRIVATE_KEY'),
+    ],
+
     // Backups (SET-11, US-013): the mysqldump program; on Windows the full path to mysqldump.exe.
     'backup' => [
         'mysqldump' => env('BACKUP_MYSQLDUMP', 'mysqldump'),

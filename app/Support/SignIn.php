@@ -60,6 +60,7 @@ final class SignIn
 
         Auth::login($user, $remember);
         session()->regenerate();
+        PushDevices::signedIn($user);
         Cookie::queue(self::WAS_SIGNED_IN_COOKIE, '1', 60 * 24 * 400);
         Audit::log(Audit::LOGIN, $user, ['remember' => $remember], actor: $user);
 

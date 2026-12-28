@@ -58,6 +58,7 @@ final class Accounts
         DB::table('sessions')->where('user_id', $user->id)
             ->when($except, fn ($q) => $q->where('id', '!=', $except))
             ->delete();
+        PushDevices::forgetAll($user, keepThis: $except !== null);
 
         if (! $except) {
             $user->forceFill(['remember_token' => Str::random(60)])->saveQuietly();
