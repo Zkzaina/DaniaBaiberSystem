@@ -21,7 +21,7 @@
                     </select>
                 </x-field>
                 <div class="g2">
-                    <x-field name="wa_account_id" label="معرّف الحساب" required>
+                    <x-field name="wa_account_id" label="معرّف حساب واتساب (WABA ID)" required>
                         <input id="wa_account_id" class="in" wire:model="wa_account_id" maxlength="200" autocomplete="off" dir="ltr"
                                placeholder="{{ $saved ? 'محفوظ — اكتبي لاستبداله' : '' }}" aria-describedby="wa_account_id-error">
                     </x-field>
@@ -30,6 +30,10 @@
                                placeholder="{{ $saved ? 'محفوظ — اكتبي لاستبداله' : '' }}" aria-describedby="wa_api_key-error">
                     </x-field>
                 </div>
+                <x-field name="wa_phone_number_id" label="معرّف رقم الهاتف (Phone Number ID)" required>
+                    <input id="wa_phone_number_id" class="in" wire:model="wa_phone_number_id" maxlength="100" autocomplete="off" dir="ltr"
+                           placeholder="{{ $saved ? 'محفوظ — اكتبي لاستبداله' : '' }}" aria-describedby="wa_phone_number_id-error">
+                </x-field>
                 <x-phone name="wa_sender" label="رقم الإرسال" required wire:model="wa_sender" />
                 @if ($halted)
                     <div class="banner w" role="status" data-halted><x-icon name="alert" /><span>الإرسال موقوف حتى ينجح اختبار الاتصال.</span></div>
