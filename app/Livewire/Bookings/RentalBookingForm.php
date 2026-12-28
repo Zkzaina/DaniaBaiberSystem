@@ -6,20 +6,31 @@ use App\Enums\BookingStatus;
 use App\Enums\BookingType;
 use App\Enums\LineType;
 use App\Enums\Role;
+use App\Enums\TransportType;
+use App\Livewire\Bookings\Concerns\ChangesConfirmedBooking;
+use App\Livewire\Bookings\Concerns\WithBookingParts;
 use App\Livewire\Concerns\WithFormFeedback;
+use App\Livewire\Concerns\WithPhotos;
 use App\Livewire\Concerns\WithVersion;
 use App\Models\Booking;
 use App\Models\Branch;
 use App\Models\Customer;
+use App\Models\EventType;
 use App\Support\AmmanTime;
+use App\Support\BookingBalance;
 use App\Support\BookingConfirmation;
 use App\Support\BookingLines;
 use App\Support\BookingNumbers;
+use App\Support\BookingTransport;
 use App\Support\Money;
+use App\Support\Refusal;
+use App\Support\SecurityDeposits;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
-use Livewire\Attributes\On;
 use Livewire\Component;
 
 /**
@@ -29,11 +40,17 @@ use Livewire\Component;
  * - «حفظ وتأكيد» checks everything: E-104 (at least one rented item), E-106 (the return after the pickup), the address for a
  *   delivery (A-38), the price. Then BookingConfirmation::confirm() runs the confirmation effects (N-01, N-10, N-17 and the
  *   warehouse preparation task of the items kept in «المستودع»).
- * Only items are rented here; the other sections (deposit, security, transport, photos) come with their stories.
+ *   The deposit is required (E-101, fields 22–25) and goes through PaymentRecorder, which confirms the booking, and the
+ *   security deposit (26–28) is recorded with it, as BKG-03 does.
+ * - A confirmed, postponed, delivered or returned rental opens in edit mode (US-087): ChangesConfirmedBooking.
+ * The lines are items of stock, supplier items, other requests and external payments (FSD BKG-05, field 13).
  */
 class RentalBookingForm extends Component
 {
+    use ChangesConfirmedBooking;
+    use WithBookingParts;
     use WithFormFeedback;
+    use WithPhotos;
     use WithVersion;
 
     #[Locked]
@@ -43,6 +60,11 @@ class RentalBookingForm extends Component
     public string $blocked = '';
 
     public string $branch_id = '';
+
+    /** R1, optional. */
+    public string $event_type_id = '';
+
+    public string $map_url = '';
 
     public ?int $customer_id = null;
 
@@ -59,38 +81,27 @@ class RentalBookingForm extends Component
 
     public string $address = '';
 
-    public string $final_price = '';
-
     public string $notes = '';
-
-    /** The rented items (inventory_item rows, as BKG-08 hands them back). */
-    public array $lines = [];
-
-    /** The open BKG-08 window: kind, index, prefill and what the other lines hold. Null when closed. */
-    public ?array $lineWindow = null;
 
     public function mount(?int $booking = null): void
     {
         $user = auth()->user();
         $this->branch_id = (string) ($user->branch_id ?: Branch::choices()->first()?->id);
+        $this->cash_branch_id = $this->branch_id;
+        $this->photos['photos'] = [];
 
         if ($booking !== null) {
             $b = Booking::query()->find($booking);
             abort_if($b === null || $b->type !== BookingType::Rental, 404);
-            if ($b->status !== BookingStatus::Draft) {
-                // a confirmed rental is changed from BKG-07 (US-087); a cancelled or completed one says E-118 here
-                if (in_array($b->status, [BookingStatus::Cancelled, BookingStatus::Completed], true)) {
-                    $this->bookingId = $b->id;
-                    $this->keepVersion($b);
-                    $this->fillFrom($b);
-                    $this->blocked = msg('E-118');
-
-                    return;
-                }
-                $this->redirectRoute('bkg07', ['booking' => $b->id], navigate: false);
+            if ($b->status === BookingStatus::Postponed && $b->postponed_without_date) {
+                $this->redirectRoute('bkg07', ['booking' => $b->id], navigate: false);   // its date comes first, in BKG-13 (US-040)
 
                 return;
             }
+            if (in_array($b->status, [BookingStatus::Cancelled, BookingStatus::Completed], true)) {
+                $this->blocked = msg('E-118');
+            }
+            $this->editing = self::isChangeable($b);
             $this->bookingId = $b->id;
             $this->keepVersion($b);
             $this->fillFrom($b);
@@ -102,6 +113,7 @@ class RentalBookingForm extends Component
         $date = AmmanTime::parseDate((string) request()->query('date'));
         if ($date) {
             $this->pickup_date = AmmanTime::date($date);
+            $this->updatedPickupDate();
         }
         if ($customer = request()->query('customer')) {
             if (ctype_digit((string) $customer) && Customer::whereKey((int) $customer)->exists()) {
@@ -116,86 +128,81 @@ class RentalBookingForm extends Component
         abort_if(! auth()->check() || auth()->user()->role === Role::WH, 403);
     }
 
+    protected function lineKinds(): array
+    {
+        return [LineType::InventoryItem->value, LineType::ExternalItem->value, LineType::OtherRequest->value, BookingLines::EXTERNAL_PAYMENT];
+    }
+
+    public function branches(): Collection
+    {
+        return Branch::choices($this->branch_id !== '' ? (int) $this->branch_id : null);
+    }
+
+    /** R3: the return starts one day after the pickup, at the same time, until it is typed. */
+    public function updatedPickupDate(): void
+    {
+        $day = AmmanTime::parseDate($this->pickup_date);
+        if ($day && trim($this->return_date) === '') {
+            $this->return_date = AmmanTime::date($day->addDay());
+        }
+    }
+
+    public function updatedPickupTime(): void
+    {
+        if (trim($this->return_time) === '' && AmmanTime::parseTime($this->pickup_time) !== null) {
+            $this->return_time = $this->pickup_time;
+        }
+    }
+
+    /** Before C-102: a draft's checks. */
+    public function checkDraft(): bool
+    {
+        return $this->checked(confirm: false) !== null;
+    }
+
+    /** Before C-103: every check of «حفظ وتأكيد»; the deposit as C-103 shows it, or null when a field is wrong. */
+    public function checkConfirm(): ?string
+    {
+        return $this->checked(confirm: true) === null ? null : Money::number((int) Money::parse($this->deposit));
+    }
+
     /** «حفظ كمسودة» (after C-102 in the browser). */
     public function saveDraft(): void
     {
         $this->save(confirm: false);
     }
 
-    /** «حفظ وتأكيد» (after C-103 in the browser) or «حفظ التعديلات» of a draft: a new rental is confirmed at once. */
+    /** «حفظ وتأكيد» (after C-103 in the browser): the booking, its deposit and its confirmation at once. */
     public function saveConfirm(): void
     {
         $this->save(confirm: true);
-    }
-
-    #[On('line-saved')]
-    public function saveLine(array $row, ?int $index = null): void
-    {
-        if ($index !== null && isset($this->lines[$index])) {
-            $old = $this->lines[$index];
-            $this->lines[$index] = [...$row, 'uid' => $old['uid'], 'id' => $old['id'], 'parent' => null];
-        } else {
-            $this->lines[] = [...$row, 'uid' => BookingLines::uid(), 'id' => null, 'parent' => null];
-        }
-        $this->lineWindow = null;
-    }
-
-    #[On('line-closed')]
-    public function closeLine(): void
-    {
-        $this->lineWindow = null;
-    }
-
-    #[On('line-removed')]
-    public function dropLine(?int $index = null): void
-    {
-        if ($index !== null) {
-            $this->removeLine($index);
-        }
-        $this->lineWindow = null;
-    }
-
-    /** «+ غرض من المخزون» (BKG-03 #11, same window): opens BKG-08 for an item of stock. */
-    public function openLine(?int $index = null): void
-    {
-        $kind = LineType::InventoryItem->value;
-        $this->lineWindow = [
-            'kind' => $kind,
-            'index' => $index,
-            'prefill' => $index !== null ? $this->lines[$index] : [],
-            'held' => BookingLines::heldElsewhere($this->lines, $index !== null ? $this->lines[$index]['uid'] : null),
-        ];
-    }
-
-    public function removeLine(int $index): void
-    {
-        if (isset($this->lines[$index])) {
-            unset($this->lines[$index]);
-            $this->lines = array_values($this->lines);
-        }
-    }
-
-    public function closeWindow(): void
-    {
-        $this->lineWindow = null;
     }
 
     public function render()
     {
         $timing = $this->timing();
         $booking = $this->bookingId ? Booking::query()->find($this->bookingId) : null;
+        $fines = $booking ? BookingBalance::activeFines($booking) : 0;
+        $typed = $this->editing ? 0 : max(0, (int) Money::parse($this->deposit));
         $title = $booking ? 'تعديل الحجز '.$booking->number : 'تأجير أغراض';
         $final = Money::parse($this->final_price) ?? 0;
 
         return view('livewire.bookings.rental-booking-form', [
-            'branches' => Branch::choices($this->branch_id !== '' ? (int) $this->branch_id : null),
-            'editing' => $this->bookingId > 0,
+            'branches' => $this->branches(),
+            'eventTypes' => EventType::choices($booking?->event_type_id),
+            'saved' => $this->bookingId > 0,
+            'transportTypes' => TransportType::cases(),
+            'transportOptions' => BookingTransport::options(),
+            'suggested' => $this->suggested(),
+            'finalDiff' => $this->finalDiff(),
+            'differs' => trim($this->final_price) !== '' && $final !== $this->suggested(),
+            'changes' => $this->editing ? $this->changeRows($this->readyValues()) : [],
             'timing' => $timing,
             'title' => $title,
-            'totals' => ['final' => Money::format($final), 'remaining' => Money::format(max($final - (int) $booking?->paid_fils, 0))],
+            'totals' => ['final' => Money::format($final), 'remaining' => Money::format(max($final + $fines - (int) $booking?->paid_fils - $typed, 0))],
             'pickupDay' => AmmanTime::parseDate($this->pickup_date)?->toDateString(),
             'backUrl' => $this->bookingId ? route('bkg07', $this->bookingId) : route('bkg01'),
-            'lineRows' => $this->lines,
+            'lineRows' => array_map(fn (array $row) => ['row' => $row, 'warning' => $this->clashFor($row)], $this->lines),
         ])->layout('components.layouts.app', ['title' => $title, 'screen' => 'BKG-05']);
     }
 
@@ -218,23 +225,32 @@ class RentalBookingForm extends Component
     /** One place for both saves: the checks, then the booking, its items and (for «حفظ وتأكيد») the confirmation. */
     private function save(bool $confirm): void
     {
-        $this->resetErrorBag();
-        if ($this->blocked !== '') {
-            $this->toast($this->blocked, 'e');
-
+        if ($this->editing) {
+            return;   // a confirmed rental is saved with «حفظ التعديلات» (US-087)
+        }
+        $v = $this->checked($confirm);
+        if ($v === null) {
             return;
         }
-
-        $v = $this->validated($confirm);
-        if ($v === null) {
-            $this->toast(msg('E-021'), 'e');
-            $this->dispatch('dania-invalid');
-
-            return;
+        if (! $this->once($confirm ? 'saveConfirm' : 'saveDraft', [...$v, 'booking' => $this->bookingId, 'lines' => $this->lines, 'v' => $this->version])) {
+            return;   // the second tap of the same save
         }
 
         try {
             $booking = $this->persist($v, $confirm);
+        } catch (ValidationException $e) {
+            // a rule checked again on the locked row: another payment, the credit, or a box closed meanwhile
+            $map = ['amount' => 'deposit', 'method' => 'pay_method', 'paid_date' => 'cash_branch_id', 'driver' => 'transport_key'];
+            foreach ($e->errors() as $key => $messages) {
+                $key === 'booking' ? $this->toast($messages[0], 'e', true) : $this->addError($map[$key] ?? $key, $messages[0]);
+            }
+            $this->dispatch('dania-invalid');
+
+            return;
+        } catch (Refusal $e) {
+            $this->toast(msg($e->refusal[0], $e->refusal[1] ?? []), 'e', true);
+
+            return;
         } catch (\Throwable $e) {
             report($e);
             $this->toast(msg('E-900'), 'e', true);
@@ -249,6 +265,43 @@ class RentalBookingForm extends Component
         // the page changes: the message waits for the next one
         session()->flash('toast', ['text' => msg($confirm ? 'S-102' : ($this->bookingId ? 'S-103' : 'S-101'), ['الرقم' => $booking->number]), 'kind' => 's']);
         $this->redirectRoute('bkg07', ['booking' => $booking->id], navigate: false);
+    }
+
+    /** The checks with E-118 first and E-021 at the end; null when something is wrong. */
+    private function checked(bool $confirm): ?array
+    {
+        $this->resetErrorBag();
+        if ($this->blocked !== '') {
+            $this->toast($this->blocked, 'e');
+
+            return null;
+        }
+        $v = $this->validated($confirm);
+        if ($v === null) {
+            $this->toast(msg('E-021'), 'e');
+            $this->dispatch('dania-invalid');
+        }
+
+        return $v;
+    }
+
+    protected function changedValues(): ?array
+    {
+        $v = $this->checked(confirm: true);
+
+        return $v === null ? null : $this->columns($v);
+    }
+
+    /** The columns for «مراجعة التغييرات» while the form is open: null until the dates and the price can be read. */
+    private function readyValues(): ?array
+    {
+        $pickup = $this->moment($this->pickup_date, $this->pickup_time);
+        $return = $this->moment($this->return_date, $this->return_time);
+        $price = Money::parse($this->final_price);
+
+        return $pickup && $return && $price !== null && $this->branch_id !== ''
+            ? $this->columns(['branch_id' => (int) $this->branch_id, 'customer_id' => $this->customer_id, 'pickup' => $pickup, 'return' => $return, 'final_price_fils' => $price])
+            : null;
     }
 
     /**
@@ -286,7 +339,7 @@ class RentalBookingForm extends Component
             if ($this->delivery_method === 'delivery' && trim($this->address) === '') {
                 $fail('address', 'E-001');
             }
-            if (! collect($this->lines)->contains(fn (array $r) => $r['type'] === LineType::InventoryItem->value)) {
+            if (! $this->editing && ! collect($this->lines)->contains(fn (array $r) => $r['type'] === LineType::InventoryItem->value)) {
                 $this->addError('lines', msg('E-104'));   // BKG-05 R6, shown under the list of items
                 $ok = false;
             }
@@ -298,8 +351,9 @@ class RentalBookingForm extends Component
             }
         }
 
-        if (mb_strlen($this->notes) > 1000) {
-            $fail('notes', 'E-009', ['الحد' => 1000]);
+        $ok = $this->passes($this->partRules($confirm && ! $this->editing)) && $ok;
+        if ($ok && ! $this->editing) {
+            $ok = $this->passesParts($confirm);
         }
 
         if (! $ok) {
@@ -315,26 +369,88 @@ class RentalBookingForm extends Component
         ];
     }
 
-    /** Writes the booking, its items and the confirmation in one transaction; null when E-905 refused the save. */
+    private function partRules(bool $deposit): array
+    {
+        return [
+            'event_type_id' => ['nullable', 'in:'.EventType::choices($this->event_type_id !== '' ? (int) $this->event_type_id : null)->pluck('id')->implode(',')],
+            'map_url' => ['nullable', 'string', 'max:500', 'regex:#^https://\S+$#'],
+            'notes' => ['nullable', 'string', 'max:1000'],
+            ...($this->editing ? [] : $this->securityRules()),
+            ...($deposit ? $this->depositRules(true) : []),
+        ];
+    }
+
+    /** The rules of the shared fields, with their messages under the fields. */
+    private function passes(array $rules): bool
+    {
+        $this->map_url = trim($this->map_url);
+        foreach (['deposit', 'security', 'reference_no'] as $field) {
+            $this->{$field} = trim($this->{$field});
+        }
+        $check = Validator::make($this->only(array_keys($rules)), $rules, [
+            'event_type_id.in' => msg('E-001'), 'map_url.regex' => msg('E-017'), 'map_url.max' => msg('E-017'),
+            'notes.max' => msg('E-009', ['الحد' => 1000]), 'deposit.required' => msg('E-101'),
+            'pay_method.required' => msg('E-001'), 'pay_method.in' => msg('E-001'),
+            'cash_branch_id.required' => msg('E-001'), 'cash_branch_id.in' => msg('E-001'), 'reference_no.max' => msg('E-009', ['الحد' => 50]),
+        ]);
+        foreach ($check->errors()->toArray() as $key => $messages) {
+            $this->addError($key, $messages[0]);
+        }
+
+        return ! $check->fails();
+    }
+
+    /** The driver (E-001), the security deposit (E-120) and, to confirm, E-102, E-103, the points and E-401 on the deposit. */
+    private function passesParts(bool $confirm): bool
+    {
+        try {
+            $this->checkTransport();
+            $this->checkSecurity($confirm);
+            if ($confirm) {
+                $this->checkDeposit((int) Money::parse($this->final_price) - (int) (Booking::query()->find($this->bookingId)?->paid_fils ?? 0));
+            }
+        } catch (ValidationException $e) {
+            foreach ($e->errors() as $key => $messages) {
+                $this->addError($key, $messages[0]);
+            }
+
+            return false;
+        }
+
+        return true;
+    }
+
+    /** The booking's columns. The pickup and the return are mirrored in starts_at and ends_at (W-101 reads them). */
+    private function columns(array $v): array
+    {
+        $delivery = $this->delivery_method === 'delivery';
+
+        return [
+            'branch_id' => $v['branch_id'],
+            'event_type_id' => $this->event_type_id !== '' ? (int) $this->event_type_id : null,
+            'customer_id' => $v['customer_id'],
+            'event_date' => $v['pickup']?->toDateString(),
+            'starts_at' => $v['pickup'],
+            'ends_at' => $v['return'],
+            'delivery_at' => $v['pickup'],
+            'return_at' => $v['return'],
+            'delivery_method' => $delivery ? 'delivery' : 'pickup',
+            'delivery_address' => $delivery && trim($this->address) !== '' ? $this->address : null,
+            'map_url' => $this->map_url === '' ? null : $this->map_url,
+            'notes' => trim($this->notes) === '' ? null : $this->notes,
+            'final_price_fils' => $v['final_price_fils'],
+            'final_price_edited' => $this->finalEdited,
+        ];
+    }
+
+    /**
+     * The booking, its photos, driver and lines, then (to confirm) its deposit, which confirms it (BR-032), and the security
+     * deposit: one transaction. Null when E-905 refused the save.
+     */
     private function persist(array $v, bool $confirm): ?Booking
     {
         $user = auth()->user();
-        $pickup = $v['pickup'];
-        $return = $v['return'];
-
-        $values = [
-            'branch_id' => $v['branch_id'],
-            'customer_id' => $v['customer_id'],
-            'event_date' => $pickup?->toDateString(),
-            'starts_at' => $pickup,
-            'ends_at' => $return,
-            'delivery_at' => $pickup,
-            'return_at' => $return,
-            'delivery_method' => $this->delivery_method === 'delivery' ? 'delivery' : 'pickup',
-            'delivery_address' => $this->delivery_method === 'delivery' && trim($this->address) !== '' ? $this->address : null,
-            'notes' => trim($this->notes) === '' ? null : $this->notes,
-            'final_price_fils' => $v['final_price_fils'],
-        ];
+        $values = $this->columns($v);
 
         return DB::transaction(function () use ($values, $confirm, $user) {
             $creating = $this->bookingId === 0;
@@ -349,17 +465,25 @@ class RentalBookingForm extends Component
                 ]);
                 $b->save();
             } else {
-                $b = Booking::query()->findOrFail($this->bookingId);
+                $b = Booking::query()->lockForUpdate()->findOrFail($this->bookingId);
+                if ($b->status !== BookingStatus::Draft) {   // confirmed from another screen meanwhile
+                    throw new Refusal(['E-905', []]);
+                }
                 $b->fill($values);
                 if (! $this->saveVersioned($b)) {
                     return null;
                 }
             }
 
+            $this->savePhotos('photos', $b, Booking::PHOTOS);
+            $this->saveDriver($b);
             BookingLines::syncDraft($b, $this->lines, $user, $creating);
 
             if ($confirm) {
-                BookingConfirmation::confirm($b->fresh(), $user);   // N-01, N-10, N-17 and the warehouse tasks
+                $this->recordDeposit($b);   // N-01, N-10, N-17 and the warehouse tasks come with the confirmation
+                $this->recordSecurity($b->fresh());
+            } else {
+                SecurityDeposits::keepDraft($b, (int) Money::parse($this->security), $this->securityType(), null);
             }
 
             return $b->fresh();
@@ -403,7 +527,14 @@ class RentalBookingForm extends Component
         $this->delivery_method = (string) ($b->delivery_method ?: 'pickup');
         $this->address = (string) $b->delivery_address;
         $this->final_price = $b->final_price_fils ? Money::number((int) $b->final_price_fils) : '';
+        $this->finalEdited = (bool) $b->final_price_edited || ($b->final_price_fils && (int) $b->final_price_fils !== BookingLines::suggested(BookingLines::rowsOf($b)));
         $this->notes = (string) $b->notes;
+        $this->event_type_id = (string) ($b->event_type_id ?? '');
+        $this->map_url = (string) $b->map_url;
+        $this->cash_branch_id = $this->branch_id;
         $this->lines = BookingLines::rowsOf($b);
+        $this->fillTransport($b);
+        $this->fillSecurity($b);
+        $this->loadPhotos('photos', $b, Booking::PHOTOS);
     }
 }

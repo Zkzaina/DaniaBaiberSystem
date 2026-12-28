@@ -36,7 +36,7 @@
         @if (in_array($b->type, [BookingType::Rental, BookingType::Sale], true))
             <dt>طريقة التسليم</dt><dd>{{ $b->delivery_method === 'delivery' ? 'توصيل — '.$b->delivery_address : 'استلام من الفرع' }}</dd>
         @endif
-        @if ($isEvent)<dt>المواصلات</dt><dd data-transport-summary>{{ $transport }}</dd>@endif
+        @if ($isEvent || $b->transport_type)<dt>المواصلات</dt><dd data-transport-summary>{{ $transport }}</dd>@endif
         <dt>الملاحظات</dt><dd>{{ $b->notes ?: '—' }}</dd>
         @if ($photos->isNotEmpty())
             <dt>الصور</dt>
@@ -82,7 +82,7 @@
         <dt>المدفوع</dt><dd class="num" data-amount="paid">{{ money($paid) }}</dd>
         <dt>المتبقي</dt><dd class="num" data-amount="remaining">{{ money($remaining) }}</dd>
         @if (in_array($b->type, [BookingType::Event, BookingType::Rental], true))
-            <dt>التأمين</dt><dd data-amount="security">@if ($deposit)<span class="num">{{ money((int) $deposit->amount_fils) }}</span> · {{ $deposit->type->label() }} · {{ BookingPage::depositState($deposit) }}@else لا يوجد @endif</dd>
+            <dt>التأمين</dt><dd data-amount="security">{{ $deposit ? money((int) $deposit->amount_fils).' · '.$deposit->type->label().' · '.BookingPage::depositState($deposit) : 'لا يوجد' }}</dd>
         @endif
         <dt>الربح</dt>
         <dd><b class="num" data-amount="profit">{{ money($profit['total']) }}</b>

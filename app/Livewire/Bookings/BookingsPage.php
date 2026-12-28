@@ -361,7 +361,7 @@ class BookingsPage extends Component
 
     /**
      * Where «⋮ تعديل» and BKG-07 «تعديل» go: the event form for an event draft (US-030) and for a confirmed or postponed
-     * event (US-087a), the henna form (US-045); rental and sale edits wait for their stories («قيد البناء»).
+     * event (US-087a), the henna (US-045), rental and sale forms.
      */
     public static function editUrl(Booking $b): ?string
     {
@@ -376,13 +376,11 @@ class BookingsPage extends Component
             return null;   // its date comes first, in BKG-13 (US-040)
         }
 
-        if ($b->type === BookingType::Rental && $b->status === BookingStatus::Draft) {
-            return route('bkg05', $b->id);
-        }
-
-        return $b->type === BookingType::Event && in_array($b->status, [BookingStatus::Draft, BookingStatus::Confirmed, BookingStatus::Postponed], true)
-            ? route('bkg03', $b->id)
-            : route('bkg.modify', $b->id);
+        return match ($b->type) {
+            BookingType::Rental => route('bkg05', $b->id),
+            BookingType::Sale => route('bkg06', $b->id),
+            default => route('bkg03', $b->id),
+        };
     }
 
     /**

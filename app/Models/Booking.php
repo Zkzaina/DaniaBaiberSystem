@@ -26,6 +26,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class Booking extends Model
 {
     use Audited, AuditsExtraRows {
+        Audited::auditValue as private auditedValue;
         Audited::auditChangedRows as auditFieldRows;
         AuditsExtraRows::auditChangedRows insteadof Audited;
     }
@@ -84,8 +85,18 @@ class Booking extends Model
             'status' => 'الحالة', 'branch_id' => 'الفرع', 'event_type_id' => 'نوع المناسبة', 'customer_id' => 'العميل',
             'event_date' => 'التاريخ', 'starts_at' => 'وقت البداية', 'ends_at' => 'وقت النهاية', 'venue' => 'المكان',
             'map_url' => 'رابط الخريطة', 'address' => 'العنوان التفصيلي', 'notes' => 'ملاحظات',
+            'delivery_method' => 'طريقة التسليم', 'delivery_address' => 'عنوان التوصيل',
             'final_price_fils' => 'السعر النهائي',
         ];
+    }
+
+    protected function auditValue(string $key, mixed $value): string
+    {
+        return match ([$key, $value]) {
+            ['delivery_method', 'delivery'] => 'توصيل',
+            ['delivery_method', 'pickup'] => 'استلام من الفرع',
+            default => $this->auditedValue($key, $value),
+        };
     }
 
     public function auditTitle(): string

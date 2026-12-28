@@ -171,14 +171,14 @@ Route::middleware('auth')->group(function () use ($soon) {
     Route::get('/bookings/new/henna', HennaBookingForm::class)->middleware('role:sa,admin,employee')->name('bkg04.new');
     Route::get('/bookings/{booking}/henna', HennaBookingForm::class)->middleware('role:sa,admin,employee')->whereNumber('booking')->name('bkg04');
     Route::get('/bookings/new/sale', SaleBookingForm::class)->middleware('role:sa,admin,employee')->name('bkg06.new');   // US-047
+    Route::get('/bookings/{booking}/sale', SaleBookingForm::class)->middleware('role:sa,admin,employee')->whereNumber('booking')->name('bkg06');   // US-087
 
     // BKG-07 · تفاصيل الحجز (US-048a): header, financial strip, actions, tabs and «الملخص»; ?tab= opens a tab
     // (N-14 opens «المستودع», US-006).
     Route::get('/bookings/{booking}', BookingPage::class)->middleware('role:sa,admin,employee')->whereNumber('booking')->name('bkg07');
 
     // BKG-01 row «⋮» and buttons owned by later stories (US-049 review): «قيد البناء» until they are built.
-    Route::middleware('role:sa,admin,employee')->group(function () use ($soon) {
-        Route::get('/bookings/{booking}/modify', $soon('تعديل الحجز', 'BKG-03'))->whereNumber('booking')->name('bkg.modify');   // US-087
+    Route::middleware('role:sa,admin,employee')->group(function () {
         Route::get('/bookings/{booking}/organisation', OrganisationWindow::class)->whereNumber('booking')->name('org01');   // US-050: ORG-01
         Route::get('/bookings/{booking}/contract', ContractPage::class)->whereNumber('booking')->name('doc01');   // US-052
         Route::get('/bookings/{booking}/copy', CopyWindow::class)->whereNumber('booking')->name('bkg17');   // US-044-a: BKG-17

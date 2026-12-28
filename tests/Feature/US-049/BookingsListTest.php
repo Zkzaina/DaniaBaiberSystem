@@ -292,11 +292,7 @@ it('US-049 «اتصال بالعميل» and «واتساب العميل» show 
     expect(BookingsPage::customerName($none))->toBe('بدون عميل');
 });
 
-it('US-049 placeholders of later stories open «قيد البناء» for staff only', function () {
+it('US-049 the contract of a booking is closed to the warehouse', function () {
     $b = bookingAt('2026-12-26 18:00');
-    // org01 left this list with US-050, rpt02 with US-077 and rpt03 with US-078 (RPT-02 and RPT-03 are built)
-    foreach ([route('bkg.modify', $b->id)] as $url) {
-        $this->actingAs($this->em)->get($url)->assertOk()->assertSee('قيد البناء');
-    }
     $this->actingAs(User::factory()->role(Role::WH)->create())->get(route('doc01', $b->id))->assertForbidden();
 });

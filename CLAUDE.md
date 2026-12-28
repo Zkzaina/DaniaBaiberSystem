@@ -198,7 +198,7 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 ## Bookings list (US-049, 26-12-2026)
 - BKG-01 is App\Livewire\Bookings\BookingsPage (WithList). Quick chips, tags and the red remaining follow the prototype; the chosen chip is kept for the session with the filters.
 - bookings.paid_fils is what the customer paid: US-035 (payments), US-039 (fines) and US-041 (cancellation) must keep it up to date. remaining_fils (GREATEST(final_price_fils - paid_fils, 0)) and list_at (COALESCE(starts_at, delivery_at, event_date)) are stored generated columns used for sorting and the chips; never write them. US-039 adds fines to the remaining_fils expression in its own migration.
-- Row «⋮» items and buttons of later stories open «قيد البناء» routes: bkg.modify (US-087), org01 (US-050), doc01 (US-052), bkg17 (US-044-a), rpt02 (US-077), rpt03 (US-078). The story that builds the screen replaces its route.
+- Row «⋮» items and buttons of later stories open «قيد البناء» routes: org01 (US-050), doc01 (US-052), bkg17 (US-044-a), rpt02 (US-077), rpt03 (US-078). The story that builds the screen replaces its route.
 ## Suppliers (US-031, 24-12-2026)
 - Every supplier pick list (BKG-08 in US-034-c, SUP-05 in US-033) uses `Supplier::active()`: a disabled supplier keeps his balance, history, booking lines and orders, and is only left out of new selections (C-603).
 - «حذف» is refused with E-601 when `Supplier::hasMovements()` is true: booking lines and payables today; US-033 adds purchase orders there.
@@ -506,7 +506,7 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - «حفظ التعديلات» (#29) calls saveChanges(): checkChanges() (the confirmation fields, E-021), then update(), which checks the version (E-905) and that the status is confirmed or postponed, and saves only the basics, elements, photos and final price. Status, team, lines and transport are not touched. Drafts still save through saveDraft()/saveConfirm(), which refuse in edit mode.
 - Step 4 in edit mode shows the change rows (Booking::previewChanges() plus elements and photos) and hides the payment fields.
 - The audit trail writes each changed field as one «تعديل» row with the user and the time (Audited on the booking, as in US-030).
-- The «تعديل» entry (BookingsPage::editUrl): event draft, confirmed and postponed → BKG-03; henna → BKG-04. Rental and sale edits stay «قيد البناء» (bkg.modify). A postponed event with no date has no entry: its date is set in BKG-13 first (US-040).
+- The «تعديل» entry (BookingsPage::editUrl): event draft, confirmed and postponed → BKG-03; henna → BKG-04. Rental → BKG-05 and sale → BKG-06 since 28-12-2026 (see «QA fixes»). A postponed event with no date has no entry: its date is set in BKG-13 first (US-040).
 - Not in US-087a, for US-087b: change messages (C-113, N-03, N-07, N-11), warehouse task updates with «معدّلة» and N-18, commission recalculation for a changed final price (A-37), supplier item changes (N-10, N-11). A saved change on a confirmed event therefore sends no message and updates no task yet.
 - Tested: tests/Feature/US-087/EditBookingTest.php (AC-3, AC-4 and the edge cases).
 
@@ -671,3 +671,16 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - `php artisan demo:load` (App\Support\DemoData) fills an empty development database from docs/demo-data/demo-data.xlsx, the export of the team's shared Google Sheet. It runs only with APP_ENV local or testing and the «log» WhatsApp driver. It adds what is missing, by phone, name or booking number, and never changes or deletes a row.
 - The bookings go through the same classes as the screens (ConfirmationEffects, PaymentRecorder, RevenueEntries, BookingTeam …) with the clock set to each day. A story that changes one of them runs tests/Feature/DemoData too.
 - A new column or sheet is added in both places: the Google Sheet and the file. Never put a password or a real customer in them.
+
+## QA fixes (28-12-2026)
+- BKG-03, BKG-05 and BKG-06 share the trait App\Livewire\Bookings\Concerns\WithBookingParts (lines, prices, transport and driver, deposit, security) and the partials deposit-fields, transport-fields and map-field. A form says which kinds of line it takes in lineKinds(). These rules replace the «Not built here» lines of US-046 and US-047.
+- BKG-05 confirms with a deposit (E-101) through PaymentRecorder, as BKG-03. The return starts one day after the pickup, at the same time.
+- A confirmed, postponed, delivered or returned rental opens in BKG-05, and a confirmed sale in BKG-06 (route bkg06), in edit mode: the trait ChangesConfirmedBooking (C-113, E-905, BookingChanges, BookingDifference, S-103). Lines, transport and payments stay read only, as in US-087a. A rental's new date reaches its suppliers too (N-11); once it is handed over, only its return task moves.
+- Hand-over: bookings.delivered_at/delivered_by and collected_at/collected_by.
+- Products are sold: they are in no warehouse task, in the prep or the return. A cancelled event gives its ready products back to stock. A product line's cost_fils is the average cost at the confirmation, and BookingProfit reads it; a list of bookings reads BookingProfit::forMany().
+- LoyaltyPoints::heldBy() is the balance of a customer; Commissions::openMonth() is the month a correction goes to when its own month is already paid (A-90).
+- The reminders N-08 and N-09 are kept once for each booking, recipient and event day (messages.event_day), so a moved event is reminded again.
+- The global search groups for stock, catalogue and other named records extend App\Support\Search\NamedGroup.
+- The receipt of a security deposit is route doc02.security (SecurityReceiptPage, DOC-02).
+- A save that changes the page shows its message with session()->flash('toast', …), not a browser event.
+- `.scroll` and `.tabs` are position:relative in dania.css, so a hidden title (`.sr`) no longer widens a page.

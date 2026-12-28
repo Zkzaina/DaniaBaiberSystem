@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Enums\BookingType;
 use App\Enums\CommissionKind;
 use App\Messaging\Messenger;
 use App\Models\Booking;
@@ -62,7 +63,8 @@ final class BookingChanges
             'message' => $message,
             'schedule' => $schedule,
             'summary' => $message ? self::summary($saved, $probe, $dirty) : '',
-            'recipients' => $message ? self::recipients($saved, $type) : [],
+            // the suppliers hear about a new event type, and about a new date of a rental (BKG-05: N-11)
+            'recipients' => $message ? self::recipients($saved, $type || ($schedule && $saved->type === BookingType::Rental)) : [],
             'commission' => $commission,
             'audit' => $audit,
         ];
@@ -157,6 +159,14 @@ final class BookingChanges
     private static function summary(Booking $saved, Booking $probe, array $dirty): string
     {
         $parts = [];
+        if ($saved->type === BookingType::Rental) {
+            foreach (['starts_at' => 'موعد الاستلام', 'ends_at' => 'موعد الإرجاع'] as $key => $label) {
+                if (in_array($key, $dirty, true)) {
+                    $parts[] = $label.' من '.self::moment($saved->{$key}).' إلى '.self::moment($probe->{$key});
+                }
+            }
+            $dirty = array_diff($dirty, self::SCHEDULE);
+        }
         if (in_array('event_date', $dirty, true)) {
             $parts[] = 'التاريخ من '.($saved->event_date ? AmmanTime::date($saved->event_date) : 'بدون تاريخ')
                 .' إلى '.($probe->event_date ? AmmanTime::date($probe->event_date) : 'بدون تاريخ');
@@ -179,6 +189,11 @@ final class BookingChanges
         }
 
         return implode('، ', $parts);
+    }
+
+    private static function moment(?CarbonInterface $at): string
+    {
+        return $at ? AmmanTime::dateTime($at) : '—';
     }
 
     /** «7:30 م – 10:00 م», or a dash for a missing time. */

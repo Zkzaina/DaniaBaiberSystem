@@ -161,11 +161,11 @@ final class BookingTeam
      *
      * @throws ValidationException
      */
-    public static function save(Booking $b, ?BookingAssignment $current, array $raw, User $actor): BookingAssignment
+    public static function save(Booking $b, ?BookingAssignment $current, array $raw, User $actor, bool $announce = true): BookingAssignment
     {
         $row = self::check($raw, $current, self::othersOf($b, $current?->id));
         $isNew = $current === null;
-        $announce = in_array($b->status, self::ANNOUNCED, true);
+        $announce = $announce && in_array($b->status, self::ANNOUNCED, true);
 
         $a = DB::transaction(function () use ($b, $current, $row, $actor, $announce) {
             $role = self::roleNamed($row['role']);
@@ -310,7 +310,7 @@ final class BookingTeam
      *
      * @throws ValidationException
      */
-    public static function syncDraft(Booking $b, array $rows, User $actor): void
+    public static function syncDraft(Booking $b, array $rows, User $actor, bool $announce = true): void
     {
         $existing = $b->assignments()->get()->keyBy('id');
         $kept = collect($rows)->pluck('id')->filter()->map(fn ($id) => (int) $id);
@@ -322,7 +322,7 @@ final class BookingTeam
         }
         foreach ($rows as $row) {
             $current = ! empty($row['id']) ? $existing->get((int) $row['id']) : null;
-            self::save($b, $current, $row, $actor);
+            self::save($b, $current, $row, $actor, $announce);
         }
     }
 
