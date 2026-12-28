@@ -18,6 +18,9 @@ interface WhatsApp
      */
     public function send(string $phone, string $text, string $masked): ?string;
 
+    /** Send a business-initiated notification using an approved Meta template. */
+    public function sendTemplate(string $phone, string $templateCode, array $parameters): ?string;
+
     /**
      * «اختبار الاتصال» (SET-11, US-013): checks the saved provider, credentials and sender with the provider and
      * returns the approval status of each message template it knows (template code => status), for SET-05.
