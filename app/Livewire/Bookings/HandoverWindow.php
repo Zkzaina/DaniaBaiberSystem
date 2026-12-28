@@ -12,7 +12,7 @@ use Livewire\Component;
 
 /**
  * BKG-07 #14 «تسليم الأغراض» and #15 «استلام الأغراض من العميل» (US-046): a window over the booking page. The answer to
- * C-115 (deliver) or C-116 (collect) calls commit(): the status becomes «مُسلَّم» or «مُرجَع», and the save is audited with
+ * C-115 (deliver) or C-116 (collect) calls confirmAnswer(): the status becomes «مُسلَّم» or «مُرجَع», and the save is audited with
  * the user and the time (the «الحالة» row of the booking's log).
  */
 class HandoverWindow extends Component
@@ -61,7 +61,7 @@ class HandoverWindow extends Component
     }
 
     /** C-115 or C-116 answered «تسليم» or «استلام»: the status changes, guarded by the version the window opened with. */
-    public function commit(): void
+    public function confirmAnswer(): void
     {
         $b = $this->booking();
         if ($b === null) {

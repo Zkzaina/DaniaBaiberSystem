@@ -157,7 +157,7 @@ test('US-046 AC-5 collecting a delivered rental from the customer makes it retur
     Livewire::actingAs($this->em)->test(HandoverWindow::class, ['bookingId' => $b->id, 'version' => $b->version, 'mode' => 'collect'])
         ->call('save')
         ->assertDispatched('confirm-handover', fn ($name, $p) => $p['mode'] === 'collect')
-        ->call('commit')
+        ->call('confirmAnswer')
         ->assertDispatched('dania-toast', fn ($name, $p) => $p['text'] === msg('S-121'));
 
     expect($b->fresh()->status)->toBe(BookingStatus::Returned)
@@ -170,7 +170,7 @@ test('US-046 AC-6 delivering a confirmed rental makes it delivered and records w
     Livewire::actingAs($this->em)->test(HandoverWindow::class, ['bookingId' => $b->id, 'version' => $b->version, 'mode' => 'deliver'])
         ->call('save')
         ->assertDispatched('confirm-handover', fn ($name, $p) => $p['mode'] === 'deliver')
-        ->call('commit')
+        ->call('confirmAnswer')
         ->assertDispatched('dania-toast', fn ($name, $p) => $p['text'] === msg('S-120'));
 
     expect($b->fresh()->status)->toBe(BookingStatus::Delivered);
@@ -238,7 +238,7 @@ test('US-046 the rental postponement moves the pickup and the return (US-040 fie
         ->set('returnTime', '09:00')
         ->call('save')
         ->assertDispatched('confirm-postpone')
-        ->call('commit');
+        ->call('confirmAnswer');
 
     $fresh = $b->fresh();
     expect($fresh->delivery_at->format('Y-m-d H:i'))->toBe('2026-12-26 09:00')

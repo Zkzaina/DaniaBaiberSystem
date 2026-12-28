@@ -17,7 +17,7 @@ use Livewire\Component;
 
 /**
  * BKG-13 «تأجيل الحجز» / «تحديد الموعد» (US-040): a window over BKG-07. «تأجيل» checks the fields, then asks C-106 in the
- * browser; the answer calls commit(), which saves through BookingPostponement. A rental has a pickup and a return.
+ * browser; the answer calls confirmAnswer(), which saves through BookingPostponement. A rental has a pickup and a return.
  */
 class PostponeWindow extends Component
 {
@@ -74,7 +74,7 @@ class PostponeWindow extends Component
         abort_if(! auth()->check() || auth()->user()->role === Role::WH, 403);
     }
 
-    /** «تأجيل» or «تحديد الموعد»: checks the fields, then asks C-106 (the browser answers with commit()). */
+    /** «تأجيل» or «تحديد الموعد»: checks the fields, then asks C-106 (the browser answers with confirmAnswer()). */
     public function save(): void
     {
         $this->resetErrorBag();
@@ -116,7 +116,7 @@ class PostponeWindow extends Component
     }
 
     /** C-106 answered «تأكيد»: saves the postponement. */
-    public function commit(): void
+    public function confirmAnswer(): void
     {
         $this->resetErrorBag();
         $b = $this->booking();

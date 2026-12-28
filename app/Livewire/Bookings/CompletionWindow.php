@@ -15,7 +15,7 @@ use Livewire\Component;
 
 /**
  * BKG-15 «تأكيد انتهاء الحجز» (US-042): a window over BKG-07 with the checks of the booking. «إنهاء الحجز» is disabled while
- * a blocking check fails; it asks C-108 in the browser, and the answer calls commit(), which completes through BookingCompletion.
+ * a blocking check fails; it asks C-108 in the browser, and the answer calls confirmAnswer(), which completes through BookingCompletion.
  */
 class CompletionWindow extends Component
 {
@@ -60,7 +60,7 @@ class CompletionWindow extends Component
     }
 
     /** C-108 answered «إنهاء»: completes the booking. */
-    public function commit(): void
+    public function confirmAnswer(): void
     {
         $b = $this->booking();
         if ($b === null) {

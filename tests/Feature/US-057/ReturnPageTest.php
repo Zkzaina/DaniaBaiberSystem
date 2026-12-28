@@ -212,7 +212,7 @@ it('US-057 AC-2 after a confirmed return BKG-15 shows no W-102', function () {
 
     $after = $window()->assertDontSee('توجد أغراض لم يُؤكَّد إرجاعها');
     expect(wh3At($after, '[data-w102]'))->toBeNull();
-    $after->call('save')->assertDispatched('confirm-complete')->call('commit')->assertDispatched('complete-closed');
+    $after->call('save')->assertDispatched('confirm-complete')->call('confirmAnswer')->assertDispatched('complete-closed');
     expect(Booking::find($task->booking_id)->status)->toBe(BookingStatus::Completed)
         ->and(AuditLog::where('action', 'complete')->sole()->changes)->toHaveCount(1);   // the state only, no «تحذير»
 });

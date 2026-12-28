@@ -1,7 +1,7 @@
 {{-- BKG-15 «تأكيد انتهاء الحجز» (US-042): a window over BKG-07. The checks show ✓ or ✗; «إنهاء الحجز» is disabled while a
-     blocking check fails. The answer («إنهاء») to C-108 calls commit(). --}}
+     blocking check fails. The answer («إنهاء») to C-108 calls confirmAnswer(). --}}
 <div x-data x-on:keydown.escape.window="$wire.close()"
-     x-on:confirm-complete.window="Dania.confirm({ code: 'C-108', vars: { 'الرقم': $event.detail.number }, then: () => $wire.commit() })">
+     x-on:confirm-complete.window="Dania.confirm({ code: 'C-108', vars: { 'الرقم': $event.detail.number }, then: () => $wire.confirmAnswer() })">
     <div class="ov sheet" x-on:click.self="$wire.close()">
         <div class="mdl" role="dialog" aria-modal="true" aria-labelledby="complete-title" data-complete-window>
             <div class="mdl-h">
