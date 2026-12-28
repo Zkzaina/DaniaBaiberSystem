@@ -118,6 +118,9 @@ test('US-013 AC-3 saved credentials come back empty, are encrypted, and an empty
     $stored = Setting::where('key', 'wa_api_key')->value('value');
     expect($stored)->not->toContain('sk-very-secret-key')->and(Crypt::decryptString($stored))->toBe('sk-very-secret-key');
 
+    $storedPhoneId = Setting::where('key', 'wa_phone_number_id')->value('value');
+    expect($storedPhoneId)->not->toContain('123456789012345')->and(Crypt::decryptString($storedPhoneId))->toBe('123456789012345');
+
     // same provider, fields left empty: saved credentials stay; a new sender is saved
     techPage()->set('wa_sender', '0781111111')->call('saveWhatsApp')->assertHasNoErrors()->assertNotDispatched('ask-provider');
     Settings::forget();
