@@ -41,9 +41,9 @@ class FakeWhatsApp implements WhatsApp
     /** @var array<string, string> */
     public array $statuses = [];
 
-    public function testConnection(string $provider, string $accountId, string $apiKey, string $sender): array
+    public function testConnection(string $provider, string $accountId, string $apiKey, string $phoneNumberId, string $sender): array
     {
-        $this->tests[] = compact('provider', 'accountId', 'apiKey', 'sender');
+        $this->tests[] = compact('provider', 'accountId', 'apiKey', 'phoneNumberId', 'sender');
         if ($this->failWith !== null) {
             throw new WhatsAppConnectionFailed($this->failWith);
         }
