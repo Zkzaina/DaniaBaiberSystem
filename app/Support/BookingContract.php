@@ -58,6 +58,7 @@ final class BookingContract
             'due' => BookingBalance::due($b),
             'payments' => self::payments($b),
             'paid' => BookingBalance::paid($b),
+            'moved' => BookingBalance::moved($b->id),
             'remaining' => BookingBalance::remaining($b),
             'security' => in_array($b->type, [BookingType::Event, BookingType::Rental], true),
             'deposit' => self::deposit($b),

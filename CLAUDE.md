@@ -655,3 +655,8 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - The keys come from `php artisan push:keys`, once on every machine (docs/SETUP.md step 11), and stay in .env. Never replace them: every registered device would stop.
 - public/manifest.webmanifest and public/sw.js belong to the internal system; the public website does not load them. public/js/dania-account.js runs the switch and the install button.
 - Never use the class .hdr inside a page: it is the sticky bar at the top (dania.css).
+
+## Paid above the new price (Leen's decision, 28-12-2026; the sources have no rule for it)
+- When a confirmed or postponed booking's price goes down below what was paid, the difference becomes the customer's credit: 600 paid, new price 62, credit 538 (BR-080). App\Support\BookingDifference is the one place that moves it, called by BKG-03 «حفظ التعديلات», BKG-04 edit and a cancelled fine. A story that lowers a total some other way calls move() in its transaction.
+- The payments, their entries and the boxes stay as they are. The line in customer_credit_ledger has is_difference = true, and BookingBalance::paid() takes it off, so a later cancellation never gives the same money twice. Never add up booking_payments by hand: read BookingBalance.
+- With no customer the money stays as revenue (A-13); money paid with points never becomes credit. A price that goes up again takes nothing from the credit: she pays the remaining. Cancelling the payment itself in FIN-01 takes its money out of the credit.

@@ -110,6 +110,9 @@
             </tbody>
         </table>
         <div class="kv2" style="margin-top:6px">
+            @if ($moved > 0)
+                <div><span>رصيد العميل</span><b data-moved>{{ money($moved) }}</b></div>
+            @endif
             <div><span>المدفوع</span><b data-paid>{{ money($paid) }}</b></div>
             <div><span>المتبقي</span><b data-remaining>{{ money($remaining) }}</b></div>
         </div>

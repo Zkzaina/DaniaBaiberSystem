@@ -52,7 +52,7 @@
         <h4>استخدامات رصيد العميل</h4>
         <ul style="margin:0;padding-inline-start:18px" data-credit-uses>
             @foreach ($creditUses as $u)
-                <li class="small">{{ $at($u->created_at?->setTimezone(AmmanTime::ZONE)) }} — {{ $u->note ?: 'دفعة من رصيد العميل' }} <b class="num">{{ money((int) $u->amount_fils) }}</b></li>
+                <li class="small">{{ $at($u->created_at?->setTimezone(AmmanTime::ZONE)) }} — {{ $u->note ?: 'دفعة من رصيد العميل' }} <b class="num">{{ $u->is_difference && $u->signedFils() > 0 ? '+ ' : '' }}{{ money((int) $u->amount_fils) }}</b></li>
             @endforeach
         </ul>
     @endif
