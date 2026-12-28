@@ -17,9 +17,9 @@
                 @unless ($editing)
                     <div class="f" data-kind>
                         <div class="lbl req">نوع الشخص</div>
-                        <div class="row" style="gap:6px">
-                            <button type="button" class="btn sm {{ $kind === 'freelancer' ? '' : 'o' }}" aria-pressed="{{ $kind === 'freelancer' ? 'true' : 'false' }}" wire:click="setKind('freelancer')" data-kind-freelancer>فري لانسر</button>
-                            <button type="button" class="btn sm {{ $kind === 'user' ? '' : 'o' }}" aria-pressed="{{ $kind === 'user' ? 'true' : 'false' }}" wire:click="setKind('user')" data-kind-user>مستخدم</button>
+                        <div class="segw" role="radiogroup" aria-label="نوع الشخص">
+                            <label><input type="radio" name="team-kind" value="freelancer" @checked($kind === 'freelancer') wire:click="setKind('freelancer')" data-kind-freelancer><span>فري لانسر</span></label>
+                            <label><input type="radio" name="team-kind" value="user" @checked($kind === 'user') wire:click="setKind('user')" data-kind-user><span>مستخدم</span></label>
                         </div>
                     </div>
                 @endunless
@@ -31,11 +31,12 @@
                     @else
                         <div class="sbox">
                             <x-icon name="search" />
-                            <input type="search" class="in" wire:model.live.debounce.200ms="search" placeholder="بحث بالاسم أو الرقم" aria-label="بحث عن شخص" data-pq>
+                            <input type="search" wire:model.live.debounce.200ms="search" placeholder="بحث بالاسم أو الرقم" aria-label="بحث عن شخص" data-pq>
                         </div>
                         <div class="pickl" data-pl>
                             @forelse ($people as $p)
                                 <button type="button" data-p="{{ $p->id }}" wire:click="pick({{ $p->id }})" aria-pressed="{{ $personId === $p->id ? 'true' : 'false' }}">
+                                    <span class="thumb" aria-hidden="true"></span>
                                     <span class="grow">{{ $p->name }}<br>
                                         <span class="small muted">
                                             @if ($isFreelancer)
@@ -45,6 +46,7 @@
                                             @endif
                                         </span>
                                     </span>
+                                    @if ($p->phone)<span class="num muted small" dir="ltr">{{ \App\Support\Phone::format($p->phone) }}</span>@endif
                                 </button>
                             @empty
                                 @if ($isFreelancer)
@@ -88,7 +90,7 @@
                 </div>
 
                 <x-field name="note" label="ملاحظة للشخص" hint="تُضمَّن في رسالة التعيين.">
-                    <textarea id="note" class="in" rows="2" maxlength="255" wire:model="note" aria-describedby="note-error"></textarea>
+                    <input id="note" class="in" maxlength="255" autocomplete="off" wire:model="note" aria-describedby="note-error">
                 </x-field>
             </form>
 

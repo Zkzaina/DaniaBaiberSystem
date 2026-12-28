@@ -108,12 +108,13 @@ final class Organisation
     public static function team(Booking $b): Collection
     {
         return BookingAssignment::query()->where('booking_id', $b->id)
-            ->with(['freelancer:id,name', 'user:id,name', 'role:id,name', 'costumeColor:id,name'])
+            ->with(['freelancer:id,name', 'user:id,name', 'role:id,name', 'costumeColor:id,name,color'])
             ->orderBy('id')->get()
             ->map(fn (BookingAssignment $a) => [
                 'name' => (string) ($a->person_type === PersonType::Freelancer ? $a->freelancer?->name : $a->user?->name),
                 'role' => (string) ($a->role?->name ?? ''),
                 'colour' => $a->costumeColor?->name,
+                'hex' => $a->costumeColor?->color,
             ]);
     }
 

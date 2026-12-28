@@ -14,8 +14,9 @@
         <section class="card hc" data-supplier-head>
             <div class="tl">
                 <b>{{ $supplier->name }}</b>
-                @if ($supplier->is_active)<span class="bd st-ok" data-active>نشط</span>@else<span class="bd st-draft" data-inactive>غير نشط</span>@endif
+                @if ($supplier->is_active)<span class="bd st-ok" data-active>نشط</span>@else<span class="bd st-draft" data-inactive>معطّل</span>@endif
                 <span class="grow"></span>
+                <button type="button" class="btn sm o" data-edit x-on:click="Livewire.dispatch('open-supplier-form', { id: {{ $supplier->id }} })"><x-icon name="doc" /> تعديل</button>
                 <button type="button" class="btn sm" data-pay-supplier data-save wire:click="openSupplierPay" @disabled(($figures['remaining'] ?? 0) <= 0)>
                     <x-icon name="money" /> تسجيل دفعة للمورد</button>
             </div>
@@ -29,6 +30,9 @@
                         —
                     @endif
                 </dd>
+                @if ($supplier->notes)
+                    <dt>ملاحظات</dt><dd>{{ $supplier->notes }}</dd>
+                @endif
             </dl>
         </section>
 
@@ -46,12 +50,12 @@
 
         <section class="card tpane" role="tabpanel" data-pane="{{ $tab }}">
             @if ($tab === 'statement')
-                <div class="row" style="flex-wrap:wrap;gap:8px;align-items:flex-end;margin-bottom:8px">
+                <div class="ftop">
                     <x-date name="from" label="من" wire:model.live="from" />
                     <x-date name="to" label="إلى" wire:model.live="to" />
                     <span class="grow"></span>
                     <button type="button" class="btn sm o" data-print-statement wire:click="openPrint" @disabled(count($rows) === 0)><x-icon name="print" /> طباعة الكشف</button>
-                    <button type="button" class="btn sm o" data-export wire:click="export" @disabled(count($rows) === 0)><x-icon name="doc" /> تصدير</button>
+                    <button type="button" class="btn sm o" data-export wire:click="export" @disabled(count($rows) === 0)><x-icon name="dl" /> تصدير</button>
                 </div>
                 @if ($period['error'])
                     <p class="err-t" data-period-error>{{ $period['error'] }}</p>
@@ -60,8 +64,8 @@
                 @if (count($rows) === 0)
                     <p class="muted" data-empty>لا توجد حركات لهذا المورد.</p>
                 @else
-                    <div class="card scroll only-desk">
-                        <table class="tbl">
+                    <div class="scroll only-desk">
+                        <table class="tbl btbl">
                             <thead>
                                 <tr>
                                     <th>التاريخ</th>
@@ -170,6 +174,7 @@
         </section>
 
         @include('livewire.finance.pay-window')
+        <livewire:suppliers.supplier-form />
         <x-print-preview />
     @endif
 </div>

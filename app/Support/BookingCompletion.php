@@ -50,12 +50,17 @@ final class BookingCompletion
             default => null,
         };
 
+        $returns = self::warnings($b);
+        $security = SecurityDeposits::warning($b);   // W-103 (US-038)
+
         return [
             'remaining' => $remaining,
             'dayOk' => $dayOk,
             'dayRequired' => $dayRequired,
             'productsOk' => $productsOk,
-            'warnings' => [...self::warnings($b), ...array_filter([SecurityDeposits::warning($b)])],   // W-103 (US-038)
+            'returns' => $returns,
+            'security' => $security,
+            'warnings' => [...$returns, ...array_filter([$security])],
             'blocked' => $blocked,
         ];
     }

@@ -42,7 +42,7 @@
                     @if ($b->customer)
                         <a href="{{ route('cus03', $b->customer->id) }}" class="lnk" data-customer-link>{{ $b->customer->displayName() }}</a>
                         @if ($b->customer->phone)
-                            <x-phone-links :number="$b->customer->phone" />
+                            <div><x-phone-links :number="$b->customer->phone" /></div>
                         @else
                             <span class="small muted">بدون رقم</span>
                         @endif

@@ -22,7 +22,7 @@
     x-on:confirm-past-date.window="Dania.confirm({ code: 'C-109', title: 'تاريخ في الماضي', vars: { 'التاريخ': $event.detail.date }, then: () => $wire.continuePast() })">
     <div class="fhd">
         <button type="button" class="ib" data-close aria-label="إغلاق دون حفظ" x-on:click="close()"><x-icon name="close" /></button>
-        <h2>رسم حنة</h2>
+        <h2>{{ $title }}</h2>
         <span></span>
     </div>
 
@@ -30,10 +30,10 @@
         <div class="warnbox" role="alert" data-blocked>{{ $blocked }}</div>
     @endif
 
-    <p class="infobox" data-henna-total>
-        مجموع رسم الحنة المسجّل باسمك اليوم: <b class="num">{{ Money::number($total) }}</b> د.أ.
-        النسبة تُستحق من {{ Money::number($threshold) }} د.أ.
-    </p>
+    <div class="infobox" data-henna-total>
+        <x-icon name="pct" />
+        <span>مجموع رسم الحنة المسجّل باسمك اليوم: <b class="num">{{ Money::format($total) }}</b>. النسبة تُستحق من {{ Money::number($threshold) }} د.أ.</span>
+    </div>
 
     <form class="bf" wire:submit="save" data-dirty-guard novalidate>
         <section class="card bsec on">
@@ -50,27 +50,25 @@
 
             <div class="g2">
                 <x-date name="event_date" label="التاريخ" required wire:model="event_date" x-on:change="pastDate($event.target)" />
-                <x-field name="venue" label="المكان">
-                    <input id="venue" class="in" maxlength="100" wire:model="venue">
-                </x-field>
-            </div>
-
-            <div class="g2">
                 <x-time name="start" label="وقت البداية" required wire:model.live.blur="start" />
                 <x-time name="end" label="وقت النهاية" required wire:model.live.blur="end" />
             </div>
 
-            <x-amount name="final_price" label="السعر النهائي" required wire:model.live.blur="final_price" />
+            <x-field name="venue" label="المكان">
+                <input id="venue" class="in" maxlength="100" wire:model="venue">
+            </x-field>
+
+            <x-amount name="final_price" label="المبلغ" required wire:model.live.blur="final_price" />
 
             @if (! $editing)
                 <x-amount name="paid_now" label="المدفوع الآن" wire:model.live.blur="paid_now" />
 
                 <x-field name="pay_method" label="طريقة الدفع">
-                    <select id="pay_method" class="in" wire:model.live="pay_method">
+                    <div class="segw" role="radiogroup" aria-label="طريقة الدفع" id="pay_method">
                         @foreach ($methods as $value => $label)
-                            <option value="{{ $value }}">{{ $label }}</option>
+                            <label wire:key="pm-{{ $value }}"><input type="radio" name="pay_method" value="{{ $value }}" wire:model.live="pay_method" data-method="{{ $value }}"> {{ $label }}</label>
                         @endforeach
-                    </select>
+                    </div>
                 </x-field>
 
                 @if ($showsBox)
@@ -84,7 +82,7 @@
                 @endif
 
                 @if ($showsComplete)
-                    <label class="ck" data-complete-now>
+                    <label class="check" data-complete-now>
                         <input type="checkbox" wire:model="complete_now">
                         <span>إنهاء الحجز الآن</span>
                     </label>
@@ -97,6 +95,7 @@
         </section>
 
         <div class="fbar">
+            <div class="tot" data-totals><span>المبلغ<b data-tfinal>{{ $totals['final'] }}</b></span><span>المتبقي<b data-trem>{{ $totals['remaining'] }}</b></span></div>
             <div class="btns">
                 @if ($editing)
                     <button type="submit" class="btn" data-save wire:loading.attr="disabled" @disabled($blocked !== '')>حفظ التعديلات</button>

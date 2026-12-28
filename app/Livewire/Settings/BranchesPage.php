@@ -5,7 +5,9 @@ namespace App\Livewire\Settings;
 use App\Livewire\Concerns\WithFormFeedback;
 use App\Livewire\Concerns\WithVersion;
 use App\Models\Branch;
+use App\Models\CashClosing;
 use App\Rules\PhoneNumber;
+use App\Support\AmmanTime;
 use App\Support\BranchDeactivationGuard;
 use App\Support\Phone;
 use Illuminate\Support\Facades\DB;
@@ -180,7 +182,10 @@ class BranchesPage extends Component
 
     public function render()
     {
-        return view('livewire.settings.branches', ['branches' => Branch::orderBy('sort')->orderBy('id')->get()])
+        return view('livewire.settings.branches', [
+            'branches' => Branch::orderBy('sort')->orderBy('id')->get(),
+            'closedToday' => CashClosing::query()->whereDate('closing_date', now(AmmanTime::ZONE)->toDateString())->closed()->pluck('branch_id'),
+        ])
             ->layout('components.layouts.app', ['title' => 'الفروع', 'screen' => 'SET-03']);
     }
 }

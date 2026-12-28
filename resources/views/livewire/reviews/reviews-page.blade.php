@@ -14,22 +14,12 @@
     </div>
 
     <section class="card rvs" aria-label="مؤشرات التقييمات" data-summary>
-        <div class="rvs-main">
-            <div>
-                <span class="small muted">متوسط التقييم</span>
-                <b class="num" data-average>{{ $s['average'] ?? '—' }}</b>
-                @if ($s['average'] !== null)
-                    <span class="rvs-stars" aria-hidden="true" data-stars>{{ ReviewIndicators::stars((int) round((float) $s['average'])) }}</span>
-                @endif
-            </div>
-            <div>
-                <span class="small muted">عدد التقييمات</span>
-                <b class="num" data-count>{{ $s['count'] }}</b>
-            </div>
-            <div>
-                <span class="small muted">نسبة من قيّم</span>
-                <b class="num" data-rate>{{ $s['rate'] !== null ? $s['rate'].'%' : '—' }}</b>
-            </div>
+        <div class="rvs-fig">
+            <b class="num" data-average aria-label="متوسط التقييم">{{ $s['average'] ?? '—' }}</b>
+            @if ($s['average'] !== null)
+                <span class="rvs-stars" aria-hidden="true" data-stars>{{ ReviewIndicators::stars((int) round((float) $s['average'])) }}</span>
+            @endif
+            <span class="small muted"><span class="num" data-count>{{ $s['count'] }}</span> تقييمات</span>
         </div>
 
         <div class="rvs-dist" data-distribution>
@@ -42,6 +32,11 @@
                     <span class="num" data-star-count>{{ $d['count'] }} · {{ $d['pct'] }}%</span>
                 </button>
             @endforeach
+        </div>
+
+        <div class="rvs-fig" style="min-width:140px">
+            <b class="num" data-rate>{{ $s['rate'] !== null ? $s['rate'].'%' : '—' }}</b>
+            <span class="small muted">نسبة من قيّم من الحجوزات التي أُرسل لها رابط ({{ $s['sent'] }})</span>
         </div>
     </section>
 

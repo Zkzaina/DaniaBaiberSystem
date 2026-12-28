@@ -24,9 +24,9 @@
                 @endif
 
                 <x-field name="payMethod" label="طريقة الدفع" required>
-                    <div class="seg" role="radiogroup" aria-label="طريقة الدفع">
+                    <div class="segw" role="radiogroup" aria-label="طريقة الدفع">
                         @foreach ($this->methods() as $value => $label)
-                            <label class="chip pick"><input type="radio" name="payMethod" value="{{ $value }}" wire:model.live="payMethod" data-method="{{ $value }}"> {{ $label }}</label>
+                            <label><input type="radio" name="payMethod" value="{{ $value }}" wire:model.live="payMethod" data-method="{{ $value }}"> {{ $label }}</label>
                         @endforeach
                     </div>
                 </x-field>

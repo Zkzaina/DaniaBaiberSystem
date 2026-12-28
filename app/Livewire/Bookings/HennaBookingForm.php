@@ -164,18 +164,23 @@ class HennaBookingForm extends Component
         $paid = $this->paidFils();
         $final = (int) Money::parse($this->final_price);
         $date = AmmanTime::parseDate($this->event_date);
+        $booking = $this->bookingId ? Booking::query()->find($this->bookingId) : null;
+        $alreadyPaid = $booking ? (int) $booking->paid_fils : $paid;
+        $title = $booking ? 'تعديل الحجز '.$booking->number : 'رسم حنة';
 
         return view('livewire.bookings.henna-booking-form', [
             'branches' => Branch::choices($this->branch_id !== '' ? (int) $this->branch_id : null),
             'methods' => $this->payMethods(),
             'editing' => $this->bookingId > 0,
+            'title' => $title,
+            'totals' => ['final' => Money::format($final), 'remaining' => Money::format(max($final - $alreadyPaid, 0))],
             'showsPayment' => $this->bookingId === 0,
             'showsComplete' => $this->bookingId === 0 && $final > 0 && $paid === $final && $date !== null && $date->lte($today->startOfDay()),
             'showsBox' => $this->bookingId === 0 && $paid > 0 && PaymentMethod::tryFrom($this->pay_method)?->movesBox(),
             'total' => HennaShare::total(auth()->id(), $today->toDateString()),
             'threshold' => Settings::int('henna_threshold'),
             'backUrl' => $this->bookingId ? route('bkg07', $this->bookingId) : route('bkg01'),
-        ]);
+        ])->layout('components.layouts.app', ['title' => $title, 'screen' => 'BKG-04']);
     }
 
     /** The payment methods: cash, CliQ, bank, and «رصيد العميل» when the customer has credit. «نقاط الولاء» when the customer's balance reaches the minimum (US-084). */

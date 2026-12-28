@@ -139,7 +139,7 @@ class ReviewsPage extends Component
 
         $sent = Message::query()->where('template_code', 'N-12')->whereIn('status', [Message::LOGGED, 'sent'])->count();
 
-        return ReviewIndicators::of($counts) + ['rate' => ReviewIndicators::rate(Review::query()->count(), $sent)];
+        return ReviewIndicators::of($counts) + ['rate' => ReviewIndicators::rate(Review::query()->count(), $sent), 'sent' => $sent];
     }
 
     /** A tap on a star bar: adds that star to the filter (FSD REV-01 #3). */
@@ -185,5 +185,11 @@ class ReviewsPage extends Component
             'booking.customer:id,name,phone,whatsapp',
             'booking.eventType:id,name',
         ])->find($this->open);
+    }
+
+    public function render()
+    {
+        return view('livewire.reviews.reviews-page')
+            ->layout('components.layouts.app', ['title' => 'التقييمات', 'screen' => 'REV-01']);
     }
 }

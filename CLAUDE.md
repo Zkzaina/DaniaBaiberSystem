@@ -655,3 +655,9 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - The keys come from `php artisan push:keys`, once on every machine (docs/SETUP.md step 11), and stay in .env. Never replace them: every registered device would stop.
 - public/manifest.webmanifest and public/sw.js belong to the internal system; the public website does not load them. public/js/dania-account.js runs the switch and the install button.
 - Never use the class .hdr inside a page: it is the sticky bar at the top (dania.css).
+
+## The prototype's look (28-12-2026)
+- Choices in a form are pills: `<div class="segw" role="radiogroup">` with `<label><input type="radio" …> النص</label>`. `.seg` is only for a switch above a list (DSH-02, CAL-01, NTF-01).
+- FIN-03, BKG-17 and ORG-01 keep a page address of their own and are drawn as windows (`.ov.sheet` with `.mdl`). The buttons of a window stand in `.mdl-f`, outside its form: `<button type="submit" form="…">`.
+- Shared classes, next to the COM-01 block of dania.css: `.ftop` (filter row), `.pickl` (pick list), `.chk` (✓/✗ checks), `.warnbox` and `.errbox` (with the alert icon), `details.bsec` (folding section), `.org-team`. BKG-15 takes its checks from CompletionWindow::checks().
+- A table whose last title is hidden (`.sr`) needs `position:relative` on its scroll box, or the page is wider than a phone.

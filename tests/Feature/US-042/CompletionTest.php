@@ -196,3 +196,11 @@ it('US-042 the completed booking takes no more changes: it is not editable any m
     expect(BookingPage::can(Booking::find($b->id), 'edit'))->toBeFalse()
         ->and(BookingPage::can(Booking::find($b->id), 'complete'))->toBeFalse();
 });
+
+it('US-042 the window shows each check of the prototype with ✓ or ✗, by the type of the booking', function () {
+    $keys = fn (Booking $b) => array_column(cdWindow($b)->viewData('checks'), 'ok', 'key');
+
+    expect($keys(cdEvent([], 600_000)))->toBe(['remaining' => false, 'day' => true, 'returns' => true, 'security' => true])
+        ->and($keys(cdEvent(['type' => BookingType::Sale])))->toBe(['remaining' => true, 'products' => true])
+        ->and($keys(cdEvent(['type' => BookingType::Rental])))->toBe(['remaining' => true, 'returns' => true, 'security' => true]);
+});

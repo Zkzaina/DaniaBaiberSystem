@@ -5,61 +5,31 @@
     <div class="ov sheet" x-on:click.self="$wire.close()">
         <div class="mdl" role="dialog" aria-modal="true" aria-labelledby="complete-title" data-complete-window>
             <div class="mdl-h">
-                <h2 id="complete-title">تأكيد انتهاء الحجز</h2>
+                <h2 id="complete-title">تأكيد انتهاء الحجز {{ $booking?->number }}</h2>
                 <button type="button" class="ib" aria-label="إغلاق" wire:click="close" data-close><x-icon name="close" /></button>
             </div>
 
             <div class="mdl-b">
-                <ul class="checks" data-checks>
-                    <li data-check="remaining">
-                        <span aria-hidden="true">{{ $status['remaining'] === 0 ? '✓' : '✗' }}</span>
-                        <span>المتبقي صفر</span>
-                        @if ($status['remaining'] > 0)
-                            <span class="err-t">{{ msg('E-107', ['المتبقي' => $remainingText]) }}</span>
-                        @endif
-                    </li>
-
-                    @if ($status['dayRequired'])
-                        <li data-check="day">
-                            <span aria-hidden="true">{{ $status['dayOk'] ? '✓' : '✗' }}</span>
-                            <span>اليوم هو تاريخ المناسبة أو بعده</span>
-                            @if (! $status['dayOk'])
-                                <span class="err-t">{{ msg('E-108') }}</span>
-                            @endif
-                        </li>
-                    @endif
-
-                    @if ($booking->type === \App\Enums\BookingType::Sale)
-                        <li data-check="products">
-                            <span aria-hidden="true">{{ $status['productsOk'] ? '✓' : '✗' }}</span>
-                            <span>كل المنتجات حسب الطلب مُسلَّمة</span>
-                            @if (! $status['productsOk'])
-                                <span class="err-t">{{ msg('E-126') }}</span>
-                            @endif
-                        </li>
-                    @endif
-                </ul>
-
-                @foreach ($status['warnings'] as $warning)
-                    <div class="warnbox" role="alert" data-w102>{{ $warning }}</div>
-                @endforeach
+                {{-- one box per check: ✓, ✗ in red when it blocks, ✗ in amber when it only warns --}}
+                <div class="chk" data-checks>
+                    @foreach ($checks as $c)
+                        <div data-check="{{ $c['key'] }}">
+                            <span @class(['ok' => $c['ok'], 'no' => ! $c['ok'] && $c['block'], 'wn' => ! $c['ok'] && ! $c['block']])>{{ $c['ok'] ? '✓' : '✗' }}</span>
+                            <span>{{ $c['text'] }}@unless ($c['ok'])<small style="color:var({{ $c['block'] ? '--err' : '--warn' }})">{{ $c['message'] }}</small>@endunless</span>
+                        </div>
+                    @endforeach
+                </div>
 
                 @if ($phone && $autoLink)
-                    <div class="infobox" data-review-link>
-                        <x-icon name="msg" />
-                        <span>سيُرسل رابط التقييم إلى {{ $phone }}.</span>
-                    </div>
+                    <p style="margin-top:12px" data-review-link>سيُرسل رابط التقييم إلى <bdi dir="ltr" class="num">{{ \App\Support\Phone::format($phone) }}</bdi>.</p>
                 @elseif (! $phone)
-                    <div class="infobox" data-review-link>
-                        <x-icon name="msg" />
-                        <span>لا يوجد رقم للعميل، فلن يُرسل رابط تقييم.</span>
-                    </div>
+                    <p style="margin-top:12px" data-review-link>لا يوجد رقم للعميل، فلن يُرسل رابط تقييم.</p>
                 @endif
+            </div>
 
-                <div class="row" style="gap:6px">
-                    <button type="button" class="btn" data-ok data-save wire:click="save" @disabled($status['blocked'] !== null)>إنهاء الحجز</button>
-                    <button type="button" class="btn o" wire:click="close" data-x>تراجع</button>
-                </div>
+            <div class="mdl-f">
+                <button type="button" class="btn" data-ok data-save wire:click="save" @disabled($status['blocked'] !== null)>إنهاء الحجز</button>
+                <button type="button" class="btn o" wire:click="close" data-x>تراجع</button>
             </div>
         </div>
     </div>

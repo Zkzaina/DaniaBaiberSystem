@@ -86,7 +86,7 @@ class SalaryPage extends Component
             'editable' => $this->canWrite() && $sheet->status !== Commissions::PAID,
             'canWrite' => $this->canWrite(),
             'monthTitle' => AmmanTime::monthTitle(CarbonImmutable::createFromFormat('Y-m', $this->month, AmmanTime::ZONE)),
-        ])->layout('components.layouts.app', ['title' => 'كشف الراتب الشهري', 'screen' => 'COM-02']);
+        ])->layout('components.layouts.app', ['title' => 'كشف الراتب — '.$this->staff()->name, 'screen' => 'COM-02']);
     }
 
     /** «+ تسوية»: a new row, typed by the manager. */
@@ -148,6 +148,7 @@ class SalaryPage extends Component
         }
 
         $this->afterWrite();
+        $this->dispatch('dania-saved');
         $this->toast(msg('S-780'));
     }
 
@@ -157,7 +158,7 @@ class SalaryPage extends Component
         $this->authorizeWrite();
         $this->resetErrorBag();
         $this->paying = true;
-        $this->paidOn = CarbonImmutable::now(AmmanTime::ZONE)->toDateString();
+        $this->paidOn = AmmanTime::date(CarbonImmutable::now(AmmanTime::ZONE));
     }
 
     /** «تأشير» (C-780): the figures are saved; no box movement (A-66). */
@@ -166,9 +167,9 @@ class SalaryPage extends Component
         $this->authorizeWrite();
         $this->resetErrorBag();
 
-        $date = CarbonImmutable::createFromFormat('Y-m-d', $this->paidOn, AmmanTime::ZONE);
-        if ($date === false || $date->format('Y-m-d') !== $this->paidOn) {
-            $this->addError('paidOn', msg('E-005'));
+        $date = AmmanTime::parseDate($this->paidOn);
+        if ($date === null) {
+            $this->addError('paidOn', msg(trim($this->paidOn) === '' ? 'E-001' : 'E-005'));
 
             return;
         }

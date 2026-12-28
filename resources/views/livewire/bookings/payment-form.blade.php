@@ -52,9 +52,9 @@
                     <dl class="sum" style="margin-bottom:12px"><dt>النوع</dt><dd data-kind>{{ $this->kindLabel() }}</dd></dl>
 
                     <x-field name="method" label="طريقة الدفع" required>
-                        <div class="seg" role="radiogroup" aria-label="طريقة الدفع">
+                        <div class="segw" role="radiogroup" aria-label="طريقة الدفع">
                             @foreach ($this->methods() as $value => $label)
-                                <label class="chip pick"><input type="radio" name="method" value="{{ $value }}" wire:model.live="method" data-method="{{ $value }}"> {{ $label }}</label>
+                                <label><input type="radio" name="method" value="{{ $value }}" wire:model.live="method" data-method="{{ $value }}"> {{ $label }}</label>
                             @endforeach
                         </div>
                     </x-field>

@@ -21,7 +21,7 @@
     }">
     <div class="fhd">
         <button type="button" class="ib" data-close aria-label="إغلاق دون حفظ" x-on:click="close()"><x-icon name="close" /></button>
-        <h2>تأجير أغراض</h2>
+        <h2>{{ $title }}</h2>
         <span></span>
     </div>
 
@@ -30,7 +30,8 @@
     @endif
 
     <form class="bf" wire:submit="saveConfirm" data-dirty-guard data-rental-form novalidate>
-        <section class="card bsec on">
+        <details class="card bsec on" open>
+            <summary>الأساسيات</summary>
             <x-field name="branch_id" label="الفرع" required>
                 <select id="branch_id" class="in" wire:model="branch_id" @disabled($blocked !== '')>
                     @foreach ($branches as $br)
@@ -43,19 +44,19 @@
                 <livewire:customers.customer-form />
 
             <div class="g2">
-                <x-date name="pickup_date" label="موعد الاستلام · التاريخ" required wire:model="pickup_date" x-on:change="pastDate($event.target)" />
-                <x-time name="pickup_time" label="موعد الاستلام · الوقت" required wire:model.live.blur="pickup_time" />
+                <x-date name="pickup_date" label="موعد الاستلام: التاريخ" required wire:model="pickup_date" x-on:change="pastDate($event.target)" />
+                <x-time name="pickup_time" label="موعد الاستلام: الوقت" required wire:model.live.blur="pickup_time" />
             </div>
             <div class="g2">
-                <x-date name="return_date" label="موعد الإرجاع · التاريخ" wire:model="return_date" />
-                <x-time name="return_time" label="موعد الإرجاع · الوقت" wire:model.live.blur="return_time" />
+                <x-date name="return_date" label="موعد الإرجاع: التاريخ" required wire:model="return_date" />
+                <x-time name="return_time" label="موعد الإرجاع: الوقت" required wire:model.live.blur="return_time" />
             </div>
 
             <x-field name="delivery_method" label="طريقة التسليم">
-                <select id="delivery_method" class="in" wire:model.live="delivery_method">
-                    <option value="pickup">استلام من الفرع</option>
-                    <option value="delivery">توصيل</option>
-                </select>
+                <div class="segw" role="radiogroup" aria-label="طريقة التسليم" id="delivery_method">
+                    <label><input type="radio" name="delivery_method" value="pickup" wire:model.live="delivery_method" data-delivery="pickup"> استلام من الفرع</label>
+                    <label><input type="radio" name="delivery_method" value="delivery" wire:model.live="delivery_method" data-delivery="delivery"> توصيل</label>
+                </div>
             </x-field>
 
             @if ($delivery_method === 'delivery')
@@ -63,10 +64,10 @@
                     <input id="address" class="in" maxlength="300" wire:model="address">
                 </x-field>
             @endif
-        </section>
+        </details>
 
-        <section class="card bsec on" aria-labelledby="items-title">
-            <div class="hd"><h3 id="items-title">الأغراض</h3></div>
+        <details class="card bsec on" open>
+            <summary>الأغراض</summary>
 
             {{-- The item group, as the prototype (B.GROUPS.rental): its title and one «+» button on the same line. --}}
             <div id="lines" data-lines>
@@ -77,10 +78,10 @@
                     </div>
                     @forelse ($lineRows as $i => $row)
                         <div class="pline" data-line="{{ $i }}">
-                            <span>{{ $row['name'] }}</span>
+                            <span class="grow">{{ $row['name'] }}</span>
                             <span class="num">× {{ $row['qty'] }}</span>
-                            <button type="button" class="btn o" wire:click="openLine({{ $i }})">تعديل</button>
-                            <button type="button" class="btn o" wire:click="removeLine({{ $i }})">حذف</button>
+                            <button type="button" class="btn sm g" wire:click="openLine({{ $i }})">تعديل</button>
+                            <button type="button" class="btn sm g" wire:click="removeLine({{ $i }})">حذف</button>
                         </div>
                     @empty
                         <p class="emptyl">لا يوجد.</p>
@@ -92,17 +93,22 @@
             @if ($lineWindow !== null)
                 <livewire:bookings.line-editor :branch-id="(int) $branch_id" :kind="$lineWindow['kind']" :index="$lineWindow['index']" :prefill="$lineWindow['prefill']" :timing="$timing" :held="$lineWindow['held']" :event-date="$pickupDay" :booking-id="$bookingId" :key="'line-'.($lineWindow['index'] ?? 'new')" />
             @endif
-        </section>
+        </details>
 
-        <section class="card bsec on">
+        <details class="card bsec on" open>
+            <summary>الأسعار</summary>
             <x-amount name="final_price" label="السعر النهائي" required wire:model.live.blur="final_price" />
+        </details>
 
+        <details class="card bsec on" open>
+            <summary>ملاحظات</summary>
             <x-field name="notes" label="ملاحظات">
                 <textarea id="notes" class="in" rows="3" maxlength="1000" wire:model="notes"></textarea>
             </x-field>
-        </section>
+        </details>
 
         <div class="fbar">
+            <div class="tot" data-totals><span>السعر النهائي<b data-tfinal>{{ $totals['final'] }}</b></span><span>المتبقي<b data-trem>{{ $totals['remaining'] }}</b></span></div>
             <div class="btns">
                 @if ($editing)
                     <button type="submit" class="btn" data-save wire:loading.attr="disabled" @disabled($blocked !== '')>حفظ وتأكيد</button>

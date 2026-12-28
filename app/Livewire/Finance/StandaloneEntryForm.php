@@ -79,7 +79,7 @@ class StandaloneEntryForm extends Component
         return Booking::query()->with('customer:id,name')
             ->where(fn ($w) => $w->where('number', 'like', '%'.$q.'%')
                 ->orWhereHas('customer', fn ($c) => $c->where('name', 'like', '%'.$q.'%')))
-            ->orderByDesc('id')->limit(8)->get(['id', 'number', 'customer_id']);
+            ->orderByDesc('id')->limit(8)->get(['id', 'number', 'customer_id', 'status']);
     }
 
     public function pickBooking(int $id): void
