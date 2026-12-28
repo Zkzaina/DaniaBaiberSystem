@@ -215,3 +215,22 @@ it('US-065 WH is refused FIN-01 on the server', function () {
     $this->actingAs(User::factory()->role(Role::WH)->create())->get(route(Navigation::routeName('FIN-01')))->assertForbidden();
     $this->actingAs($this->em)->get(route(Navigation::routeName('FIN-01')))->assertOk()->assertSee('الإيرادات');
 });
+
+it('US-065 «تحديد الكل» ticks the pending entries of the page, and one the search hides is not ticked any more', function () {
+    $done = revPayment(10_000);
+    RevenueEntries::confirm($done->id, $this->em);
+    $a = revPayment(20_000);
+    $b = revPayment(30_000);
+
+    $lw = revList()->call('setQuick', 'all')->assertSeeHtml('data-pick-all')->call('togglePage');
+    expect(collect($lw->get('selected'))->map(fn ($id) => (int) $id)->sort()->values()->all())->toBe([$a->id, $b->id]);
+
+    $lw->call('togglePage')->assertSet('selected', [])
+        ->call('togglePage')->set('search', $a->booking->number)->assertSet('selected', [(string) $a->id])
+        ->call('confirmSelected');
+    expect($a->fresh()->status)->toBe(TransactionStatus::Confirmed)
+        ->and($b->fresh()->status)->toBe(TransactionStatus::Pending);
+
+    RevenueEntries::confirm($b->id, $this->em);   // nothing left to tick: no box in the title
+    revList()->set('search', '')->call('setQuick', 'all')->assertSee($b->booking->number)->assertDontSeeHtml('data-pick-all');
+});
