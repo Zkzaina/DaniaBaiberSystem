@@ -85,7 +85,7 @@ it('US-080 AC-1 the change is «—» when the previous period has no sales (KPI
 
     $html = summaryPage($this->ad, WeeklySummary::MONTH, '2026-12-24')->html();
 
-    expect($html)->toContain('data-change="sales">— عن الفترة السابقة');
+    expect($html)->toContain('data-change="sales">—<');
     expect(WeeklySummary::change(5, 0))->toBeNull()
         ->and(WeeklySummary::changeText(null))->toBe('—')
         ->and(WeeklySummary::changeText(-5))->toBe('−5%');

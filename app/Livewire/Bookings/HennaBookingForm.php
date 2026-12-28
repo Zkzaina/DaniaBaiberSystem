@@ -15,6 +15,7 @@ use App\Models\Customer;
 use App\Support\AmmanTime;
 use App\Support\BookingCompletion;
 use App\Support\BookingCopy;
+use App\Support\BookingDifference;
 use App\Support\BookingNumbers;
 use App\Support\ConfirmationEffects;
 use App\Support\HennaShare;
@@ -429,9 +430,11 @@ class HennaBookingForm extends Component
         ]);
 
         return DB::transaction(function () use ($b, $oldDay, $creator, $v) {
+            $b->withAuditRows(BookingDifference::rows($b));
             if (! $this->saveVersioned($b)) {   // E-905 shown; the inputs stay
                 return null;
             }
+            BookingDifference::move($b, auth()->user());   // paid above the new price: to her credit (BR-080)
             HennaShare::refresh($creator, $oldDay);
             if ($oldDay !== $v['event_date']) {
                 HennaShare::refresh($creator, $v['event_date']);

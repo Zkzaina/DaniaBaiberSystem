@@ -226,6 +226,6 @@ class RevenueReportPage extends Component
             'branches' => Branch::query()->orderBy('sort')->orderBy('id')->get(['id', 'name']),
             'methods' => RevenueReport::methods(),
             'sheet' => $sheet,
-        ])->layout('components.layouts.app', ['title' => 'تقرير الفترة', 'screen' => 'RPT-04']);
+        ])->layout('components.layouts.app', ['title' => 'الإيرادات والمدفوعات', 'screen' => 'RPT-04']);
     }
 }

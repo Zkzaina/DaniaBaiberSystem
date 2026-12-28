@@ -762,3 +762,35 @@ details.bsec[open]>summary::after{content:"−"}
 /* US-033 · SUP-05: the titles above the lines (prototype .pline.hdr); a name of its own, since .hdr is the bar at the top of every page */
 .pline.plhead{border-bottom:1px solid var(--line);padding-bottom:4px}
 @media(max-width:600px){.pline.plhead{display:none}}
+
+/* ---- Reports (RPT-01 to RPT-05), as the prototype's "Prompt 5" block: the report cards, the filter card, the report paper and the folding sections ---- */
+.rgrid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr))}
+.rcard{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:right;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;cursor:pointer;font:inherit;color:inherit;min-height:160px;text-decoration:none}
+.rcard:hover{background:#fffaf1;box-shadow:0 8px 20px #4616210f}
+.rcard .ri{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--tint);color:var(--wine)}
+.rcard b{font-size:16px;color:var(--wine)}
+.rcard .btn{margin-top:auto}
+.rfil{padding:12px 14px;margin-bottom:12px}
+.rfil .f{margin-bottom:6px}
+.rpaper{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px;box-shadow:0 6px 18px #46162108}
+.rhead{display:flex;gap:12px;align-items:center;border-bottom:2px solid var(--wine);padding-bottom:10px;margin-bottom:12px}
+.rhead img{width:44px;height:44px;border-radius:50%}
+.rhead b{font-size:17px;color:var(--wine)}
+.ocard{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:12px;break-inside:avoid;background:#fffdf8}
+.ocard header{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.ocard header a{color:var(--wine);font-weight:600}
+.ocard h5{margin:10px 0 4px;font-size:13px;color:var(--deep)}
+.tbl.sm td,.tbl.sm th{padding:4px 8px;font-size:12.5px}
+.rday{margin:16px 0 6px;color:var(--wine);font-size:15px}
+.rsec{padding:0;margin-bottom:12px;overflow:hidden}
+.rsec>h3{padding:12px 14px 0;font-size:15px;color:var(--deep)}
+.rsec>table,.rsec>p,.rsec>div:not(.rsb),.rsec>.trow{margin:8px 14px 12px}
+.rsh{width:100%;display:flex;justify-content:space-between;align-items:center;background:var(--head);border:0;border-bottom:1px solid var(--line);padding:12px 14px;font:inherit;font-weight:600;color:var(--deep);cursor:pointer;min-height:46px}
+.rsb{padding:10px 14px}
+.big{font-size:24px;color:var(--wine);font-weight:600}
+.rsec>summary.rsh{list-style:none}
+.rsec>summary.rsh::-webkit-details-marker{display:none}
+.rsh .mk::before{content:"－"}
+details:not([open])>.rsh .mk::before{content:"＋"}
+.rfil .lbl{font-size:13px;color:var(--sub);margin-bottom:4px}
+.rfil .seg{max-width:100%}

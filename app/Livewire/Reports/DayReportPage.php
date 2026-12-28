@@ -33,6 +33,9 @@ class DayReportPage extends Component
     /** «إظهار المتبقي»: off until it is switched on, and then the cards and the PDF show what is left to collect. */
     public bool $showRemaining = false;
 
+    /** «طباعة» opens the A4 sheet below the paper (the same sheet the PDF is made from). */
+    public bool $showPrint = false;
+
     public function boot(): void
     {
         abort_if(! auth()->check() || auth()->user()->role === Role::WH, 403);
@@ -135,13 +138,15 @@ class DayReportPage extends Component
         $report = $this->report();
 
         $sheet = null;
-        if ($report !== null && ! $report['empty']) {
+        if ($this->showPrint && $report !== null && ! $report['empty']) {
             $sheet = app(Printer::class)->html($this->printDocument());
         }
 
         return view('livewire.reports.day-report', [
             'report' => $report,
             'sheet' => $sheet,
+            'branchName' => $this->branchId() === null ? 'كل الفروع' : (Branch::query()->find($this->branchId())?->name ?? 'كل الفروع'),
+            'logo' => Printer::logo(),
             'branches' => Branch::query()->orderBy('sort')->orderBy('id')->get(['id', 'name']),
             // not «types»: that name is the public property of the chips, which would replace this list
             'typeOptions' => BookingType::cases(),
