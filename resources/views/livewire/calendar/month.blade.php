@@ -8,15 +8,15 @@
             <h2 class="cal-title" data-title>{{ $title }}</h2>
             <button type="button" class="ib" wire:click="next" data-next aria-label="الشهر التالي"><span class="cal-flip"><x-icon name="back" /></span></button>
         </div>
-        <button type="button" class="btn o" wire:click="today" data-today @disabled($isCurrent)>اليوم</button>
+        <button type="button" class="btn sm o" wire:click="today" data-today @disabled($isCurrent)>اليوم</button>
     </div>
 
     @unless ($isWarehouse)
         <div class="cal-filters">
-            <div class="cal-seg" role="group" aria-label="حجوزاتي أو الكل">
-                <button type="button" class="{{ $mine ? 'on' : '' }}" wire:click="$set('mine', true)"
+            <div class="seg" role="group" aria-label="حجوزاتي أو الكل">
+                <button type="button" wire:click="$set('mine', true)"
                         aria-pressed="{{ $mine ? 'true' : 'false' }}" data-mine>حجوزاتي فقط</button>
-                <button type="button" class="{{ $mine ? '' : 'on' }}" wire:click="$set('mine', false)"
+                <button type="button" wire:click="$set('mine', false)"
                         aria-pressed="{{ $mine ? 'false' : 'true' }}" data-all>الكل</button>
             </div>
             <label class="cal-pick"><span class="sr-only">الفرع</span>
@@ -37,7 +37,7 @@
             </label>
             <label class="cal-pick"><span class="sr-only">نوع الحجز</span>
                 <select class="in" wire:model.live="type" data-filter-type>
-                    <option value="">كل أنواع الحجوزات</option>
+                    <option value="">كل أنواع الحجز</option>
                     @foreach ($types as $t)
                         <option value="{{ $t->value }}">{{ $t->label() }}</option>
                     @endforeach
@@ -47,7 +47,7 @@
     @endunless
 
     @if ($error)
-        <div class="card cal-error" data-error>
+        <div class="card" style="padding:14px 16px" data-error>
             <p>{{ msg('E-900') }}</p>
             <button type="button" class="btn o" wire:click="$refresh" data-retry>إعادة المحاولة</button>
         </div>

@@ -8,7 +8,7 @@
 
     <div class="wgrid">
         @foreach ($branches as $b)
-            <button type="button" @class(['wcard', 'off' => ! $b->is_active]) data-branch="{{ $b->id }}" wire:key="b{{ $b->id }}" wire:click="openForm({{ $b->id }})">
+            <button type="button" @class(['wcard', 'off' => ! $b->is_active]) data-branch="{{ $b->id }}" wire:key="b{{ $b->id }}" wire:click="openForm({{ $b->id }})" style="align-items:flex-start">
                 <span class="grow">
                     <b style="font-size:16px">{{ $b->name }}</b> <span class="small muted" dir="ltr">{{ $b->name_en }}</span><br>
                     <span class="small">{{ $b->address_ar ?: '—' }}</span><br>
@@ -18,6 +18,9 @@
                 </span>
                 <span class="col">
                     <x-badge group="user" :status="$b->is_active ? 'active' : 'inactive'" />
+                    @if ($b->is_active)
+                        @if ($closedToday->contains($b->id))<span class="bd st-ok" data-box="closed">صندوق اليوم مسكّر</span>@else<span class="bd st-pending" data-box="open">صندوق اليوم مفتوح</span>@endif
+                    @endif
                     <span class="small muted">الترتيب {{ $b->sort }}</span>
                 </span>
             </button>

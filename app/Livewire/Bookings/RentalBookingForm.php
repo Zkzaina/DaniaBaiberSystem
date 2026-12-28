@@ -183,15 +183,20 @@ class RentalBookingForm extends Component
     public function render()
     {
         $timing = $this->timing();
+        $booking = $this->bookingId ? Booking::query()->find($this->bookingId) : null;
+        $title = $booking ? 'تعديل الحجز '.$booking->number : 'تأجير أغراض';
+        $final = Money::parse($this->final_price) ?? 0;
 
         return view('livewire.bookings.rental-booking-form', [
             'branches' => Branch::choices($this->branch_id !== '' ? (int) $this->branch_id : null),
             'editing' => $this->bookingId > 0,
             'timing' => $timing,
+            'title' => $title,
+            'totals' => ['final' => Money::format($final), 'remaining' => Money::format(max($final - (int) $booking?->paid_fils, 0))],
             'pickupDay' => AmmanTime::parseDate($this->pickup_date)?->toDateString(),
             'backUrl' => $this->bookingId ? route('bkg07', $this->bookingId) : route('bkg01'),
             'lineRows' => $this->lines,
-        ]);
+        ])->layout('components.layouts.app', ['title' => $title, 'screen' => 'BKG-05']);
     }
 
     /** The pickup and the return as Amman local times, for BKG-08's item check (W-101); empty until both are valid. */

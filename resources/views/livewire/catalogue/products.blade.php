@@ -52,7 +52,7 @@
                             @foreach ($branches as $b)
                                 <td class="num">{{ money((int) $p->{'price_'.$b->id}) }}</td>
                             @endforeach
-                            <td>{{ $p->show_on_website ? 'نعم' : 'لا' }}</td>
+                            <td>@if ($p->show_on_website)<span class="bd tg-pkg">نعم</span>@else<span class="muted">لا</span>@endif</td>
                             <td>@if ($p->is_active)<span class="bd st-ok">نشط</span>@else<span class="bd st-draft">معطّل</span>@endif</td>
                             <td class="acts" x-on:click.stop>@include('livewire.catalogue.partials.row-menu', ['row' => $p, 'purchase' => $purchase($p)])</td>
                         </tr>

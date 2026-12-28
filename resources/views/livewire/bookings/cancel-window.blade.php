@@ -3,24 +3,24 @@
 <div x-data x-on:keydown.escape.window="$wire.close()"
      x-on:confirm-cancel.window="Dania.confirm({ code: 'C-107', danger: true, vars: { 'الرقم': $event.detail.number }, then: () => $wire.confirmAnswer() })">
     <div class="ov sheet" x-on:click.self="$wire.close()">
-        <div class="mdl" role="dialog" aria-modal="true" aria-labelledby="cancel-title" data-cancel-window>
+        <div class="mdl" role="dialog" aria-modal="true" aria-labelledby="cancel-title" data-cancel-window data-cancel-form>
             <div class="mdl-h">
-                <h2 id="cancel-title">إلغاء الحجز</h2>
+                <h2 id="cancel-title">إلغاء الحجز {{ $booking?->number }}</h2>
                 <button type="button" class="ib" aria-label="إغلاق" wire:click="close" data-close><x-icon name="close" /></button>
             </div>
 
-            <form class="mdl-b" wire:submit.prevent="save" data-cancel-form>
-                <x-field name="reason" label="سبب الإلغاء" required hint="يظهر في السجل والملخص، ولا يُرسل في الرسائل.">
-                    <div class="chips" data-reason-chips>
+            <form class="mdl-b" id="cancel-form" wire:submit.prevent="save">
+                <x-field name="reason" label="سبب الإلغاء" required>
+                    <textarea id="reason" class="in" rows="3" wire:model.live.debounce.250ms="reason" maxlength="255" data-reason></textarea>
+                    <div class="chips" style="margin-top:6px" data-reason-chips>
                         @foreach ($reasons as $chip)
                             <button type="button" class="chip" wire:click="pick(@js($chip))" data-reason-chip>{{ $chip }}</button>
                         @endforeach
                     </div>
-                    <input id="reason" class="in" wire:model.live="reason" maxlength="255" autocomplete="off" data-reason>
                 </x-field>
 
                 <div class="infobox" data-money>
-                    <x-icon name="msg" />
+                    <x-icon name="alert" />
                     <span>
                         @if ($customerName)
                             المدفوع {{ $paidText }} د.أ سيتحوّل رصيداً للعميل {{ $customerName }}.
@@ -30,29 +30,30 @@
                     </span>
                 </div>
 
+                @if ($securityWarning)
+                    <div class="warnbox" data-security-warning>
+                        <x-icon name="alert" />
+                        <span>{{ $securityWarning }}</span>
+                    </div>
+                @endif
+
                 @if (count($recipients))
                     <div class="infobox" data-recipients>
-                        <x-icon name="msg" />
+                        <x-icon name="alert" />
                         <span>ستصل رسائل إلغاء إلى: {{ implode('، ', $recipients) }}</span>
                     </div>
                 @endif
 
                 <div class="infobox" data-unpaid>
-                    <x-icon name="msg" />
+                    <x-icon name="alert" />
                     <span>ستُلغى مستحقات غير مدفوعة بقيمة {{ $unpaidText }} د.أ ومهام المستودع.</span>
                 </div>
-                @if ($securityWarning)
-                    <div class="infobox" data-security-warning>
-                        <x-icon name="msg" />
-                        <span>{{ $securityWarning }}</span>
-                    </div>
-                @endif
-
-                <div class="row" style="gap:6px">
-                    <button type="submit" class="btn d" data-ok data-save @disabled(! $canSubmit)>إلغاء الحجز</button>
-                    <button type="button" class="btn o" wire:click="close" data-x>تراجع</button>
-                </div>
             </form>
+
+            <div class="mdl-f">
+                <button type="submit" form="cancel-form" class="btn d" data-ok data-save @disabled(! $canSubmit)>إلغاء الحجز</button>
+                <button type="button" class="btn o" wire:click="close" data-x>تراجع</button>
+            </div>
         </div>
     </div>
 </div>

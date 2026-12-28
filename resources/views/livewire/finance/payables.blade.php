@@ -4,7 +4,6 @@
     use App\Enums\PayableStatus;
     use App\Enums\PayableType;
     use App\Livewire\Finance\PayablesPage;
-    use App\Support\Money;
     $list = $this->listView();
     $totals = $this->totals();
 
@@ -59,7 +58,7 @@
                         <tr data-row="{{ $p->id }}" wire:key="p{{ $p->id }}" @class(['strike' => $p->status === PayableStatus::Cancelled])>
                             <td>@if ($canPay($p))<input type="checkbox" value="{{ $p->id }}" wire:model.live="selected" aria-label="اختيار المستحق" data-pick>@endif</td>
                             <td class="num">{{ \App\Support\AmmanTime::date($p->due_date) }}</td>
-                            <td>{{ PayablesPage::party($p) ?? '—' }}</td>
+                            <td>@if (PayablesPage::partyUrl($p))<a href="{{ PayablesPage::partyUrl($p) }}" style="color:var(--wine);font-weight:600" data-party>{{ PayablesPage::party($p) ?? '—' }}</a>@else{{ PayablesPage::party($p) ?? '—' }}@endif</td>
                             <td>{{ $p->type->label() }}</td>
                             <td class="wrap">@if ($p->booking)<a href="{{ route('bkg07', $p->booking_id) }}" class="num" dir="ltr" style="color:var(--wine);font-weight:600">{{ $p->booking->number }}</a>@else{{ $p->description ?? '—' }}@endif</td>
                             <td><b class="num">{{ money((int) $p->amount_fils) }}</b></td>
@@ -69,21 +68,15 @@
                                 <x-badge group="payable" :status="$p->status->value" />
                                 @if ($p->status === PayableStatus::Cancelled)<div class="small muted" data-who>{{ $p->canceller?->name }} · {{ \App\Support\AmmanTime::dateTime($p->cancelled_at) }}</div>@endif
                                 @if ($p->status === PayableStatus::Due && (int) $p->paid_fils > 0)
-                                    <span class="bd st-pending" data-partial>مدفوع جزئياً</span>
+                                    <span class="bd tg-price" data-partial>مدفوع جزئياً</span>
                                 @endif
                             </td>
                             <td class="small">{{ PayablesPage::lastPayment($p) ?? '—' }}</td>
-                            <td class="acts">
-                                @if ($canPay($p))<button type="button" class="btn sm" data-pay wire:click="openPay({{ $p->id }})">تسجيل الدفع</button>@endif
-                                @if ($canCancelPayment($p))
-                                    <button type="button" class="btn sm o" data-cancel-pay
-                                            x-on:click="Dania.confirm({ code: @js($p->paid_directly ? 'C-403' : 'C-405'), title: @js($p->paid_directly ? 'إلغاء الحركة' : 'إلغاء الدفع'), danger: true, reason: true, vars: { 'المبلغ': @js(Money::number((int) $p->paid_fils)) }, then: reason => $wire.cancelPayment({{ $p->id }}, reason) })">{{ $p->paid_directly ? 'إلغاء الحركة' : 'إلغاء الدفع' }}</button>
-                                @endif
-                                @if ($canCancelPayable($p))
-                                    <button type="button" class="btn sm o" data-cancel-payable
-                                            x-on:click="Dania.confirm({ code: 'C-406', title: 'إلغاء المستحق', danger: true, reason: true, vars: { 'المبلغ': @js(Money::number($p->remainingFils())) }, then: reason => $wire.cancelPayable({{ $p->id }}, reason) })">إلغاء المستحق</button>
-                                @endif
-                                @if (PayablesPage::partyUrl($p))<a class="btn sm o" href="{{ PayablesPage::partyUrl($p) }}" data-open-party>فتح الجهة</a>@endif
+                            <td>
+                                <div class="acts2">
+                                    @if ($canPay($p))<button type="button" class="btn sm" data-pay wire:click="openPay({{ $p->id }})">تسجيل الدفع</button>@endif
+                                    @include('livewire.finance.payable-menu', ['p' => $p])
+                                </div>
                             </td>
                         </tr>
                     @endforeach
@@ -106,19 +99,8 @@
                     @elseif (PayablesPage::lastPayment($p))
                         <div class="small muted">آخر دفع: {{ PayablesPage::lastPayment($p) }}</div>
                     @endif
-                    <div class="card-acts" style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px">
-                        @if ($canPay($p))<button type="button" class="btn sm" data-pay wire:click="openPay({{ $p->id }})">تسجيل الدفع</button>@endif
-                        @if ($canCancelPayment($p))
-                            <button type="button" class="btn sm o" data-cancel-pay
-                                    x-on:click="Dania.confirm({ code: @js($p->paid_directly ? 'C-403' : 'C-405'), title: @js($p->paid_directly ? 'إلغاء الحركة' : 'إلغاء الدفع'), danger: true, reason: true, vars: { 'المبلغ': @js(Money::number((int) $p->paid_fils)) }, then: reason => $wire.cancelPayment({{ $p->id }}, reason) })">{{ $p->paid_directly ? 'إلغاء الحركة' : 'إلغاء الدفع' }}</button>
-                        @endif
-                        @if ($canCancelPayable($p))
-                            <button type="button" class="btn sm o" data-cancel-payable
-                                    x-on:click="Dania.confirm({ code: 'C-406', title: 'إلغاء المستحق', danger: true, reason: true, vars: { 'المبلغ': @js(Money::number($p->remainingFils())) }, then: reason => $wire.cancelPayable({{ $p->id }}, reason) })">إلغاء المستحق</button>
-                        @endif
-                        @if ($p->booking_id)<a class="btn sm o" href="{{ route('bkg07', $p->booking_id) }}" data-open-bk>فتح الحجز</a>@endif
-                        @if (PayablesPage::partyUrl($p))<a class="btn sm o" href="{{ PayablesPage::partyUrl($p) }}" data-open-party>فتح الجهة</a>@endif
-                    </div>
+                    @if ($canPay($p))<div style="margin-top:6px"><button type="button" class="btn sm" data-pay wire:click="openPay({{ $p->id }})">تسجيل الدفع</button></div>@endif
+                    <div class="card-acts">@include('livewire.finance.payable-menu', ['p' => $p])</div>
                 </article>
             @endforeach
         </div>

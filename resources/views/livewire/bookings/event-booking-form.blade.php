@@ -295,9 +295,9 @@
                 @unless ($editing)
                 <x-amount name="deposit" label="العربون" required wire:model.live.blur="deposit" />
                 <x-field name="pay_method" label="طريقة الدفع" required>
-                    <div class="seg" role="radiogroup" aria-label="طريقة الدفع">
+                    <div class="segw" role="radiogroup" aria-label="طريقة الدفع">
                         @foreach ($this->payMethods() as $value => $label)
-                            <label class="chip pick"><input type="radio" name="pay_method" value="{{ $value }}" wire:model.live="pay_method" data-method="{{ $value }}"> {{ $label }}</label>
+                            <label><input type="radio" name="pay_method" value="{{ $value }}" wire:model.live="pay_method" data-method="{{ $value }}"> {{ $label }}</label>
                         @endforeach
                     </div>
                 </x-field>
@@ -320,16 +320,16 @@
                 @if ($securityOpen)
                     <x-amount name="security" label="مبلغ التأمين" wire:model.live.blur="security" />
                     <x-field name="security_type" label="النوع" required>
-                        <div class="seg" role="radiogroup" aria-label="النوع">
+                        <div class="segw" role="radiogroup" aria-label="النوع">
                             @foreach (\App\Enums\SecurityType::cases() as $t)
-                                <label class="chip pick"><input type="radio" name="security_type" value="{{ $t->value }}" wire:model.live="security_type" data-security-type="{{ $t->value }}"> {{ $t->label() }}</label>
+                                <label><input type="radio" name="security_type" value="{{ $t->value }}" wire:model.live="security_type" data-security-type="{{ $t->value }}"> {{ $t->label() }}</label>
                             @endforeach
                         </div>
                     </x-field>
                     <x-field name="security_method" label="طريقة الدفع" required>
-                        <div class="seg" role="radiogroup" aria-label="طريقة دفع التأمين">
+                        <div class="segw" role="radiogroup" aria-label="طريقة دفع التأمين">
                             @foreach ([PaymentMethod::Cash, PaymentMethod::Cliq, PaymentMethod::Bank] as $m)
-                                <label class="chip pick"><input type="radio" name="security_method" value="{{ $m->value }}" wire:model.live="security_method" data-security-method="{{ $m->value }}"> {{ $m->label() }}</label>
+                                <label><input type="radio" name="security_method" value="{{ $m->value }}" wire:model.live="security_method" data-security-method="{{ $m->value }}"> {{ $m->label() }}</label>
                             @endforeach
                         </div>
                     </x-field>

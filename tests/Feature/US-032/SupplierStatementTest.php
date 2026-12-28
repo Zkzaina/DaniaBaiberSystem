@@ -227,3 +227,12 @@ it('US-032 SUP-01 «المتبقي» and «له متبقٍ» show the balance af
     $flagged->assertSee('مؤسسة الفخامة للتأجير')
         ->assertDontSee('مورد مسدد');
 });
+
+it('US-032 «تعديل» opens SUP-02 for this supplier, and the statement shows the change after it is saved', function () {
+    $page = stmtPage()->assertSee('data-edit', false)->assertSee('مؤسسة الفخامة للتأجير');
+
+    $this->supplier->update(['name' => 'مؤسسة الفخامة الجديدة', 'notes' => 'التسليم صباحاً']);
+
+    $page->dispatch('supplier-saved', id: $this->supplier->id, picker: null)
+        ->assertSee('مؤسسة الفخامة الجديدة')->assertSee('التسليم صباحاً');
+});

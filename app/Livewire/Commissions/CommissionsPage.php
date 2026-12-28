@@ -10,6 +10,8 @@ use App\Models\User;
 use App\Support\AmmanTime;
 use App\Support\Audit;
 use App\Support\Commissions;
+use App\Support\Money;
+use App\Support\Settings;
 use App\Support\Xlsx;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
@@ -180,6 +182,11 @@ class CommissionsPage extends Component
             'details' => $details,
             'staff' => $this->isStaffView(),
             'current' => Commissions::currentMonth(),
+            'monthTitle' => AmmanTime::monthTitle(CarbonImmutable::createFromFormat('!Y-m', $this->month, AmmanTime::ZONE)),
+            'paidLabel' => Commissions::statusLabel(Commissions::PAID),
+            'rate' => Settings::formatPercent(Settings::int('commission_rate')),
+            'hennaRate' => Settings::formatPercent(Settings::int('henna_rate')),
+            'hennaMin' => Money::number(Settings::int('henna_threshold')),
             'branches' => $this->isStaffView() ? collect() : Branch::query()->orderBy('sort')->orderBy('id')->get(['id', 'name']),
         ])->layout('components.layouts.app', ['title' => 'العمولات الشهرية', 'screen' => 'COM-01']);
     }

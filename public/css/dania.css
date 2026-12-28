@@ -187,6 +187,7 @@ h1,h2,h3,p{margin:0}
 .bcard{padding:12px 14px;display:grid;gap:4px;margin-bottom:10px;font-size:13.5px;position:relative}
 .only-desk{display:none}
 .only-mob{display:block}
+@media(max-width:1023px){.btn.only-mob{display:inline-flex}}
 .pager{display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:12px}
 .pager button:not(.btn){min-width:38px;min-height:38px;border:1px solid var(--line);background:#fffaf1;border-radius:8px;cursor:pointer}
 .pager button[aria-current=true]{background:var(--wine);color:#fff;border-color:var(--wine)}
@@ -377,7 +378,7 @@ h1,h2,h3,p{margin:0}
 .tpane tr[data-go]{cursor:pointer}
 
 /* SET-07 (US-010): the bottom bar with «حفظ» and «إلغاء», as the prototype */
-.fbar{position:sticky;bottom:calc(66px + env(safe-area-inset-bottom,0px));z-index:30;background:var(--head);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;box-shadow:0 -6px 18px #4616211f;margin-top:14px}
+.fbar{position:sticky;bottom:calc(80px + env(safe-area-inset-bottom,0px));z-index:30;background:var(--head);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;box-shadow:0 -6px 18px #4616211f;margin-top:14px}
 @media(min-width:1024px){.fbar{bottom:12px}}
 .fbar .btns{display:flex;gap:8px;flex-wrap:wrap}
 .fsec h3{margin-bottom:10px}
@@ -605,7 +606,7 @@ button.mbar{cursor:pointer;border:0;background:none;padding:0;width:100%;font:in
 
 /* CAL-01 · التقويم (US-064): the month grid from Saturday, the filters, and CAL-02 «لوحة اليوم» */
 .cal-page{display:grid;gap:12px}
-.cal-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.cal-head{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .cal-nav{display:flex;align-items:center;gap:8px}
 .cal-title{font:28px/1.3 "Aref Ruqaa",serif;color:var(--wine);margin:0;min-width:190px;text-align:center}
 .cal-flip{display:inline-flex;transform:scaleX(-1)}
@@ -630,11 +631,11 @@ button.mbar{cursor:pointer;border:0;background:none;padding:0;width:100%;font:in
 .cal-dot-sale{background:var(--t-sale)}
 .cal-dot-prep{background:var(--info)}
 .cal-dot-return{background:var(--warn)}
-.cal-red{position:absolute;top:5px;inset-inline-end:5px;width:9px;height:9px;border-radius:50%;background:var(--err);box-shadow:0 0 0 2px #fff}
+.cal-red{position:absolute;top:5px;inset-inline-end:5px;width:9px;height:9px;border-radius:50%;background:#d0313b;box-shadow:0 0 0 2px #fff}
 .cal-empty{text-align:center}
 .cal-legend{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;font-size:13px;color:var(--sub);margin-top:10px}
 .cal-legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-inline-end:5px;vertical-align:middle}
-.cal-red-dot{background:var(--err)}
+.cal-red-dot{background:#d0313b}
 @media (min-width:700px){.cal-cell{min-height:96px;padding:6px 8px}.cal-count{font-size:24px}}
 .cal-back{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:40}
 .cal-sheet{position:fixed;inset-inline:0;bottom:0;max-height:85vh;overflow:auto;background:var(--paper);border-radius:16px 16px 0 0;z-index:41;padding:16px;display:grid;gap:12px;align-content:start}
@@ -672,6 +673,51 @@ a.cal-task{padding:12px 14px}
 .com-row{border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer;text-align:start}
 .com-page tr.on td{background:#fffaf1}
 
+/* The look of the prototype on the finance and booking screens (28-12-2026): the filter row (.ftop), the state of a user or
+   a branch, the pick list of people (.pickl), the ✓/✗ checks of BKG-15 (.chk), the warning and error boxes, the pattern of a
+   header card, the folding sections of a form (details.bsec) and the team of ORG-01 */
+.ftop{display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-bottom:10px}
+.ftop .f{margin:0}
+.ftop .ferr:empty{display:none}
+.ftop .f .row .in{width:150px;flex:0 1 auto}
+.st-active{color:var(--ok);background:var(--okbg)}
+.st-inactive{color:#5e5a55;background:#ecebe8}
+.pickl{display:grid;gap:4px;max-height:260px;overflow:auto;margin-top:6px;border:1px solid var(--line);border-radius:8px;padding:4px;background:#fff}
+.pickl button{display:flex;gap:10px;align-items:center;width:100%;padding:8px 10px;border:0;border-radius:6px;background:none;cursor:pointer;text-align:start;font:inherit;color:inherit;font-size:13.5px;min-height:44px}
+.pickl button:hover{background:var(--tint)}
+.pickl button[aria-pressed=true]{background:#77173614;outline:1px solid var(--wine)}
+.pickl .thumb{width:30px;height:30px}
+.chk{display:grid;gap:6px}
+.chk>div{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fffaf1;font-size:13.5px}
+.chk .ok{color:var(--ok);font-weight:700}
+.chk .no{color:var(--err);font-weight:700}
+.chk .wn{color:var(--warn);font-weight:700}
+.chk small{display:block;font-size:12.5px}
+.warnbox,.errbox{border-radius:8px;padding:8px 12px;font-size:13px;display:flex;gap:8px;align-items:flex-start;margin:6px 0}
+.warnbox{background:var(--warnbg);color:var(--warn)}
+.errbox{background:var(--errbg);color:var(--err)}
+.warnbox svg,.errbox svg{width:18px;height:18px;margin-top:3px;flex:none}
+.hc{position:relative;isolation:isolate;overflow:hidden}
+.hc::before{content:"";position:absolute;inset:0 0 auto auto;width:120px;height:100%;background:var(--lattice) center/70px;opacity:.07;z-index:-1}
+details.bsec>summary{font-size:16px;font-weight:600;color:var(--wine);cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;min-height:32px}
+details.bsec>summary::-webkit-details-marker{display:none}
+details.bsec>summary::after{content:"+";margin-inline-start:auto;font-size:20px;color:var(--gold)}
+details.bsec[open]>summary{margin-bottom:10px}
+details.bsec[open]>summary::after{content:"−"}
+.org-team{display:flex;flex-wrap:wrap;gap:6px}
+.org-team .p{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:2px 4px 2px 10px;background:#fffaf1;font-size:13px}
+.org-row textarea{min-height:46px}
+.mdl fieldset.f{border:0;padding:0;margin-inline:0;min-width:0}
+/* COM-02: a statement row of adjustments, and the total */
+.sal-row{display:flex;gap:6px;align-items:flex-start;margin:4px 0}
+.sal-row>.a{flex:2;min-width:0}
+.sal-row>.b{flex:1;min-width:0}
+.sal-t tr.tot>*{background:#fbf4e8}
+.sal-t tr.tot b{font-size:18px;color:var(--wine)}
+.sal-t .in{min-width:0}
+/* a table row with its button and «⋮» side by side */
+.acts2{display:flex;gap:4px;align-items:center;justify-content:flex-end;white-space:nowrap}
+
 /* FRL-03 · ملف الفري لانسر (US-022; prototype .mbar with four figures, .tg-mut, [data-bulkbar]): the figures (two in a row on a phone,
    where an amount does not fit a quarter of the width), the grey chip of a role, and the bar over the ticked lines */
 .mbar.four{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -681,18 +727,17 @@ a.cal-task{padding:12px 14px}
 .bulkbar{padding:8px 12px;margin-bottom:10px;flex-wrap:wrap;position:sticky;top:64px;z-index:20}
 
 /* US-070 · REV-01 «التقييمات»: indicator strip, star bars and REV-02 facts */
-.rvs{display:grid;gap:14px;padding:14px 16px;margin-bottom:12px}
-@media(min-width:720px){.rvs{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);align-items:center}}
-.rvs-main{display:flex;flex-wrap:wrap;gap:14px 26px;align-items:flex-end}
-.rvs-main>div{display:grid;gap:2px}
-.rvs-main b{font-size:22px;color:var(--wine)}
+.rvs{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:flex-start;padding:14px 16px;margin-bottom:12px}
+.rvs-fig{text-align:center;min-width:120px;max-width:170px}
+.rvs-fig b{display:block;font-size:34px;font-weight:700;color:var(--wine);line-height:1.2}
+.rvs-fig .rvs-stars{display:block}
 .rvs-stars{color:var(--gold);letter-spacing:1px;font-size:15px;white-space:nowrap}
-.rvs-dist{display:grid;gap:4px}
-.rvs-row{display:grid;grid-template-columns:82px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;min-height:36px;padding:4px 8px;border:0;border-radius:8px;background:transparent;color:inherit;font:inherit;text-align:start;cursor:pointer}
+.rvs-dist{display:grid;gap:4px;flex:1 1 220px;min-width:220px}
+.rvs-row{display:grid;grid-template-columns:82px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;min-height:28px;padding:2px 0;border:0;border-radius:8px;background:transparent;color:inherit;font:inherit;text-align:start;cursor:pointer}
 .rvs-row:hover:not(:disabled){background:var(--tint,#f6e8d5)}
 .rvs-row:disabled{cursor:default;opacity:.55}
 .rvs-row .num{font-size:13px;white-space:nowrap}
-.rvs-bar{display:block;height:10px;border-radius:99px;background:var(--band,#f3ebdd);overflow:hidden}
+.rvs-bar{display:block;height:10px;border-radius:6px;background:#efe5d6;overflow:hidden}
 .rvs-bar>span{display:block;height:100%;background:var(--gold);border-radius:inherit}
 .rvs-name{border:0;background:none;padding:0;font:inherit;font-weight:700;color:var(--wine);text-align:start;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .rv-facts{display:grid;gap:10px;margin:12px 0}

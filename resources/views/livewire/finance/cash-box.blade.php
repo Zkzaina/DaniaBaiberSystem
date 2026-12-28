@@ -12,43 +12,52 @@
 @endphp
 <div>
     <div class="ph">
-        <h2>الصندوق اليومي والتسكير</h2>
+        <h2>الصندوق اليومي</h2>
+        @if ($tab === 'today' && $ready)
+            <div class="bar"><button type="button" class="btn o" data-print wire:click="$toggle('showPrint')"><x-icon name="print" /> طباعة الملخص</button></div>
+        @endif
     </div>
 
-    <div class="chips" role="tablist" aria-label="الصندوق اليومي">
-        <button type="button" class="chip" role="tab" wire:click="setTab('today')" aria-selected="{{ $tab === 'today' ? 'true' : 'false' }}" data-tab="today">اليوم</button>
-        <button type="button" class="chip" role="tab" wire:click="setTab('log')" aria-selected="{{ $tab === 'log' ? 'true' : 'false' }}" data-tab="log">سجل التسكير</button>
+    <div class="tabs" role="tablist" aria-label="الصندوق اليومي">
+        <button type="button" role="tab" wire:click="setTab('today')" aria-selected="{{ $tab === 'today' ? 'true' : 'false' }}" data-tab="today">اليوم</button>
+        <button type="button" role="tab" wire:click="setTab('log')" aria-selected="{{ $tab === 'log' ? 'true' : 'false' }}" data-tab="log">سجل التسكير</button>
     </div>
 
     @if ($tab === 'today')
-        <div class="row" style="gap:12px;flex-wrap:wrap;align-items:flex-end">
-            <x-field name="branch" label="الفرع" required>
-                <select id="branch" class="sel" wire:model.live="branch" data-box>
+        <div class="ftop">
+            <x-field name="branch" label="الفرع">
+                <select id="branch" class="in" wire:model.live="branch" data-box>
                     @foreach ($branches as $br)
                         <option value="{{ $br->id }}">{{ $br->name }}</option>
                     @endforeach
                 </select>
             </x-field>
-            <x-date name="day" label="التاريخ" required wire:model.live="day" />
+            <x-date name="day" label="التاريخ" wire:model.live="day" />
+            <span class="grow"></span>
+            @if ($ready)
+                <span data-status @class(['bd', 'st-void' => $closed, 'st-ok' => ! $closed]) style="font-size:13px">
+                    @if ($closed)
+                        مسكّر بواسطة {{ $row->reclosed_at ? $row->reclosedBy?->name : $row->closer?->name }} في {{ AmmanTime::dateTime($row->reclosed_at ?? $row->closed_at) }}
+                    @else
+                        مفتوح
+                    @endif
+                </span>
+                @if ($canReopen)
+                    <button type="button" class="btn sm o" data-reopen-day
+                            x-on:click="Dania.confirm({ code: 'C-402', title: 'إعادة فتح اليوم', danger: true, reason: true, vars: { 'الفرع': @js(CashBox::branchName((int) $branch)), 'التاريخ': @js($day) }, then: reason => $wire.reopenDay(reason) })">إعادة فتح اليوم</button>
+                @endif
+            @endif
         </div>
 
         @if (! $ready)
             <p class="muted" data-notready>أدخل الفرع والتاريخ بالشكل الصحيح.</p>
         @else
-            <p data-status class="small" style="margin:8px 0">
-                @if ($closed)
-                    @if ($row->reclosed_at)
-                        <b>مسكّر</b> بواسطة {{ $row->reclosedBy?->name }} في {{ AmmanTime::dateTime($row->reclosed_at) }}
-                    @else
-                        <b>مسكّر</b> بواسطة {{ $row->closer?->name }} في {{ AmmanTime::dateTime($row->closed_at) }}
-                    @endif
-                @else
-                    <b>مفتوح</b>
-                @endif
-            </p>
+            @if ($sheet)
+                <x-doc-page :sheet="$sheet" note="ملخص الصندوق على ورقة A4" />
+            @endif
 
-            <div class="card scroll" style="padding:0">
-                <table class="tbl" data-summary>
+            <section class="card" style="padding:12px 14px;margin-bottom:12px">
+                <div class="scroll"><table class="tbl" data-summary>
                     <thead>
                         <tr>
                             <th>الطريقة</th>
@@ -69,7 +78,7 @@
                                 <td class="num"><b>{{ money($r['net']) }}</b></td>
                             </tr>
                         @endforeach
-                        <tr data-total>
+                        <tr data-total style="font-weight:700;background:#fbf4e8">
                             <td><b>المجموع</b></td>
                             <td class="num"><b>{{ money($summary['total']['in']) }}</b></td>
                             <td class="num"><b>{{ money($summary['total']['pending']) }}</b></td>
@@ -77,34 +86,25 @@
                             <td class="num"><b>{{ money($summary['total']['net']) }}</b></td>
                         </tr>
                     </tbody>
-                </table>
-            </div>
-
-            <div class="row" style="gap:8px;flex-wrap:wrap;margin:12px 0">
+                </table></div>
+                <p class="hint" style="margin-top:6px">الصافي = المقبوض المؤكد − المدفوع. حركات «رصيد العميل» و«من التأمين» لا تدخل في الصندوق.</p>
+                <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px">
                 @if ($pending > 0)
-                    <a class="btn o" data-review href="{{ route('fin01', ['from' => $dayIso, 'to' => $dayIso, 'branch' => $branch, 'status' => 'pending']) }}">مراجعة المعلّق ({{ $pending }})</a>
+                    <a class="btn o" data-review href="{{ route('fin01', ['from' => $dayIso, 'to' => $dayIso, 'branch' => $branch, 'status' => 'pending']) }}"><x-icon name="clock" /> مراجعة المعلّق ({{ $pending }})</a>
                 @endif
                 @if ($canClose)
                     <button type="button" class="btn" data-close-day
-                            x-on:click="Dania.confirm({ code: 'C-401', title: 'تسكير اليوم', danger: true, vars: { 'الفرع': @js(CashBox::branchName((int) $branch)), 'التاريخ': @js($day) }, then: () => $wire.closeDay() })">تسكير اليوم</button>
+                            x-on:click="Dania.confirm({ code: 'C-401', title: 'تسكير اليوم', danger: true, vars: { 'الفرع': @js(CashBox::branchName((int) $branch)), 'التاريخ': @js($day) }, then: () => $wire.closeDay() })"><x-icon name="lock" /> تسكير اليوم</button>
                 @endif
-                @if ($canReopen)
-                    <button type="button" class="btn o" data-reopen-day
-                            x-on:click="Dania.confirm({ code: 'C-402', title: 'إعادة فتح اليوم', danger: true, reason: true, vars: { 'الفرع': @js(CashBox::branchName((int) $branch)), 'التاريخ': @js($day) }, then: reason => $wire.reopenDay(reason) })">إعادة فتح اليوم</button>
-                @endif
-                <button type="button" class="btn o" data-print wire:click="$toggle('showPrint')">طباعة الملخص</button>
-            </div>
+                </div>
+            </section>
 
-            @if ($sheet)
-                <x-doc-page :sheet="$sheet" note="ملخص الصندوق على ورقة A4" />
-            @endif
-
-            <h3 style="margin:16px 0 8px">حركات اليوم</h3>
+            <section class="card tpane"><h4>حركات اليوم</h4>
             @if ($movements->isEmpty())
                 <p class="muted" data-empty>لا توجد حركات لهذا الصندوق في هذا اليوم.</p>
             @else
-                <div class="card scroll" style="padding:0">
-                    <table class="tbl" data-movements>
+                <div class="scroll">
+                    <table class="tbl btbl" data-movements>
                         <thead>
                             <tr>
                                 <th>الوقت</th>
@@ -121,12 +121,12 @@
                                 @php($in = $t->direction === TransactionDirection::In)
                                 <tr wire:key="m{{ $t->id }}" data-movement="{{ $t->id }}">
                                     <td class="num">{{ AmmanTime::time($t->tx_at->format('H:i')) }}</td>
-                                    <td>{{ $in ? 'داخل' : 'خارج' }}</td>
+                                    <td>@if ($in)<span style="color:var(--ok)">↓ داخل</span>@else<span style="color:var(--err)">↑ خارج</span>@endif</td>
                                     <td>{{ $in ? RevenueEntries::kindLabel($t->kind) : 'دفعة مستحق' }}</td>
                                     <td class="num">{{ money((int) $t->amount_fils) }}</td>
                                     <td>{{ $t->method->label() }}</td>
                                     <td>
-                                        <a href="{{ route($in ? 'fin01' : 'fin02') }}">{{ $t->booking?->number ?? $t->payable?->description ?? $t->description ?? '—' }}</a>
+                                        <a href="{{ route($in ? 'fin01' : 'fin02') }}" style="color:var(--wine)">{{ $t->booking?->number ?? $t->payable?->description ?? $t->description ?? '—' }}</a>
                                     </td>
                                     <td><x-badge group="revenue" :status="$t->status->value" /></td>
                                 </tr>
@@ -135,11 +135,12 @@
                     </table>
                 </div>
             @endif
+            </section>
         @endif
     @else
-        <div class="row" style="gap:12px;flex-wrap:wrap;align-items:flex-end">
+        <div class="ftop">
             <x-field name="logBranch" label="الفرع">
-                <select id="logBranch" class="sel" wire:model.live="logBranch" data-log-branch>
+                <select id="logBranch" class="in" wire:model.live="logBranch" data-log-branch>
                     <option value="">الكل</option>
                     @foreach ($branches as $br)
                         <option value="{{ $br->id }}">{{ $br->name }}</option>

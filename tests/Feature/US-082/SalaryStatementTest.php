@@ -214,3 +214,15 @@ it('US-082 the print preview of the statement opens', function () {
         ->call('openPrint')
         ->assertSet('printOpen', true);
 });
+
+it('US-082 «تأشير مصروف» reads the day as dd/mm/yyyy: E-001 when empty, E-005 when wrong, then the statement is paid', function () {
+    $page = Livewire::actingAs($this->ad)->test(SalaryPage::class, ['user' => $this->em->id])
+        ->call('openPaid')->assertSet('paidOn', '10/12/2026');
+
+    $page->set('paidOn', '')->call('markPaid')->assertHasErrors('paidOn')->assertSee(msg('E-001'));
+    $page->set('paidOn', '45/12/2026')->call('markPaid')->assertSee(msg('E-005'));
+    $page->set('paidOn', '09/12/2026')->call('markPaid')->assertHasNoErrors();
+
+    $sheet = PayrollSheet::query()->where('user_id', $this->em->id)->sole();
+    expect($sheet->paid_on->toDateString())->toBe('2026-12-09');
+});

@@ -17,15 +17,15 @@
                     <dl class="sum" style="margin-bottom:12px" data-refund-sums>
                         <dt>المحتفظ به</dt><dd class="num" data-held>{{ Money::format((int) $deposit?->amount_fils) }}</dd>
                         <dt>المخصوم للغرامات</dt><dd class="num" data-deducted>{{ Money::format($deducted) }}</dd>
-                        <dt>المبلغ الذي سيُرد</dt><dd class="num" data-left>{{ Money::format($left) }}</dd>
+                        <dt><b>المبلغ الذي سيُرد</b></dt><dd class="num" data-left><b>{{ Money::format($left) }}</b></dd>
                     </dl>
                 @elseif ($mode === 'edit')
                     <dl class="sum" style="margin-bottom:12px">
-                        <dt>مبلغ التأمين</dt><dd class="num" data-amount-fixed>{{ Money::format((int) $deposit?->amount_fils) }}</dd>
+                        <dt>المبلغ</dt><dd class="num" data-amount-fixed>{{ Money::format((int) $deposit?->amount_fils) }}</dd>
                     </dl>
                     <div class="infobox"><x-icon name="msg" /><span>المبلغ لا يتغيّر بعد التسجيل. للتصحيح ألغِ قيد التأمين من الحركات المالية ثم سجّله من جديد.</span></div>
                 @else
-                    <x-field name="amount" label="مبلغ التأمين" required>
+                    <x-field name="amount" label="المبلغ" required>
                         <div class="row">
                             <input id="amount" class="in num" wire:model="amount" inputmode="decimal" dir="ltr" autocomplete="off" data-amount="pos" aria-describedby="amount-error">
                             <span class="muted">{{ Money::UNIT }}</span>
@@ -35,9 +35,9 @@
 
                 @if ($mode !== 'refund')
                     <x-field name="type" label="النوع" required>
-                        <div class="seg" role="radiogroup" aria-label="النوع">
+                        <div class="segw" role="radiogroup" aria-label="النوع">
                             @foreach ($types as $t)
-                                <label class="chip pick"><input type="radio" name="type" value="{{ $t->value }}" wire:model.live="type" data-type="{{ $t->value }}"> {{ $t->label() }}</label>
+                                <label><input type="radio" name="type" value="{{ $t->value }}" wire:model.live="type" data-type="{{ $t->value }}"> {{ $t->label() }}</label>
                             @endforeach
                         </div>
                     </x-field>
@@ -45,9 +45,9 @@
 
                 @if ($mode === 'add')
                     <x-field name="method" label="طريقة الدفع" required>
-                        <div class="seg" role="radiogroup" aria-label="طريقة الدفع">
+                        <div class="segw" role="radiogroup" aria-label="طريقة الدفع">
                             @foreach ($methods as $m)
-                                <label class="chip pick"><input type="radio" name="method" value="{{ $m->value }}" wire:model.live="method" data-method="{{ $m->value }}"> {{ $m->label() }}</label>
+                                <label><input type="radio" name="method" value="{{ $m->value }}" wire:model.live="method" data-method="{{ $m->value }}"> {{ $m->label() }}</label>
                             @endforeach
                         </div>
                     </x-field>
@@ -64,8 +64,8 @@
                     </x-field>
 
                     <div class="g2">
-                        <x-date name="paid_date" label="{{ $mode === 'refund' ? 'تاريخ ووقت الرد: التاريخ' : 'تاريخ ووقت القبض: التاريخ' }}" required wire:model="paid_date" />
-                        <x-time name="paid_time" label="{{ $mode === 'refund' ? 'تاريخ ووقت الرد: الوقت' : 'تاريخ ووقت القبض: الوقت' }}" required wire:model="paid_time" />
+                        <x-date name="paid_date" label="التاريخ والوقت: التاريخ" required wire:model="paid_date" />
+                        <x-time name="paid_time" label="التاريخ والوقت: الوقت" required wire:model="paid_time" />
                     </div>
                 @endif
 

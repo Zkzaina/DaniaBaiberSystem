@@ -30,14 +30,14 @@
                 </x-field>
 
                 <x-field name="note" label="ملاحظة">
-                    <input id="note" class="in" wire:model="note" maxlength="255" aria-describedby="note-error">
+                    <input id="note" class="in" wire:model="note" maxlength="255" placeholder="مثل: اسم الغرض المفقود" aria-describedby="note-error">
                 </x-field>
 
                 <x-field name="collection" label="طريقة التحصيل" required>
-                    <div class="seg" role="radiogroup" aria-label="طريقة التحصيل">
+                    <div class="segw" role="radiogroup" aria-label="طريقة التحصيل">
                         @foreach ($collections as $c)
                             @if ($c !== FineCollection::FromSecurity || $securityLeft > 0 || $collection === FineCollection::FromSecurity->value)
-                                <label class="chip pick"><input type="radio" name="collection" value="{{ $c->value }}" wire:model.live="collection" data-collection="{{ $c->value }}"> {{ $c->label() }}</label>
+                                <label><input type="radio" name="collection" value="{{ $c->value }}" wire:model.live="collection" data-collection="{{ $c->value }}"> {{ $c->label() }}</label>
                             @endif
                         @endforeach
                     </div>
@@ -49,9 +49,9 @@
 
                 @if ($collection === FineCollection::Now->value)
                     <x-field name="method" label="طريقة الدفع" required>
-                        <div class="seg" role="radiogroup" aria-label="طريقة الدفع">
+                        <div class="segw" role="radiogroup" aria-label="طريقة الدفع">
                             @foreach ($methods as $value => $label)
-                                <label class="chip pick"><input type="radio" name="method" value="{{ $value }}" wire:model.live="method" data-method="{{ $value }}"> {{ $label }}</label>
+                                <label><input type="radio" name="method" value="{{ $value }}" wire:model.live="method" data-method="{{ $value }}"> {{ $label }}</label>
                             @endforeach
                         </div>
                     </x-field>

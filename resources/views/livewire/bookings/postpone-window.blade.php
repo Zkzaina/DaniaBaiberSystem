@@ -9,15 +9,15 @@
                 <button type="button" class="ib" aria-label="إغلاق" wire:click="close" data-close><x-icon name="close" /></button>
             </div>
 
-            <form class="mdl-b" wire:submit.prevent="save" data-postpone-form>
+            <form class="mdl-b" id="postpone-form" wire:submit.prevent="save" data-postpone-form>
                 @if ($confirmed)
-                    <fieldset class="f" data-pp-mode>
-                        <legend class="lbl req">الخيار</legend>
+                    <div class="f" data-pp-mode>
+                        <div class="lbl req">الخيار</div>
                         <div class="segw" role="radiogroup" aria-label="الخيار">
                             <label><input type="radio" name="pp-mode" value="new" wire:model.live="mode"><span>موعد جديد</span></label>
                             <label><input type="radio" name="pp-mode" value="none" wire:model.live="mode"><span>بدون موعد حالياً</span></label>
                         </div>
-                    </fieldset>
+                    </div>
                 @endif
 
                 @if ($mode === 'new')
@@ -47,14 +47,14 @@
                 </div>
 
                 @foreach ($warnings as $warning)
-                    <div class="warnbox" role="alert" data-clash>{{ $warning }}</div>
+                    <div class="warnbox" role="alert" data-clash><x-icon name="alert" /><span>{{ $warning }}</span></div>
                 @endforeach
-
-                <div class="row" style="gap:6px">
-                    <button type="submit" class="btn" data-ok data-save>{{ $confirmed ? 'تأجيل' : 'تحديد الموعد' }}</button>
-                    <button type="button" class="btn o" wire:click="close" data-x>إلغاء</button>
-                </div>
             </form>
+
+            <div class="mdl-f">
+                <button type="submit" form="postpone-form" class="btn" data-ok data-save>{{ $confirmed ? 'تأجيل' : 'تحديد الموعد' }}</button>
+                <button type="button" class="btn o" wire:click="close" data-x>إلغاء</button>
+            </div>
         </div>
     </div>
 </div>

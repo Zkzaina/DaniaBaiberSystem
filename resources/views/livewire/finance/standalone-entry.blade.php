@@ -8,16 +8,25 @@
     $paidNow = $this->paidNow();
     $selected = $this->selectedBooking();
 @endphp
-<div x-data="{ dirty: false }" x-on:input="dirty = true" x-on:change="dirty = true">
-    <div class="ph">
-        <h2>حركة مستقلة</h2>
-    </div>
+<div x-data="{
+        dirty: false,
+        leave() {
+            const go = () => { window.location.href = @js($this->backUrl()) };
+            this.dirty ? Dania.confirm({ code: 'C-001', then: go }) : go();
+        },
+     }" x-on:keydown.escape.window="if (! document.querySelector('.ov.cf')) leave()" x-on:input="dirty = true" x-on:change="dirty = true">
+    <div class="ov sheet">
+        <div class="mdl" role="dialog" aria-modal="true" aria-labelledby="standalone-title">
+            <div class="mdl-h">
+                <h2 id="standalone-title">حركة مستقلة</h2>
+                <button type="button" class="ib" aria-label="إغلاق" x-on:click="leave()" data-close><x-icon name="close" /></button>
+            </div>
 
-    <form class="card" style="max-width:640px;padding:16px" x-on:submit.prevent="$wire.save()" data-standalone>
+    <form class="mdl-b" id="standalone-form" x-on:submit.prevent="$wire.save()" data-standalone>
         <x-field name="direction" label="الاتجاه" required>
-            <div class="seg" role="radiogroup" aria-label="الاتجاه">
-                <label class="chip pick"><input type="radio" name="direction" value="in" wire:model.live="direction" data-direction="in"> إيراد</label>
-                <label class="chip pick"><input type="radio" name="direction" value="out" wire:model.live="direction" data-direction="out"> مصروف</label>
+            <div class="segw" role="radiogroup" aria-label="الاتجاه">
+                <label><input type="radio" name="direction" value="in" wire:model.live="direction" data-direction="in"> إيراد</label>
+                <label><input type="radio" name="direction" value="out" wire:model.live="direction" data-direction="out"> مصروف</label>
             </div>
         </x-field>
 
@@ -32,27 +41,37 @@
             </div>
         </x-field>
 
-        <x-field name="bookingSearch" label="الحجز المرتبط">
+        <x-field name="bookingSearch" label="الحجز المرتبط" :hint="$income ? 'الإيراد المرتبط لا يغيّر متبقي الحجز.' : 'المصروف المرتبط يدخل في تكاليف الحجز وربحه.'">
             @if ($selected)
-                <div class="row" style="gap:8px;flex-wrap:wrap" data-booking-chosen>
-                    <span class="chip pick">{{ $selected->number }} · {{ $selected->customer?->name }}</span>
-                    <button type="button" class="btn sm o" wire:click="clearBooking" data-booking-clear>إزالة الحجز</button>
+                <div class="row card" style="padding:8px 12px" data-booking-chosen>
+                    <b class="grow num" dir="ltr" style="text-align:right">{{ $selected->number }}</b>
+                    <span class="muted small">{{ $selected->customer?->name }}</span>
+                    <button type="button" class="btn sm g" wire:click="clearBooking" data-booking-clear>إزالة</button>
                 </div>
             @else
-                <input id="bookingSearch" class="in" wire:model.live.debounce.300ms="bookingSearch" autocomplete="off" placeholder="رقم الحجز أو اسم العميل" data-booking-search>
-                @foreach ($this->bookingMatches() as $b)
-                    <button type="button" class="btn sm o" style="margin-top:6px" wire:click="pickBooking({{ $b->id }})" wire:key="b{{ $b->id }}" data-booking-pick>
-                        <span class="num" dir="ltr">{{ $b->number }}</span> · {{ $b->customer?->name }}
-                    </button>
-                @endforeach
+                <div class="sbox">
+                    <x-icon name="search" />
+                    <input id="bookingSearch" wire:model.live.debounce.300ms="bookingSearch" autocomplete="off" placeholder="رقم الحجز أو اسم العميل" data-booking-search>
+                </div>
+                @php($matches = $this->bookingMatches())
+                @if (count($matches))
+                    <div class="pickl">
+                        @foreach ($matches as $b)
+                            <button type="button" wire:click="pickBooking({{ $b->id }})" wire:key="b{{ $b->id }}" data-booking-pick>
+                                <span class="grow"><b class="num" dir="ltr">{{ $b->number }}</b> · {{ $b->customer?->name }}</span>
+                                @if ($b->status)<x-badge :status="$b->status->value" />@endif
+                            </button>
+                        @endforeach
+                    </div>
+                @endif
             @endif
         </x-field>
 
         @unless ($income)
             <x-field name="status" label="الحالة" required>
-                <div class="seg" role="radiogroup" aria-label="الحالة">
-                    <label class="chip pick"><input type="radio" name="status" value="paid" wire:model.live="status" data-status="paid"> مدفوع الآن</label>
-                    <label class="chip pick"><input type="radio" name="status" value="due" wire:model.live="status" data-status="due"> مستحق</label>
+                <div class="segw" role="radiogroup" aria-label="الحالة">
+                    <label><input type="radio" name="status" value="paid" wire:model.live="status" data-status="paid"> مدفوع الآن</label>
+                    <label><input type="radio" name="status" value="due" wire:model.live="status" data-status="due"> مستحق</label>
                 </div>
             </x-field>
 
@@ -63,9 +82,9 @@
 
         @if ($paidNow)
             <x-field name="method" label="الطريقة" required>
-                <div class="seg" role="radiogroup" aria-label="الطريقة">
+                <div class="segw" role="radiogroup" aria-label="الطريقة">
                     @foreach (StandaloneEntries::METHODS as $m)
-                        <label class="chip pick"><input type="radio" name="method" value="{{ $m->value }}" wire:model.live="method" data-method="{{ $m->value }}"> {{ $m->label() }}</label>
+                        <label><input type="radio" name="method" value="{{ $m->value }}" wire:model.live="method" data-method="{{ $m->value }}"> {{ $m->label() }}</label>
                     @endforeach
                 </div>
             </x-field>
@@ -88,12 +107,12 @@
         <x-field name="note" label="ملاحظة">
             <input id="note" class="in" wire:model="note" maxlength="255" autocomplete="off" data-note>
         </x-field>
-
-        <div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap">
-            <button type="submit" class="btn" data-save>حفظ</button>
-            <a class="btn o" href="{{ $this->backUrl() }}"
-               x-on:click.prevent="dirty ? Dania.confirm({ code: 'C-001', then: () => { window.location.href = @js($this->backUrl()) } }) : (window.location.href = @js($this->backUrl()))"
-               data-cancel>إلغاء</a>
-        </div>
     </form>
+
+            <div class="mdl-f">
+                <button type="submit" form="standalone-form" class="btn" data-save>حفظ</button>
+                <a class="btn o" href="{{ $this->backUrl() }}" x-on:click.prevent="leave()" data-cancel>إلغاء</a>
+            </div>
+        </div>
+    </div>
 </div>

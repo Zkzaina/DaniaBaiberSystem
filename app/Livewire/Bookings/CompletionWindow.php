@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Bookings;
 
+use App\Enums\BookingType;
 use App\Enums\Role;
 use App\Exceptions\VersionConflict;
 use App\Livewire\Concerns\WithFormFeedback;
@@ -106,10 +107,40 @@ class CompletionWindow extends Component
         return view('livewire.bookings.completion-window', [
             'booking' => $b,
             'status' => $status,
-            'remainingText' => Money::number($status['remaining'] ?? 0),
+            'checks' => $b ? $this->checks($b, $status) : [],
             'phone' => $b ? BookingCompletion::reviewPhone($b) : null,
             'autoLink' => Settings::bool('auto_review_link'),
         ]);
+    }
+
+    /**
+     * The checks of BKG-15 in the prototype's order: the blocking ones, then the returns (W-102) and the security (W-103).
+     *
+     * @return list<array{key: string, text: string, ok: bool, block: bool, message: string}>
+     */
+    private function checks(Booking $b, array $status): array
+    {
+        $checks = [[
+            'key' => 'remaining', 'text' => 'المتبقي صفر', 'ok' => $status['remaining'] === 0, 'block' => true,
+            'message' => msg('E-107', ['المتبقي' => Money::number($status['remaining'])]),
+        ]];
+        if ($status['dayRequired']) {
+            $checks[] = ['key' => 'day', 'text' => 'اليوم هو تاريخ المناسبة أو بعده', 'ok' => $status['dayOk'], 'block' => true, 'message' => msg('E-108')];
+        }
+        if ($b->type === BookingType::Sale) {
+            $checks[] = ['key' => 'products', 'text' => 'كل المنتجات حسب الطلب «مُسلَّمة»', 'ok' => $status['productsOk'], 'block' => true, 'message' => msg('E-126')];
+        }
+
+        $returnable = in_array($b->type, [BookingType::Event, BookingType::Rental], true);
+        $late = implode(' ', $status['returns']);
+        if ($returnable || $late !== '') {
+            $checks[] = ['key' => 'returns', 'text' => 'مهام الإرجاع مؤكدة، والمخزون الخارجي «مُرجَع للمورد»', 'ok' => $late === '', 'block' => false, 'message' => $late];
+        }
+        if ($returnable || $status['security'] !== null) {
+            $checks[] = ['key' => 'security', 'text' => 'التأمين المسترد مردود', 'ok' => $status['security'] === null, 'block' => false, 'message' => (string) $status['security']];
+        }
+
+        return $checks;
     }
 
     private function booking(): ?Booking

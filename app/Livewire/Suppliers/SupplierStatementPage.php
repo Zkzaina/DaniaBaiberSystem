@@ -21,6 +21,7 @@ use App\Support\Xlsx;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
 use Livewire\Component;
 use Throwable;
 
@@ -67,6 +68,10 @@ class SupplierStatementPage extends Component
     {
         $this->supplierId = $supplier;
     }
+
+    /** SUP-02 saved («تعديل»): the statement shows the change. */
+    #[On('supplier-saved')]
+    public function refreshSupplier(): void {}
 
     /** The tabs this user sees: «السجل» for SA and AD only (CMP-15). */
     public function tabs(): array

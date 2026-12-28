@@ -32,6 +32,15 @@
             <a class="btn" href="{{ route(Navigation::routeName('BKG-02')) }}"><x-icon name="plus" /> حجز جديد</a>
         </x-slot:empty>
 
+        <div class="row bsort">
+            <span class="grow"></span>
+            <select class="sel" aria-label="ترتيب حسب" x-data x-on:change="$wire.sortPick($event.target.value)" data-sortsel>
+                @foreach (['date' => 'التاريخ', 'number' => 'رقم الحجز', 'final_price_fils' => 'السعر النهائي', 'remaining_fils' => 'المتبقي', 'created_at' => 'تاريخ الإنشاء'] as $key => $label)
+                    <option value="{{ $key }}" @selected($sortKey === $key)>ترتيب: {{ $label }}</option>
+                @endforeach
+            </select>
+        </div>
+
         <div class="card scroll only-desk">
             <table class="tbl btbl">
                 <thead>
@@ -57,7 +66,7 @@
                             <td class="num" dir="ltr" style="text-align:right"><b>{{ $b->number }}</b></td>
                             <td>@include('livewire.bookings.partials.type-tag', ['b' => $b])</td>
                             <td>{{ $b->eventType?->name ?? '—' }}</td>
-                            <td class="num">{{ BookingsPage::when($b) }}</td>
+                            <td class="num">@foreach (BookingsPage::whenLines($b) as $line){{ $line }}@unless ($loop->last)<br>@endunless @endforeach</td>
                             <td>{{ BookingsPage::customerName($b) }}</td>
                             <td>{{ $b->branch?->name ?? '—' }}</td>
                             <td class="wrap">{{ $b->venue ?: '—' }}</td>
@@ -74,14 +83,6 @@
         </div>
 
         <div class="only-mob">
-            <div class="row bsort">
-                <span class="grow"></span>
-                <select class="sel" aria-label="ترتيب حسب" x-data x-on:change="$wire.sortPick($event.target.value)" data-sortsel>
-                    @foreach (['date' => 'التاريخ', 'number' => 'رقم الحجز', 'final_price_fils' => 'السعر النهائي', 'remaining_fils' => 'المتبقي', 'created_at' => 'تاريخ الإنشاء'] as $key => $label)
-                        <option value="{{ $key }}" @selected($sortKey === $key)>ترتيب: {{ $label }}</option>
-                    @endforeach
-                </select>
-            </div>
             @foreach ($this->listCards as $b)
                 <article class="card bcard clk" data-card="{{ $b->id }}" wire:key="c{{ $b->id }}" tabindex="0"
                          x-data x-on:click="location.href = @js(route('bkg07', $b->id))" x-on:keydown.enter.self="location.href = @js(route('bkg07', $b->id))">

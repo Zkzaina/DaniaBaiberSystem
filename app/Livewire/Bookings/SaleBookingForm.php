@@ -295,7 +295,8 @@ class SaleBookingForm extends Component
             'suggestedText' => Money::format($suggested),
             'finalDiff' => $this->finalDiff(),
             'differs' => trim($this->final_price) !== '' && (int) $final !== $suggested,
-        ]);
+            'totals' => ['final' => Money::format($final), 'remaining' => Money::format(max($final - $paid, 0))],
+        ])->layout('components.layouts.app', ['title' => 'بيع منتجات', 'screen' => 'BKG-06']);
     }
 
     /** Field 23: cash, CliQ, bank, and «رصيد العميل» when the customer has credit. «نقاط الولاء» when the customer's balance reaches the minimum (US-084). */

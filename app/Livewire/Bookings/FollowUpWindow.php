@@ -109,9 +109,10 @@ class FollowUpWindow extends Component
 
     public function render()
     {
-        $b = Booking::query()->find($this->bookingId);
+        $b = Booking::query()->with(['responsible:id,name', 'creator:id,name'])->find($this->bookingId);
 
         return view('livewire.bookings.follow-up-window', [
+            'booking' => $b,
             'candidates' => $b ? BookingFollowUp::candidates($b) : collect(),
             'canSubmit' => trim($this->new_responsible_id) !== '',
         ]);

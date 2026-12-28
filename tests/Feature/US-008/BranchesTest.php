@@ -14,6 +14,7 @@ use App\Livewire\Settings\BranchesPage;
 use App\Models\AuditLog;
 use App\Models\Booking;
 use App\Models\Branch;
+use App\Models\CashClosing;
 use App\Models\StockLocation;
 use App\Models\Transaction;
 use App\Models\User;
@@ -220,4 +221,15 @@ it('US-008 a branch changed by someone else after opening shows E-905 and keeps 
 
 it('US-008 a branch that does not exist shows E-904', function () use ($toast) {
     branchesPage()->call('openForm', 999)->assertDispatched('dania-toast', $toast('E-904'))->assertSet('formOpen', false);
+});
+
+it('US-008 an active branch says whether its box of today is open or closed; a disabled one says neither', function () {
+    $open = Branch::create(['name' => 'فرع مفتوح', 'sort' => 5]);
+    $closed = Branch::create(['name' => 'فرع مسكّر', 'sort' => 5]);
+    Branch::query()->whereNotIn('id', [$open->id, $closed->id])->update(['is_active' => false]);
+    CashClosing::create(['branch_id' => $closed->id, 'closing_date' => now('Asia/Amman')->toDateString(), 'closed_by' => User::factory()->create()->id, 'closed_at' => now()]);
+
+    $html = branchesPage()->html();
+
+    expect(substr_count($html, 'صندوق اليوم مفتوح'))->toBe(1)->and(substr_count($html, 'صندوق اليوم مسكّر'))->toBe(1);
 });

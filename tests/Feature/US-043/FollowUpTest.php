@@ -89,7 +89,8 @@ it('US-043 AC-2 the follower list shows active AD and EM users only, and leaves 
 
     followWindow()->assertSee('لينا')->assertSee('أمل')
         ->assertDontSee('نور')->assertDontSee('المستودع')->assertDontSee('موقوفة')
-        ->assertDontSee('سارة', false);
+        ->assertDontSee('سارة</option>', false)   // the current follower is no choice; the window names her above the list
+        ->assertSee('data-follow-now', false);
 });
 
 it('US-043 AC-3 a completed or cancelled booking does not offer «نقل المتابعة» in «المزيد»', function () {

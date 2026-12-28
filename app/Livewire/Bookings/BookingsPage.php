@@ -333,6 +333,21 @@ class BookingsPage extends Component
     }
 
     /**
+     * The same date and time on the two lines of the table's column (the prototype's when2): the day over its times, or the
+     * hand-over over the return.
+     *
+     * @return list<string>
+     */
+    public static function whenLines(Booking $b): array
+    {
+        $when = self::when($b);
+
+        return $b->type === BookingType::Rental
+            ? explode("\n", str_replace(' ← ', "\n← ", $when))
+            : explode(' · ', $when, 2);
+    }
+
+    /**
      * Where «⋮ تعديل» and BKG-07 «تعديل» go: the event form for an event draft (US-030) and for a confirmed or postponed
      * event (US-087a), the henna form (US-045); rental and sale edits wait for their stories («قيد البناء»).
      */

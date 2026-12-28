@@ -660,3 +660,9 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - When a confirmed or postponed booking's price goes down below what was paid, the difference becomes the customer's credit: 600 paid, new price 62, credit 538 (BR-080). App\Support\BookingDifference is the one place that moves it, called by BKG-03 «حفظ التعديلات», BKG-04 edit and a cancelled fine. A story that lowers a total some other way calls move() in its transaction.
 - The payments, their entries and the boxes stay as they are. The line in customer_credit_ledger has is_difference = true, and BookingBalance::paid() takes it off, so a later cancellation never gives the same money twice. Never add up booking_payments by hand: read BookingBalance.
 - With no customer the money stays as revenue (A-13); money paid with points never becomes credit. A price that goes up again takes nothing from the credit: she pays the remaining. Cancelling the payment itself in FIN-01 takes its money out of the credit.
+
+## The prototype's look (28-12-2026)
+- Choices in a form are pills: `<div class="segw" role="radiogroup">` with `<label><input type="radio" …> النص</label>`. `.seg` is only for a switch above a list (DSH-02, CAL-01, NTF-01).
+- FIN-03, BKG-17 and ORG-01 keep a page address of their own and are drawn as windows (`.ov.sheet` with `.mdl`). The buttons of a window stand in `.mdl-f`, outside its form: `<button type="submit" form="…">`.
+- Shared classes, next to the COM-01 block of dania.css: `.ftop` (filter row), `.pickl` (pick list), `.chk` (✓/✗ checks), `.warnbox` and `.errbox` (with the alert icon), `details.bsec` (folding section), `.org-team`. BKG-15 takes its checks from CompletionWindow::checks().
+- A table whose last title is hidden (`.sr`) needs `position:relative` on its scroll box, or the page is wider than a phone.
