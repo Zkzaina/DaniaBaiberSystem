@@ -191,7 +191,8 @@ class LineEditor extends Component
         $item = $this->item();
         $name = $item?->name ?? $this->prefill['name'] ?? null;
 
-        if ($this->itemId === '' || $name === null) {
+        // a saved line may have no catalogue row behind it: it is edited by the name it kept
+        if ($name === null || ($this->itemId === '' && ! $this->editing)) {
             $this->failField('item', msg('E-001'));
         }
 
@@ -213,7 +214,7 @@ class LineEditor extends Component
             }
         }
 
-        $due = null;
+        $due = $item ? null : ($this->prefill['due'] ?? null);
         if ($item instanceof Product && ! $item->isReady()) {
             if (trim($this->due) === '') {
                 $this->failField('due', msg('E-001'));
@@ -241,7 +242,7 @@ class LineEditor extends Component
 
         $this->dispatch('line-saved', row: [
             'type' => $this->kind,
-            'ref_id' => (int) $this->itemId,
+            'ref_id' => $this->itemId === '' ? null : (int) $this->itemId,
             'name' => (string) $name,
             'qty' => $qty,
             'unit' => $unit,
