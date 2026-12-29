@@ -7,6 +7,7 @@ use App\Contracts\WebPush;
 use App\Contracts\WhatsApp;
 use App\Enums\Role;
 use App\Events\WhatsAppConnected;
+use App\Messaging\BrowserWebPush;
 use App\Messaging\LogWebPush;
 use App\Messaging\LogWhatsApp;
 use App\Models\User;
@@ -28,6 +29,7 @@ class AppServiceProvider extends ServiceProvider
             default => new LogWhatsApp,
         });
         $this->app->bind(WebPush::class, fn () => match (config('services.push.driver')) {
+            'browser' => new BrowserWebPush,
             default => new LogWebPush,
         });
         $this->app->bind(DatabaseDump::class, MysqlDump::class);   // SET-11 backups (US-013)
