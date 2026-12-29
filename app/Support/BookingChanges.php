@@ -146,7 +146,7 @@ final class BookingChanges
 
         $out = [];
         foreach (BookingPostponement::parties($b) as $party) {
-            if ($party['type'] === 'supplier' && ! $withSuppliers) {
+            if ($party['type'] === 'user' || ($party['type'] === 'supplier' && ! $withSuppliers)) {   // N-03 has no text for a user
                 continue;
             }
             $out[] = [...$party, 'roles' => $party['type'] === 'freelancer' ? (string) ($roles[$party['id']] ?? '') : ''];

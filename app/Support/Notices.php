@@ -22,11 +22,12 @@ final class Notices
      * @param  ?string  $variant  which text of a code that has several (N-18: lang/ar/notifications.php «N-18.{variant}»)
      * @param  ?string  $alertKey  a dedupe key of a team alert (US-091): the recipient's id is added to it, and a notice
      *                             whose key was already written is not written again
+     * @param  ?string  $textKey  another text of the same code (N-05-team, N-06-none), as Messenger::toRecipient takes it
      * @return int how many notices were created
      */
-    public static function send(User|iterable $to, string $code, array $vars = [], ?string $link = null, ?string $variant = null, ?string $alertKey = null): int
+    public static function send(User|iterable $to, string $code, array $vars = [], ?string $link = null, ?string $variant = null, ?string $alertKey = null, ?string $textKey = null): int
     {
-        $text = Str::limit(Messenger::text($variant === null ? $code : $code.'.'.$variant, $vars), 497);
+        $text = Str::limit(Messenger::text($textKey ?? ($variant === null ? $code : $code.'.'.$variant), $vars), 497);
         $sent = 0;
 
         foreach ($to instanceof User ? [$to] : $to as $user) {

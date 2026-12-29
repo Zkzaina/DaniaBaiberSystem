@@ -116,8 +116,8 @@ class BookingsImport extends ImportKind
         $priceFils = Money::parse($price);
         if ($price === '') {
             $errors[] = [9, msg('E-001')];
-        } elseif ($priceFils === null || $priceFils < 0) {
-            $errors[] = [9, msg('E-004')];
+        } elseif ($priceFils === null || $priceFils <= 0) {
+            $errors[] = [9, msg('E-003')];
             $priceFils = null;
         }
         if ($paid !== '') {

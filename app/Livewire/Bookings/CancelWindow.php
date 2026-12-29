@@ -6,7 +6,6 @@ use App\Enums\Role;
 use App\Exceptions\VersionConflict;
 use App\Livewire\Concerns\WithFormFeedback;
 use App\Models\Booking;
-use App\Support\BookingBalance;
 use App\Support\BookingCancellation;
 use App\Support\BookingPostponement;
 use App\Support\Money;
@@ -118,7 +117,7 @@ class CancelWindow extends Component
     {
         $b = $this->booking();
         $customer = $b?->customer;
-        $paid = $b ? BookingBalance::paid($b) : 0;
+        $paid = $b ? BookingCancellation::creditOf($b) : 0;
         $unpaid = $b
             ? (int) $b->payables()->where('status', 'due')->where('paid_fils', 0)->sum('amount_fils')
             : 0;

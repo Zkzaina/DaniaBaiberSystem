@@ -353,12 +353,12 @@ class SaleBookingForm extends Component
             }
         }
 
-        // a price accepts zero (CMP-07, E-004)
+        // the final price is above zero in every booking (Leen, 29-12-2026), as BKG-03 field 15 says
         $final = null;
         if (trim($this->final_price) === '') {
             $fail('final_price', 'E-001');
-        } elseif (($final = Money::parse($this->final_price)) === null || $final < 0) {
-            $fail('final_price', 'E-004');
+        } elseif (($final = Money::parse($this->final_price)) === null || $final <= 0) {
+            $fail('final_price', 'E-003');
         }
 
         // a payment is above zero when it is typed (CMP-07, E-003); an empty field means nothing is paid now
