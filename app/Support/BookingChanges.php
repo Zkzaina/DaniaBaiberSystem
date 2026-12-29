@@ -8,6 +8,7 @@ use App\Messaging\Messenger;
 use App\Models\Booking;
 use App\Models\Commission;
 use App\Models\EventType;
+use App\Models\User;
 use App\Models\WarehouseTask;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -23,6 +24,8 @@ use Carbon\CarbonInterface;
  *  - date, time, venue, map link or address: N-07 to the customer (with a number), N-03 to every assigned freelancer;
  *    open warehouse tasks take the new day and the tag «معدّلة» (N-18 task_changed).
  *  - event type: the same as above, and N-11 to the suppliers of the booking.
+ *  - the lines: what BookingLineChanges says (N-10 and N-11 to the suppliers, the payables, the stock), and N-18 when the
+ *    warehouse items changed.
  *  - final price: no message (AC-2); the booking's commission line is re-computed (A-37).
  *  - anything else (branch, customer, notes): no message.
  */
@@ -34,12 +37,13 @@ final class BookingChanges
 
     /**
      * @param  array<string, mixed>  $values  the form's values, as EventBookingForm::values() gives them
+     * @param  list<array<string, mixed>>  $rows  the form's lines (BookingLines)
      * @return array{
-     *     message: bool, schedule: bool, summary: string, recipients: list<array{type: string, id: int, name: string, phone: ?string, roles: string}>,
+     *     schedule: bool, summary: string, recipients: list<array<string, mixed>>, lines: array<string, mixed>,
      *     commission: ?array{id: int, base: int, amount: int}, audit: list<array{field: string, from: ?string, to: ?string}>
      * }
      */
-    public static function plan(Booking $saved, array $values): array
+    public static function plan(Booking $saved, array $values, array $rows): array
     {
         $probe = clone $saved;
         $probe->fill($values);
@@ -59,26 +63,45 @@ final class BookingChanges
             }
         }
 
+        $summary = $message ? self::summary($saved, $probe, $dirty) : '';
+        $lines = BookingLineChanges::plan($saved, $rows);
+        // the suppliers hear about a new event type, and about a new date of a rental (BKG-05: N-11)
+        $general = $type || ($schedule && $saved->type === BookingType::Rental) ? $summary : null;
+
         return [
-            'message' => $message,
             'schedule' => $schedule,
-            'summary' => $message ? self::summary($saved, $probe, $dirty) : '',
-            // the suppliers hear about a new event type, and about a new date of a rental (BKG-05: N-11)
-            'recipients' => $message ? self::recipients($saved, $type || ($schedule && $saved->type === BookingType::Rental)) : [],
+            'summary' => $summary,
+            'recipients' => [...($message ? self::recipients($saved) : []), ...BookingLineChanges::recipients($lines, $general)],
+            'lines' => $lines,
             'commission' => $commission,
-            'audit' => $audit,
+            'audit' => [...$audit, ...$lines['audit']],
         ];
     }
 
+    /** The names C-113 lists, each once. @return list<string> */
+    public static function names(array $plan): array
+    {
+        return collect($plan['recipients'])->unique(fn (array $r) => $r['type'].$r['id'])->pluck('name')->values()->all();
+    }
+
     /**
-     * After the save, inside its transaction: the commission line takes the new price, and the open warehouse tasks take
-     * the new day when the time changed. Returns what WarehouseTaskChanges::notify() sends for each task that moved.
+     * After the save, inside its transaction: the lines with their stock and payables, the commission line takes the new price,
+     * and the open warehouse tasks take the new day and the new items. Returns what WarehouseTaskChanges::notify() sends.
      *
-     * @param  array{schedule: bool, commission: ?array{id: int, user: int, rate: int, paid: bool, delta_base: int, delta_amount: int, line_base: int, line_amount: int}}  $plan
+     * @param  array<int, int>  $stock  what BookingLineChanges::reserve() answered before the save
+     * @param  array{schedule: bool, lines: array, commission: ?array{id: int, user: int, rate: int, paid: bool, delta_base: int, delta_amount: int, line_base: int, line_amount: int}}  $plan
      * @return list<array{0: WarehouseTask, 1: string, 2: string}>
      */
-    public static function apply(Booking $fresh, array $plan): array
+    public static function apply(Booking $fresh, array $plan, array $stock, User $actor): array
     {
+        $changed = $plan['lines']['audit'] !== [];
+        if ($changed) {
+            BookingLineChanges::apply($fresh, $plan['lines'], $stock, $actor);
+        }
+        if ($plan['schedule']) {
+            BookingLineChanges::moveDueDates($fresh);
+        }
+
         $c = $plan['commission'];
         if ($c !== null && $c['paid']) {
             // the month of the line is paid (A-90): the line stays as it was paid, and the difference goes to this month
@@ -97,19 +120,24 @@ final class BookingChanges
                 ->update(['base_fils' => $c['line_base'], 'amount_fils' => $c['line_amount']]);
         }
 
-        return $plan['schedule'] ? WarehouseTaskChanges::moved($fresh) : [];
+        $moved = $plan['schedule'] ? WarehouseTaskChanges::moved($fresh) : [];
+        $items = $changed ? WarehouseTaskChanges::itemsChanged($fresh) : [];
+        $gone = array_map(fn (array $c) => $c[0]->id, array_filter($items, fn (array $c) => $c[1] === 'task_cancelled'));
+
+        // a task that the same save cancelled is only cancelled
+        return [...array_filter($moved, fn (array $c) => ! in_array($c[0]->id, $gone, true)), ...$items];
     }
 
     /**
      * After the commit (never inside the transaction, so a failed save sends nothing): N-07 to the customer, N-03 to each
-     * freelancer, N-11 to each supplier, and N-18 to the warehouse for each task that moved.
+     * freelancer, N-10 or N-11 to each supplier, and N-18 to the warehouse for each task that changed.
      *
-     * @param  array{message: bool, summary: string, recipients: list<array{type: string, id: int, name: string, phone: ?string, roles: string}>}  $plan
+     * @param  array{summary: string, recipients: list<array<string, mixed>>, lines: array}  $plan
      * @param  list<array{0: WarehouseTask, 1: string, 2: string}>  $tasks
      */
     public static function notify(Booking $b, array $plan, array $tasks): void
     {
-        if ($plan['message']) {
+        if ($plan['recipients'] !== []) {
             $start = $b->starts_at ? self::hm($b->starts_at) : '';
             $vars = [
                 'رقم_الحجز' => (string) $b->number,
@@ -120,11 +148,16 @@ final class BookingChanges
             ];
             $messenger = app(Messenger::class);
             foreach ($plan['recipients'] as $r) {
-                $code = match ($r['type']) {
-                    'customer' => 'N-07',
-                    'freelancer' => 'N-03',
-                    default => 'N-11',
-                };
+                if ($r['type'] === 'supplier') {
+                    match ($r['send']) {
+                        'N-10' => BookingLineChanges::sendNew($b, $plan['lines'], $r['id']),
+                        'N-11-removed' => BookingLineChanges::sendRemoved($b, $r),
+                        default => $messenger->toRecipient('supplier', $r['id'], $r['phone'], 'N-11', ['ملخص_التغيير' => $r['summary']] + $vars, $b->id),
+                    };
+
+                    continue;
+                }
+                $code = $r['type'] === 'customer' ? 'N-07' : 'N-03';
                 $messenger->toRecipient($r['type'], $r['id'], $r['phone'], $code, [...$vars, 'الدور' => $r['roles']], $b->id);
             }
         }
@@ -133,12 +166,11 @@ final class BookingChanges
     }
 
     /**
-     * The C-113 names: the customer (when she has a number), every assigned freelancer, and the suppliers only when the
-     * event type changes (they get N-11).
+     * The customer (when she has a number) and every assigned freelancer; the suppliers come from BookingLineChanges.
      *
      * @return list<array{type: string, id: int, name: string, phone: ?string, roles: string}>
      */
-    private static function recipients(Booking $b, bool $withSuppliers): array
+    private static function recipients(Booking $b): array
     {
         $roles = $b->assignments()->whereNotNull('freelancer_id')->with('role')->get()
             ->groupBy('freelancer_id')
@@ -146,7 +178,7 @@ final class BookingChanges
 
         $out = [];
         foreach (BookingPostponement::parties($b) as $party) {
-            if ($party['type'] === 'user' || ($party['type'] === 'supplier' && ! $withSuppliers)) {   // N-03 has no text for a user
+            if (in_array($party['type'], ['user', 'supplier'], true)) {   // N-03 has no text for a user
                 continue;
             }
             $out[] = [...$party, 'roles' => $party['type'] === 'freelancer' ? (string) ($roles[$party['id']] ?? '') : ''];

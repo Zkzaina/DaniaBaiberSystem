@@ -80,6 +80,14 @@ final class WarehouseTaskChanges
         $items = ConfirmationEffects::warehouseLines($lines);
         $tasks = self::live($b);
 
+        // a rental that was handed over: its prep is over, and only its return follows
+        if (in_array($b->status, [BookingStatus::Delivered, BookingStatus::Returned], true)) {
+            $tasks = $tasks->where('type', WarehouseTaskType::Return)->values();
+            if ($tasks->isEmpty()) {
+                return [];
+            }
+        }
+
         if ($tasks->isEmpty()) {
             $waits = $b->status === BookingStatus::Postponed;
             ConfirmationEffects::warehouseTasks($b, $lines, notify: ! $waits);

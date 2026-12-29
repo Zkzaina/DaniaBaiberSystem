@@ -176,13 +176,7 @@ final class ConfirmationEffects
             }
             // the cost of this moment, kept on the line for the booking's profit (BR-084, BR-161)
             $line->forceFill(['cost_fils' => (int) $product->avg_cost_fils * (int) $line->qty])->saveQuietly();
-            if ($product->kind === ProductKind::MadeToOrder) {
-                if (! $line->product_status) {
-                    $line->forceFill(['product_status' => ProductStatus::Ordered->value])->save();
-                }
-
-                continue;
-            }
+            self::startMadeToOrder($line, $product);
             if ($product->kind !== ProductKind::Ready) {
                 continue;
             }
@@ -204,10 +198,19 @@ final class ConfirmationEffects
         }
     }
 
+    /** A made-to-order line starts as «مطلوب», on the confirmation or when it is added later (US-087). */
+    public static function startMadeToOrder(BookingItem $line, ?Product $product = null): void
+    {
+        $product ??= Product::withTrashed()->find($line->ref_id);
+        if ($product?->kind === ProductKind::MadeToOrder && ! $line->product_status) {
+            $line->forceFill(['product_status' => ProductStatus::Ordered->value])->save();
+        }
+    }
+
     /* ---------- payables (BR-127) ---------- */
 
-    /** @return array<int, list<int>> supplier id => the ids of its lines, for N-10 */
-    private static function supplierPayables(Booking $b, Collection $lines): array
+    /** The lines that have no payable yet: on the confirmation, and for an item added later (US-087). @return array<int, list<int>> supplier id => the ids of its lines, for N-10 */
+    public static function supplierPayables(Booking $b, Collection $lines): array
     {
         $bySupplier = [];
         $due = ($b->type === BookingType::Rental ? $b->delivery_at : null) ?? $b->event_date ?? now();
@@ -240,7 +243,7 @@ final class ConfirmationEffects
      * US-034-d (BR-083, BR-091): a payable for each «مدفوع خارجي» that has none yet, due on the event day (the day the
      * prototype uses). The reference is the item's name, with the payee when there is one. The payment keeps the payable's id.
      */
-    private static function externalPayables(Booking $b): void
+    public static function externalPayables(Booking $b): void
     {
         $due = ($b->type === BookingType::Rental ? $b->delivery_at : null) ?? $b->event_date ?? now();
         foreach ($b->externalPayments()->whereNull('payable_id')->get() as $p) {
@@ -305,7 +308,7 @@ final class ConfirmationEffects
     }
 
     /** N-10 to each supplier of the external stock, with its items and quantities (BR-127). */
-    private static function sendSuppliers(Booking $b, array $bySupplier): void
+    public static function sendSuppliers(Booking $b, array $bySupplier): void
     {
         $staff = $b->responsible;
         foreach ($bySupplier as $supplierId => $lineIds) {

@@ -199,45 +199,116 @@ final class BookingLines
     }
 
     /**
+     * What the rows change in a saved booking, for its audit line and for «مراجعة التغييرات» (BR-034, BKG-03 audit). Reads only.
+     *
+     * @param  list<array<string, mixed>>  $rows
+     * @return list<array>
+     */
+    public static function changes(Booking $b, array $rows): array
+    {
+        $isPayment = fn (array $r) => $r['type'] === self::EXTERNAL_PAYMENT;
+        $lines = array_values(array_filter($rows, fn (array $r) => ! $isPayment($r)));
+        $payments = array_values(array_filter($rows, $isPayment));
+        $audit = [];
+
+        $before = $b->items()->with('supplier')->get()->keyBy('id');
+        foreach ($before->except(array_filter(array_column($lines, 'id'))) as $gone) {
+            $audit[] = Audit::row('حذف بند', $gone->name_snapshot.' × '.$gone->qty, Audit::NONE);
+        }
+        foreach ($lines as $r) {
+            $old = $r['id'] ? $before->get($r['id']) : null;
+            $audit = [...$audit, ...($old === null
+                ? [Audit::row('إضافة بند', null, $r['name'].' × '.$r['qty'].' ('.Money::number((int) $r['unit']).')')]
+                : self::lineChanges($old, $r))];
+        }
+
+        $before = $b->externalPayments()->get()->keyBy('id');
+        foreach ($before->except(array_filter(array_column($payments, 'id'))) as $gone) {
+            $audit[] = Audit::row('حذف مدفوع خارجي', $gone->name.' ('.Money::number((int) $gone->amount_fils).')', Audit::NONE);
+        }
+        foreach ($payments as $r) {
+            $old = $r['id'] ? $before->get($r['id']) : null;
+            if ($old === null) {
+                $audit[] = Audit::row('إضافة مدفوع خارجي', null, $r['name'].' ('.Money::number((int) $r['unit']).')');
+
+                continue;
+            }
+            if ($old->name !== $r['name']) {
+                $audit[] = Audit::row('اسم مدفوع خارجي', $old->name, $r['name']);
+            }
+            if ((string) $old->payee !== (string) ($r['payee'] ?? '')) {
+                $audit[] = Audit::row('الجهة المستفيدة «'.$r['name'].'»', $old->payee, ($r['payee'] ?? null) ?: null);
+            }
+            if ((int) $old->amount_fils !== (int) $r['unit']) {
+                $audit[] = Audit::row('مبلغ «'.$r['name'].'»', Money::number((int) $old->amount_fils), Money::number((int) $r['unit']));
+            }
+        }
+
+        return $audit;
+    }
+
+    /** @return list<array> the changed fields of one saved line */
+    private static function lineChanges(BookingItem $old, array $r): array
+    {
+        $name = '«'.$r['name'].'»';
+        $day = fn (?string $d) => $d ? CarbonImmutable::parse($d)->format('d/m/Y') : null;
+        $fields = [
+            ['اسم بند', $old->name_snapshot, $r['name']],
+            ['كمية '.$name, (string) $old->qty, (string) $r['qty']],
+            ['خيارات '.$name, $old->kosha_options ?: null, $r['options'] ?: null],
+            ['ملاحظة '.$name, $old->notes ?: null, $r['note'] ?: null],
+            ['موعد التسليم '.$name, $day($old->delivery_due_at?->toDateString()), $day($r['due'] ?? null)],
+            ['سعر '.$name, Money::number((int) $old->unit_price_fils), Money::number((int) $r['unit'])],
+        ];
+        if ($r['type'] === LineType::ExternalItem->value) {
+            array_push($fields,
+                ['مورد '.$name, (int) $old->supplier_id === (int) ($r['supplier'] ?? 0) ? '' : $old->supplier?->name, (int) $old->supplier_id === (int) ($r['supplier'] ?? 0) ? '' : ($r['supplier_name'] ?? null)],
+                ['تكلفة '.$name, Money::number((int) $old->cost_fils), Money::number((int) ($r['cost'] ?? 0))],
+                ['استلام '.$name.' من المورد', $old->supplier_receive_at?->format('Y-m-d H:i'), $r['pickup'] ?? null],
+                ['إرجاع '.$name.' للمورد', $old->supplier_return_at?->format('Y-m-d H:i'), $r['back'] ?? null],
+            );
+        }
+
+        return array_values(array_map(fn (array $f) => Audit::row(...$f), array_filter($fields, fn (array $f) => $f[1] !== $f[2])));
+    }
+
+    /**
      * Saves the rows of BKG-03 step 2 with the booking. A row with an id is that saved line; a row without one is new;
      * saved lines that are not in the rows are soft-deleted (with their contents). Package lines are written first, so
      * their contents get the package's id. Changes to a saved booking are logged (BR-034, BKG-03 audit); the first save
-     * of a new booking passes $creating, because «إنشاء» already lists the lines.
+     * of a new booking passes $creating, because «إنشاء» already lists the lines. $log false: the caller logs changes() itself.
      *
      * @param  list<array<string, mixed>>  $rows
      */
-    public static function syncDraft(Booking $b, array $rows, User $actor, bool $creating = false): void
+    public static function syncDraft(Booking $b, array $rows, User $actor, bool $creating = false, bool $log = true): void
     {
+        $audit = $creating || ! $log ? [] : self::changes($b, $rows);
         $payments = array_values(array_filter($rows, fn (array $r) => $r['type'] === self::EXTERNAL_PAYMENT));
         $rows = array_values(array_filter($rows, fn (array $r) => $r['type'] !== self::EXTERNAL_PAYMENT));
 
         /** @var Collection<int, BookingItem> $before */
         $before = $b->items()->get()->keyBy('id');
         $keep = array_values(array_filter(array_column($rows, 'id')));
-        $audit = [];
 
         foreach ($before->except($keep) as $gone) {
-            if (! $creating) {
-                $audit[] = Audit::row('حذف بند', $gone->name_snapshot.' × '.$gone->qty, Audit::NONE);
-            }
             $gone->delete();
         }
 
         $ids = [];
         foreach ($rows as $i => $r) {
             if ($r['parent'] === null) {
-                $ids[$r['uid']] = self::save($b, $r, null, $i + 1, $before, $audit, $creating);
+                $ids[$r['uid']] = self::save($b, $r, null, $i + 1, $before);
             }
         }
         foreach ($rows as $i => $r) {
             if ($r['parent'] !== null) {
-                $ids[$r['uid']] = self::save($b, $r, $ids[$r['parent']] ?? null, $i + 1, $before, $audit, $creating);
+                $ids[$r['uid']] = self::save($b, $r, $ids[$r['parent']] ?? null, $i + 1, $before);
             }
         }
 
-        self::syncPayments($b, $payments, $audit, $creating);
+        self::syncPayments($b, $payments);
 
-        if ($audit !== [] && ! $creating) {
+        if ($audit !== []) {
             Audit::log(Audit::UPDATE, $b, $audit, $actor);
         }
     }
@@ -247,17 +318,13 @@ final class BookingLines
      * in the rows is soft-deleted. Nothing writes a payable here: the payable comes on confirmation (US-036, A-25).
      *
      * @param  list<array<string, mixed>>  $payments
-     * @param  array<int, mixed>  $audit
      */
-    private static function syncPayments(Booking $b, array $payments, array &$audit, bool $creating): void
+    private static function syncPayments(Booking $b, array $payments): void
     {
         $before = $b->externalPayments()->get()->keyBy('id');
         $keep = array_values(array_filter(array_column($payments, 'id')));
 
         foreach ($before->except($keep) as $gone) {
-            if (! $creating) {
-                $audit[] = Audit::row('حذف مدفوع خارجي', $gone->name.' ('.Money::number((int) $gone->amount_fils).')', Audit::NONE);
-            }
             $gone->delete();
         }
 
@@ -272,27 +339,15 @@ final class BookingLines
             $old = $r['id'] ? $before->get($r['id']) : null;
             if ($old === null) {
                 $b->externalPayments()->create($data);
-                if (! $creating) {
-                    $audit[] = Audit::row('إضافة مدفوع خارجي', null, $r['name'].' ('.Money::number($r['unit']).')');
-                }
 
                 continue;
             }
 
-            if (! $creating) {
-                if ($old->name !== $r['name']) {
-                    $audit[] = Audit::row('اسم مدفوع خارجي', $old->name, $r['name']);
-                }
-                if ((int) $old->amount_fils !== $r['unit']) {
-                    $audit[] = Audit::row('مبلغ «'.$r['name'].'»', Money::number((int) $old->amount_fils), Money::number($r['unit']));
-                }
-            }
             $old->update($data);
         }
     }
 
-    /** @param  array<int, mixed>  $audit */
-    private static function save(Booking $b, array $r, ?int $parentId, int $sort, Collection $before, array &$audit, bool $creating): int
+    private static function save(Booking $b, array $r, ?int $parentId, int $sort, Collection $before): int
     {
         $data = [
             'line_type' => $r['type'],
@@ -326,46 +381,14 @@ final class BookingLines
             if ($external) {
                 $data += ['supplier_return_status' => self::ORDERED, 'supplier_confirmed_at' => null];
             }
-            $line = $b->items()->create($data);
-            if (! $creating) {
-                $audit[] = Audit::row('إضافة بند', null, $r['name'].' × '.$r['qty'].' ('.Money::number($r['unit']).')');
-            }
 
-            return $line->id;
+            return $b->items()->create($data)->id;
         }
 
-        if ($external && ! $creating) {
-            $oldSupplier = $old->supplier?->name;
-            if ((int) $old->supplier_id !== (int) ($r['supplier'] ?? 0)) {
-                $audit[] = Audit::row('مورد «'.$r['name'].'»', $oldSupplier, $r['supplier_name'] ?? null);
-                $data += ['supplier_confirmed_at' => null, 'supplier_confirmed_by' => null];   // the new supplier has not confirmed (US-028)
-            }
-            if ((int) $old->cost_fils !== (int) ($r['cost'] ?? 0)) {
-                $audit[] = Audit::row('تكلفة «'.$r['name'].'»', Money::number((int) $old->cost_fils), Money::number((int) ($r['cost'] ?? 0)));
-            }
-            $oldPickup = $old->supplier_receive_at?->format('Y-m-d H:i');
-            if ($oldPickup !== ($r['pickup'] ?? null)) {
-                $audit[] = Audit::row('استلام «'.$r['name'].'» من المورد', $oldPickup, $r['pickup'] ?? null);
-            }
-            $oldBack = $old->supplier_return_at?->format('Y-m-d H:i');
-            if ($oldBack !== ($r['back'] ?? null)) {
-                $audit[] = Audit::row('إرجاع «'.$r['name'].'» للمورد', $oldBack, $r['back'] ?? null);
-            }
-        }
-
-        if (! $creating && (int) $old->qty !== (int) $r['qty']) {
-            $audit[] = Audit::row('كمية «'.$r['name'].'»', (string) $old->qty, (string) $r['qty']);
-        }
-        $oldDue = $old->delivery_due_at?->toDateString();
-        if (! $creating && $oldDue !== ($r['due'] ?? null)) {
-            $audit[] = Audit::row(
-                'موعد التسليم «'.$r['name'].'»',
-                $oldDue ? CarbonImmutable::parse($oldDue)->format('d/m/Y') : null,
-                ($r['due'] ?? null) ? CarbonImmutable::parse($r['due'])->format('d/m/Y') : null,
-            );
-        }
-        if (! $creating && (int) $old->unit_price_fils !== (int) $r['unit']) {
-            $audit[] = Audit::row('سعر «'.$r['name'].'»', Money::number((int) $old->unit_price_fils), Money::number((int) $r['unit']));
+        if ($external && (int) $old->supplier_id !== (int) ($r['supplier'] ?? 0)) {
+            // the new supplier has not confirmed (US-028), and has not handed over anything yet
+            $old->forceFill(['supplier_confirmed_at' => null, 'supplier_confirmed_by' => null, 'supplier_return_status' => self::ORDERED,
+                'received_from_supplier_at' => null, 'returned_to_supplier_at' => null]);
         }
         $old->fill($data)->save();
 

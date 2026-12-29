@@ -27,7 +27,7 @@ final class MessageTemplates
     private const TEXTS = [
         'N-05' => ['N-05', 'N-05-team'],
         'N-06' => ['N-06-date', 'N-06-none'],
-        'N-11' => ['N-11'],   // the text of a removed item has no sender yet
+        'N-11' => ['N-11', 'N-11-removed'],
         'N-27' => ['N-27'],   // a changed or cancelled assignment uses N-03 and N-04
     ];
 

@@ -3,8 +3,7 @@
 /*
  * US-087a · Edit a confirmed or postponed booking (BKG-03 edit mode, the «تعديل» entry on BKG-07 and BKG-01). AC-3 and
  * AC-4 are the criteria of this part; AC-1, AC-2 and AC-5 (change messages, C-113, supplier N-11) are US-087b.
- * Team decisions here: the lines and the team are read only in edit mode (answered 25-12-2026); rental and sale edits
- * stay «قيد البناء»; a saved change sends no message yet.
+ * The team is read only in edit mode (answered 25-12-2026). The lines are opened since 29-12-2026: ConfirmedLinesTest.
  */
 
 use App\Enums\BookingStatus;
@@ -76,13 +75,13 @@ it('US-087 AC-4 a completed or cancelled booking shows E-118 and opens read-only
     }
 });
 
-it('US-087 the lines and the team are read only in edit mode, and the change summary is shown without payment fields', function () {
+it('US-087 the lines change in edit mode, the team is read only, and the change summary is shown without payment fields', function () {
     $b = editEvent();
 
     $this->actingAs(test()->em)->get(route('bkg03', $b))
         ->assertOk()
         ->assertSee('تعديل الحجز '.$b->number)
-        ->assertDontSeeHtml('data-act="add-service"')
+        ->assertSeeHtml('data-act="add-service"')
         ->assertDontSeeHtml('data-act="assign-form"')
         ->assertDontSeeHtml('data-method=')
         ->assertSee('إدارة الفريق من صفحة الحجز')

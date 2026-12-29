@@ -121,7 +121,6 @@
             <section @class(['card', 'bsec', 'on' => $step === 2]) data-s="2" id="sec-2">
                 <h3><span class="n">2</span>البنود والأسعار</h3>
 
-                @unless ($editing)
                 <x-field name="package" label="الباقة">
                     <select id="package" class="in" data-package aria-label="اختيار باقة"
                             x-on:change="const id = $el.value; $el.value = ''; if (id === '') { return; } if ({{ count($lines) }} > 0) { Dania.confirm({ code: 'C-101', then: () => $wire.addPackage(id) }) } else { $wire.addPackage(id) }">
@@ -131,7 +130,6 @@
                         @endforeach
                     </select>
                 </x-field>
-                @endunless
 
                 {{-- The lines in groups, as the prototype (B.GROUPS.event): each kind has its title and one «+» button on the
                      same line; a package's contents sit under the package. --}}
@@ -152,7 +150,7 @@
                         <div class="lgrp" data-group="{{ $g['type'] }}" @if ($loop->first) style="border:0;margin-top:0;padding-top:0" @endif>
                             <div class="hd">
                                 <h4>{{ $g['title'] }}</h4>
-                                @if ($g['act'] && ! $editing)
+                                @if ($g['act'])
                                     <button type="button" class="btn sm o" data-act="{{ $g['act'] }}" wire:click="openLine('{{ $g['type'] }}')"><x-icon name="plus" /> {{ $g['label'] }}</button>
                                 @endif
                             </div>

@@ -2,8 +2,8 @@
 
 /*
  * US-056 · What a change of a booking does to its warehouse tasks (App\Support\WarehouseTaskChanges; BR-064, A-74).
- * AC-3 as the review change says: the booking's warehouse items are changed and the service is called, because the lines of a
- * confirmed booking are read only in BKG-03 (US-087a). A new date goes through its real screens, BKG-03 and BKG-13.
+ * AC-3 as the review change says: the booking's warehouse items are changed and the service is called; through the forms it is
+ * tested in US-087 (ConfirmedLinesTest). A new date goes through its real screens, BKG-03 and BKG-13.
  */
 
 use App\Enums\BookingStatus;

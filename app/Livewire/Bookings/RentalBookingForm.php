@@ -339,7 +339,7 @@ class RentalBookingForm extends Component
             if ($this->delivery_method === 'delivery' && trim($this->address) === '') {
                 $fail('address', 'E-001');
             }
-            if (! $this->editing && ! collect($this->lines)->contains(fn (array $r) => $r['type'] === LineType::InventoryItem->value)) {
+            if (! collect($this->lines)->contains(fn (array $r) => $r['type'] === LineType::InventoryItem->value) && $this->hadLine(LineType::InventoryItem)) {
                 $this->addError('lines', msg('E-104'));   // BKG-05 R6, shown under the list of items
                 $ok = false;
             }

@@ -2,8 +2,7 @@
 
 /*
  * US-028 · what a supplier item sends. AC-4 and AC-6 are regression tests of what other stories build (review change): N-10 and
- * the cost payable on confirmation (US-036), and N-11 with the cancelled payable when an item is removed (US-087, not built yet:
- * the lines of a confirmed booking are read only).
+ * the cost payable on confirmation (US-036), and N-11 with the cancelled payable when an item is removed (US-087).
  * AC-5 is N-21, sent by the hourly check: inside SET-07 alert_hours (default 48), to the booking's follower, once for each
  * booking and supplier; it opens BKG-07, and confirming a supplier of the booking marks it read.
  */
@@ -108,7 +107,7 @@ it('US-028 AC-6 a supplier item removed from a confirmed booking: N-11 with the 
 
     expect(Message::where('template_code', 'N-11')->sole()->body)->toContain('كراسي ذهبية')
         ->and(Payable::sole()->status)->toBe(PayableStatus::Cancelled);
-})->skip('Reported, not rebuilt here (review change): the lines of a confirmed booking are read only until US-087 opens them.');
+});
 
 /* ---------- AC-5: N-21 ---------- */
 

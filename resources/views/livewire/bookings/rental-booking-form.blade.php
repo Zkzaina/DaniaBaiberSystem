@@ -47,7 +47,7 @@
             <summary>الأساسيات</summary>
             <x-field name="branch_id" label="الفرع" required>
                 <select id="branch_id" class="in" data-branch @disabled($blocked !== '')
-                        x-on:change="const v = $el.value, cur = @js((string) $branch_id), name = $el.selectedOptions[0]?.textContent.trim() ?? ''; if ({{ $editing ? 0 : count($lines) }} > 0) { $el.value = cur; Dania.confirm({ code: 'C-117', vars: { 'الفرع': name }, then: () => { $el.value = v; $wire.changeBranch(v) } }) } else { $wire.{{ $editing ? "set('branch_id', v)" : 'changeBranch(v)' }} }">
+                        x-on:change="const v = $el.value, cur = @js((string) $branch_id), name = $el.selectedOptions[0]?.textContent.trim() ?? ''; if ({{ count($lines) }} > 0) { $el.value = cur; Dania.confirm({ code: 'C-117', vars: { 'الفرع': name }, then: () => { $el.value = v; $wire.changeBranch(v) } }) } else { $wire.changeBranch(v) }">
                     @foreach ($branches as $br)
                         <option value="{{ $br->id }}" @selected((string) $branch_id === (string) $br->id)>{{ $br->name }}</option>
                     @endforeach
@@ -98,7 +98,7 @@
                     <div class="lgrp" data-group="{{ $type }}" @if ($loop->first) style="border:0;margin-top:0;padding-top:0" @endif>
                         <div class="hd">
                             <h4>{{ $title }}</h4>
-                            @unless ($editing)<button type="button" class="btn sm o" wire:click="openLine('{{ $type }}')" data-add="{{ $type }}"><x-icon name="plus" /> {{ $label }}</button>@endunless
+                            <button type="button" class="btn sm o" wire:click="openLine('{{ $type }}')" data-add="{{ $type }}"><x-icon name="plus" /> {{ $label }}</button>
                         </div>
                         @forelse (array_filter($lineRows, fn ($l) => $l['row']['type'] === $type) as $i => $l)
                             @include('livewire.bookings.partials.form-line', ['row' => $l['row'], 'index' => $i, 'kid' => false, 'warning' => $l['warning']])
@@ -132,7 +132,7 @@
                     <div class="lgrp" data-group="{{ $type }}" @if ($loop->first) style="border:0;margin-top:0;padding-top:0" @endif>
                         <div class="hd">
                             <h4>{{ $title }}</h4>
-                            @unless ($editing)<button type="button" class="btn sm o" wire:click="openLine('{{ $type }}')" data-add="{{ $type }}"><x-icon name="plus" /> {{ $label }}</button>@endunless
+                            <button type="button" class="btn sm o" wire:click="openLine('{{ $type }}')" data-add="{{ $type }}"><x-icon name="plus" /> {{ $label }}</button>
                         </div>
                         @forelse (array_filter($lineRows, fn ($l) => $l['row']['type'] === $type) as $i => $l)
                             @include('livewire.bookings.partials.form-line', ['row' => $l['row'], 'index' => $i, 'kid' => false, 'warning' => $l['warning']])

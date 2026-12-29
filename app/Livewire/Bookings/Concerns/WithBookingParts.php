@@ -13,6 +13,7 @@ use App\Models\CashClosing;
 use App\Rules\Amount;
 use App\Support\AmmanTime;
 use App\Support\BookingConflicts;
+use App\Support\BookingLineChanges;
 use App\Support\BookingLines;
 use App\Support\BookingTeam;
 use App\Support\BookingTransport;
@@ -257,8 +258,19 @@ trait WithBookingParts
             'kind' => $kind,
             'index' => $index,
             'prefill' => $index !== null ? $this->lines[$index] : [],
-            'held' => BookingLines::heldElsewhere($this->lines, $index !== null ? $this->lines[$index]['uid'] : null),
+            'held' => $this->heldFor($index),
         ];
+    }
+
+    /** What the other lines hold, less what the saved booking has already taken out of stock (US-087): that is hers to use again. */
+    private function heldFor(?int $index): array
+    {
+        $held = BookingLines::heldElsewhere($this->lines, $index !== null ? $this->lines[$index]['uid'] : null);
+        foreach ($this->editing ? BookingLineChanges::held(Booking::query()->find($this->bookingId)) : [] as $key => $qty) {
+            $held[$key] = ($held[$key] ?? 0) - $qty;
+        }
+
+        return $held;
     }
 
     /** BKG-08 handed back a checked row: a new line is added, a changed one keeps its id and its place. */
