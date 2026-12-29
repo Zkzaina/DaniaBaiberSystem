@@ -35,6 +35,7 @@ use App\Support\Audit;
 use App\Support\BookingBalance;
 use App\Support\BookingChanges;
 use App\Support\BookingDifference;
+use App\Support\BookingLineChanges;
 use App\Support\BookingLines;
 use App\Support\BookingNumbers;
 use App\Support\BookingTeam;
@@ -111,7 +112,7 @@ class EventBookingForm extends Component
     /** BKG-03 #24 «لون اللباس للمجموعة»: the window over the form is open. */
     public bool $colouring = false;
 
-    /** US-087a: a confirmed or postponed booking is edited here. The lines and the team are read only; «حفظ التعديلات» saves the rest. */
+    /** US-087: a confirmed or postponed booking is edited here. The team and the transport are read only; «حفظ التعديلات» saves the rest. */
     public bool $editing = false;
 
     /** US-087b: what the last saved change sends and moves, read after the commit (never sent from inside the transaction). */
@@ -198,7 +199,9 @@ class EventBookingForm extends Component
         $driver = BookingTransport::driverOf($b);
         $this->transport_key = $driver ? BookingTransport::keyOf($driver) : '';
         $this->lines = BookingLines::rowsOf($b);
-        $this->finalEdited = (bool) $b->final_price_edited;
+        // a price that differs from the lines was agreed by hand, also when an older booking does not say so
+        $this->finalEdited = (bool) $b->final_price_edited
+            || ($this->editing && (int) $b->final_price_fils !== BookingLines::suggested($this->lines));
         $this->loadPhotos('photos', $b, Booking::PHOTOS);
     }
 
@@ -275,7 +278,6 @@ class EventBookingForm extends Component
     /** Field 29 «الملخص» (prototype): type, date and time, customer, lines and team counts. */
     public function summary(): array
     {
-        $b = $this->booking();
         $type = $this->event_type_id !== '' ? EventType::find((int) $this->event_type_id)?->name : null;
         $when = trim($this->event_date.' '.($this->start !== '' ? $this->start.($this->end !== '' ? ' – '.$this->end : '') : ''));
 
@@ -283,8 +285,8 @@ class EventBookingForm extends Component
             'النوع' => BookingType::Event->label().($type ? ' · '.$type : ''),
             'التاريخ والوقت' => $when !== '' ? $when : '—',
             'العميل' => $this->customer_id ? (Customer::find($this->customer_id)?->name ?? '—') : 'بدون عميل',
-            'عدد البنود' => (string) ($b ? $b->items()->count() : 0),
-            'عدد المعيّنين' => (string) ($b ? $b->assignments()->count() : 0),
+            'عدد البنود' => (string) count($this->lines),
+            'عدد المعيّنين' => (string) count($this->team),
         ];
     }
 
@@ -813,7 +815,8 @@ class EventBookingForm extends Component
 
         $values = $this->values();
         // US-087b: the change is worked out against the saved booking, before anything is written (review change)
-        $plan = $this->editing ? BookingChanges::plan($b, $values) : null;
+        $plan = $this->editing ? BookingChanges::plan($b, $values, $this->lines) : null;
+        $stock = $this->editing ? BookingLineChanges::reserve($b, $this->lines) : [];
         $b->fill($values);
         $b->withAuditRows([...$this->elementAndPhotoRows($b), ...($plan['audit'] ?? []), ...($this->editing ? BookingDifference::rows($b) : [])]);
         if (! $b->isDirty() && $b->extraAuditRows === []) {
@@ -831,7 +834,7 @@ class EventBookingForm extends Component
         $this->savePhotos('photos', $b, Booking::PHOTOS);
         if ($plan !== null) {
             BookingDifference::move($b, auth()->user());   // paid above the new price: to her credit (BR-080)
-            $this->changeTasks = BookingChanges::apply($b, $plan);
+            $this->changeTasks = BookingChanges::apply($b, $plan, $stock, auth()->user());
             $this->changePlan = $plan;
         }
 
@@ -865,7 +868,7 @@ class EventBookingForm extends Component
 
         $values = $this->values();
 
-        return [...$b->previewChanges($values), ...$this->elementAndPhotoRows($b), ...BookingDifference::rows((clone $b)->fill($values))];
+        return [...$b->previewChanges($values), ...BookingLines::changes($b, $this->lines), ...$this->elementAndPhotoRows($b), ...BookingDifference::rows((clone $b)->fill($values))];
     }
 
     /**
@@ -897,13 +900,13 @@ class EventBookingForm extends Component
             throw $e;
         }
 
-        return collect(BookingChanges::plan($b, $this->values())['recipients'])->pluck('name')->values()->all();
+        return BookingChanges::names(BookingChanges::plan($b, $this->values(), $this->lines));
     }
 
     /**
-     * «حفظ التعديلات» (#29, US-087a) for a confirmed or postponed event: the basics, the elements, the photos and the
-     * final price are saved in one transaction under the version check (E-905). The status, the team, the lines and the
-     * transport stay as they are. update() audits every changed field. No message yet: US-087b sends them.
+     * «حفظ التعديلات» (#29, US-087) for a confirmed or postponed event: the basics, the lines, the elements, the photos and
+     * the final price are saved in one transaction under the version check (E-905). The status, the team and the transport
+     * stay as they are. update() audits every changed field; the messages leave after the commit.
      * Then BKG-07 with S-103.
      */
     public function saveChanges()
@@ -915,9 +918,15 @@ class EventBookingForm extends Component
         $this->changeTasks = [];
         $this->checkChanges();
 
+        $opened = $this->version;
         try {
             $booking = DB::transaction(fn () => $this->update());
+        } catch (Refusal $e) {
+            $this->toast(msg($e->refusal[0], $e->refusal[1] ?? []), 'e', true);   // E-109: nothing was written
+
+            return null;
         } catch (Throwable $e) {
+            $this->version = $opened;   // rolled back
             report($e);
             $this->toast(msg('E-900'), 'e', true);
 

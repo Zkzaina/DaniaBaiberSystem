@@ -502,7 +502,7 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - BookingPage::mount() takes `transfer` after `cancel`. Laravel fills mount arguments from route defaults by position, so keep the order: a flag placed after `complete` made route bkg16 fail with a TypeError.
 
 ## Edit a confirmed or postponed event (US-087a, 25-12-2026)
-- BKG-03 (EventBookingForm) opens a confirmed or postponed event in edit mode (`editing`). Steps 1 and the final price and elements stay editable; step 2 lines and step 3 team and transport are read only (team decision, 25-12-2026), with the link «إدارة الفريق من صفحة الحجز» to BKG-07's team tab.
+- BKG-03 (EventBookingForm) opens a confirmed or postponed event in edit mode (`editing`). Steps 1 and 2 are editable (the lines since 29-12-2026, see «Lines of a confirmed booking»); step 3 team and transport are read only (team decision, 25-12-2026), with the link «إدارة الفريق من صفحة الحجز» to BKG-07's team tab.
 - «حفظ التعديلات» (#29) calls saveChanges(): checkChanges() (the confirmation fields, E-021), then update(), which checks the version (E-905) and that the status is confirmed or postponed, and saves only the basics, elements, photos and final price. Status, team, lines and transport are not touched. Drafts still save through saveDraft()/saveConfirm(), which refuse in edit mode.
 - Step 4 in edit mode shows the change rows (Booking::previewChanges() plus elements and photos) and hides the payment fields.
 - The audit trail writes each changed field as one «تعديل» row with the user and the time (Audited on the booking, as in US-030).
@@ -518,7 +518,7 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - A date or time change moves the open warehouse tasks: due day again (ConfirmationEffects::prepDueAt/returnDueAt), «معدّلة» with «الموعد تغيّر», N-18 task_changed to the warehouse. Suspended and finished tasks are left alone.
 - Role, colour and fee changes send no message (review change, AC-2). The team is not edited in BKG-03 here (US-087a).
 - Texts: C-113 in messages.php; N-03, N-07 and N-11 in notifications.php (the same as TemplateDefaults; N-11 only the update text, the cancellation text waits for the supplier-item story).
-- Not built: AC-5 and the supplier-item parts (N-10 on adding, N-11 on changing or removing a supplier item, the payable) and the line changes that update warehouse tasks. They need the lines of a confirmed booking to be editable, which US-087a keeps read only.
+- AC-5, the supplier items and the warehouse items: see «Lines of a confirmed booking (US-087, 29-12-2026)».
 - Tests: tests/Feature/US-087/ChangeMessagesTest.php (AC-1, AC-2, venue, event type, warehouse tasks, E-905).
 
 ## Security deposit (US-038, 26-12-2026)
@@ -626,7 +626,7 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - WH-02 is App\Livewire\Warehouse\PrepPage (route wh02; SA and WH, checked on every request). It reads warehouse_tasks by named columns. Only App\Support\WarehouseConfirmations::ready() reads the booking, for N-14 and the audit line, and nothing of it goes back to the keeper (BR-004): «US-055 AC-2» searches this page and all of its answers too.
 - The photos, the note and the confirmation are one component for WH-02, WH-03 (US-057) and WH-05 (US-059): the trait App\Livewire\Warehouse\Concerns\ConfirmsWithPhotos and the view livewire/warehouse/partials/proof. A photo is saved as soon as it is uploaded and the note when he leaves the field; every write locks the row and looks at it again (E-504, E-905); confirm() also wants one photo (E-502). A screen gives lockedRecord(), closed(), logPhoto(), confirmed() (a check of its own, like E-503, throws its Refusal there) and leave(). US-057 adds what its confirmation writes to WarehouseConfirmations.
 - What a change of a booking does to its tasks is in App\Support\WarehouseTaskChanges only: moved(), held() and itemsChanged() inside the save's transaction, then notify() after the commit. BKG-03 and BKG-13 call it. A changed prep task goes back to «جديدة», even when it was «جاهزة» (A-74; US-087b used to leave it ready), and its confirmer is cleared. Its photos and note stay, and so does «جُهّز» on the items that did not change.
-- itemsChanged() has no caller yet: the lines of a confirmed booking are read only (US-087a). The story that opens them for editing calls it after the lines are saved, in the same transaction, then notify().
+- BookingChanges::apply() calls itemsChanged() after the lines of a confirmed booking are saved, in the same transaction.
 - change_summary keeps every change since he last confirmed, with « · » between them; each N-18 says only its own.
 - WarehouseTasks::url() is the keeper's screen of a task (N-17, N-18, CAL-02) and WarehouseTasks::closed() says why he cannot work on it any more.
 - The keeper may open the photos of tasks, stock items, products, koshas and users only (MediaController::WAREHOUSE); a booking's photo answers 403. A story that shows him photos of another kind (the shipment in US-059) adds its model there.
@@ -682,6 +682,15 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - The final price is above zero in every booking (E-003): the sale (BKG-06) and the bookings import too. A line may still be 0.
 - N-05 and N-06 go to the users on the booking's team too, by WhatsApp and in the app, as in the prototype (BookingPostponement::parties and tell). They get no message for other changes of the booking (N-03 has no text for them).
 
+## Lines of a confirmed booking (US-087, 29-12-2026; Leen's decision, Zeina confirms by merging)
+- BKG-03, BKG-05 and BKG-06 change the lines of a confirmed or postponed booking (and of a rental that was handed over), as the prototype. The team and the transport stay in BKG-07.
+- App\Support\BookingLineChanges is the one place for what that moves; only BookingChanges calls it, and the forms call reserve() before they save. A new form that edits lines gives its rows to BookingChanges::plan().
+- Suppliers: N-10 for a new item, N-11 for a new quantity, name or time, N-11 with the cancellation text (text key «N-11-removed») for a removed one. An item given to another supplier is both. A new cost alone sends nothing (prototype). C-113 lists each name once.
+- Payables of supplier items and external payments follow their line. What was paid is never cancelled: the payable never drops below it, and stays when the line goes. One cancelled by hand in FIN-02 stays cancelled. A new date moves the due day of the payables with nothing paid (prototype).
+- Stock: ready products move by the difference; E-109 counts what the booking already holds as available (BookingLineChanges::held). An imported booking moves no stock. A sale and a rental keep at least one product or stock item (E-105, E-104).
+- The final price follows the lines unless it was typed by hand or already differs from them.
+- BookingLines::changes() gives the audit rows of the lines, for the «تعديل» line and for «مراجعة التغييرات». Our labels, until the team approves them: «اسم بند», «خيارات «…»», «ملاحظة «…»», «الجهة المستفيدة «…»».
+
 ## Shared demo data (28-12-2026)
 - `php artisan demo:load` (App\Support\DemoData) fills an empty development database from docs/demo-data/demo-data.xlsx, the export of the team's shared Google Sheet. It runs only with APP_ENV local or testing and the «log» WhatsApp driver. It adds what is missing, by phone, name or booking number, and never changes or deletes a row.
 - The bookings go through the same classes as the screens (ConfirmationEffects, PaymentRecorder, RevenueEntries, BookingTeam …) with the clock set to each day. A story that changes one of them runs tests/Feature/DemoData too.
@@ -690,7 +699,7 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 ## QA fixes (28-12-2026)
 - BKG-03, BKG-05 and BKG-06 share the trait App\Livewire\Bookings\Concerns\WithBookingParts (lines, prices, transport and driver, deposit, security) and the partials deposit-fields, transport-fields and map-field. A form says which kinds of line it takes in lineKinds(). These rules replace the «Not built here» lines of US-046 and US-047.
 - BKG-05 confirms with a deposit (E-101) through PaymentRecorder, as BKG-03. The return starts one day after the pickup, at the same time.
-- A confirmed, postponed, delivered or returned rental opens in BKG-05, and a confirmed sale in BKG-06 (route bkg06), in edit mode: the trait ChangesConfirmedBooking (C-113, E-905, BookingChanges, BookingDifference, S-103). Lines, transport and payments stay read only, as in US-087a. A rental's new date reaches its suppliers too (N-11); once it is handed over, only its return task moves.
+- A confirmed, postponed, delivered or returned rental opens in BKG-05, and a confirmed sale in BKG-06 (route bkg06), in edit mode: the trait ChangesConfirmedBooking (C-113, E-905, BookingChanges, BookingDifference, S-103). The transport and the payments stay read only. A rental's new date reaches its suppliers too (N-11); once it is handed over, only its return task moves.
 - Hand-over: bookings.delivered_at/delivered_by and collected_at/collected_by.
 - Products are sold: they are in no warehouse task, in the prep or the return. A cancelled event gives its ready products back to stock. A product line's cost_fils is the average cost at the confirmation, and BookingProfit reads it; a list of bookings reads BookingProfit::forMany().
 - LoyaltyPoints::heldBy() is the points a booking earned and still holds; Commissions::openMonth() is the month a correction goes to when its own month is already paid (A-90).

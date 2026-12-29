@@ -23,6 +23,7 @@ use App\Models\PayrollSheet;
 use App\Models\User;
 use App\Support\BookingCancellation;
 use App\Support\BookingChanges;
+use App\Support\BookingLines;
 use App\Support\Money;
 use App\Support\Settings;
 use Carbon\CarbonImmutable;
@@ -185,9 +186,9 @@ function comFebruaryLine(User $creator, bool $paid): Booking
 /** Saves a new price the way BKG-03 does: the plan is taken before the save, the commission is applied after it. */
 function comChangePrice(Booking $b, int $priceFils): void
 {
-    $plan = BookingChanges::plan($b, ['final_price_fils' => $priceFils]);
+    $plan = BookingChanges::plan($b, ['final_price_fils' => $priceFils], BookingLines::rowsOf($b));
     $b->update(['final_price_fils' => $priceFils]);
-    BookingChanges::apply($b->fresh(), $plan);
+    BookingChanges::apply($b->fresh(), $plan, [], test()->em);
 }
 
 it('US-081 AC-3 a price change in a paid month keeps the paid line and writes the difference as an adjustment this month', function () {

@@ -3,17 +3,22 @@
 namespace App\Livewire\Bookings\Concerns;
 
 use App\Enums\BookingStatus;
+use App\Enums\LineType;
 use App\Models\Booking;
+use App\Models\BookingItem;
 use App\Models\Media;
 use App\Models\WarehouseTask;
 use App\Support\Audit;
 use App\Support\BookingChanges;
 use App\Support\BookingDifference;
+use App\Support\BookingLineChanges;
+use App\Support\BookingLines;
+use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 
 /**
- * US-087 for BKG-05 and BKG-06: «حفظ التعديلات» of a confirmed booking, by the same rules as BKG-03. The basics, the photos and
- * the final price change; the lines, the transport and the payments are read only (team decision, 25-12-2026). The form gives
+ * US-087 for BKG-05 and BKG-06: «حفظ التعديلات» of a confirmed booking, by the same rules as BKG-03. The basics, the photos, the
+ * lines and the final price change; the transport and the payments are read only. The form gives
  * validated values through changedValues() and holds the version (WithVersion) and the photos (WithPhotos).
  */
 trait ChangesConfirmedBooking
@@ -29,6 +34,12 @@ trait ChangesConfirmedBooking
         return in_array($b->status, [BookingStatus::Confirmed, BookingStatus::Postponed, BookingStatus::Delivered, BookingStatus::Returned], true);
     }
 
+    /** Whether the form must keep a line of this kind (E-104, E-105): always, but for an older booking saved without any. */
+    protected function hadLine(LineType $type): bool
+    {
+        return ! $this->editing || BookingItem::query()->where('booking_id', $this->bookingId)->where('line_type', $type->value)->exists();
+    }
+
     /**
      * Before C-113: the checks, then the names that will get a message; an empty list saves at once, null means a wrong field.
      *
@@ -42,7 +53,7 @@ trait ChangesConfirmedBooking
             return null;
         }
 
-        return collect(BookingChanges::plan($b, $values)['recipients'])->pluck('name')->values()->all();
+        return BookingChanges::names(BookingChanges::plan($b, $values, $this->lines));
     }
 
     /** After C-113: one transaction under the version check (E-905); the messages leave after the commit. Then BKG-07, S-103. */
@@ -53,9 +64,15 @@ trait ChangesConfirmedBooking
             return null;
         }
 
+        $opened = $this->version;
         try {
             $saved = DB::transaction(fn () => $this->writeChanges($values));
+        } catch (Refusal $e) {
+            $this->toast(msg($e->refusal[0], $e->refusal[1] ?? []), 'e', true);   // E-109: nothing was written
+
+            return null;
         } catch (\Throwable $e) {
+            $this->version = $opened;   // rolled back
             report($e);
             $this->toast(msg('E-900'), 'e', true);
 
@@ -85,7 +102,8 @@ trait ChangesConfirmedBooking
             return null;
         }
 
-        $plan = BookingChanges::plan($b, $values);
+        $plan = BookingChanges::plan($b, $values, $this->lines);
+        $stock = BookingLineChanges::reserve($b, $this->lines);
         $b->fill($values);
         $b->withAuditRows([...$this->photoRows($b), ...$plan['audit'], ...BookingDifference::rows($b)]);
         if (! $b->isDirty() && $b->extraAuditRows === []) {
@@ -97,7 +115,7 @@ trait ChangesConfirmedBooking
         $this->savePhotos('photos', $b, Booking::PHOTOS);
         BookingDifference::move($b, auth()->user());   // paid above the new price: to her credit (BR-080)
 
-        return [$b, $plan, BookingChanges::apply($b, $plan)];
+        return [$b, $plan, BookingChanges::apply($b, $plan, $stock, auth()->user())];
     }
 
     /** «مراجعة التغييرات»: the rows the save would write, from fields that are already valid. */
@@ -106,7 +124,7 @@ trait ChangesConfirmedBooking
         $b = Booking::query()->find($this->bookingId);
 
         return $b && $values !== null
-            ? [...$b->previewChanges($values), ...$this->photoRows($b), ...BookingDifference::rows((clone $b)->fill($values))]
+            ? [...$b->previewChanges($values), ...BookingLines::changes($b, $this->lines), ...$this->photoRows($b), ...BookingDifference::rows((clone $b)->fill($values))]
             : [];
     }
 

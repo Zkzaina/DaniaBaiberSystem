@@ -3,7 +3,7 @@
 /*
  * US-087b · The messages and updates of a saved change to a confirmed or postponed event (BKG-03 «حفظ التعديلات»): C-113,
  * N-03, N-07, N-11, the open warehouse tasks (N-18) and the commission. AC-1 and AC-2 are the criteria here. AC-5 (supplier
- * item dates, N-11) waits until the lines of a confirmed booking can be edited: US-087a keeps them read only.
+ * item dates, N-11) is in ConfirmedLinesTest.
  */
 
 use App\Enums\BookingStatus;

@@ -22,6 +22,7 @@ use App\Models\Product;
 use App\Support\AmmanTime;
 use App\Support\BookingCompletion;
 use App\Support\BookingCopy;
+use App\Support\BookingLineChanges;
 use App\Support\BookingLines;
 use App\Support\BookingNumbers;
 use App\Support\BookingTransport;
@@ -146,7 +147,7 @@ class SaleBookingForm extends Component
         $this->notes = (string) $b->notes;
         $this->lines = BookingLines::rowsOf($b);
         $this->final_price = Money::forInput((int) $b->final_price_fils);
-        $this->finalEdited = true;
+        $this->finalEdited = (bool) $b->final_price_edited || (int) $b->final_price_fils !== $this->suggested();
         $this->fillTransport($b);
         $this->loadPhotos('photos', $b, Booking::PHOTOS);
     }
@@ -337,17 +338,19 @@ class SaleBookingForm extends Component
         }
 
         $products = collect($this->lines)->where('type', LineType::Product->value);
-        if ($this->editing) {
-            // the lines of a confirmed sale are read only: its stock was taken when it was sold
-        } elseif ($products->isEmpty()) {
-            $this->addError('lines', msg('E-105'));
-            $ok = false;
+        if ($products->isEmpty()) {
+            if ($this->hadLine(LineType::Product)) {
+                $this->addError('lines', msg('E-105'));
+                $ok = false;
+            }
         } else {
+            $mine = $this->editing ? BookingLineChanges::held(Booking::query()->find($this->bookingId)) : [];   // already taken by this sale
             // the same product twice in the form must still fit the stock (E-109)
             foreach ($products->groupBy('ref_id') as $refId => $rows) {
                 $product = Product::query()->find($refId);
-                if ($product && $product->kind === ProductKind::Ready && (int) $rows->sum('qty') > (int) $product->quantity) {
-                    $this->addError('lines', msg('E-109', ['المنتج' => $product->name, 'المتوفر' => (int) $product->quantity]));
+                $free = (int) $product?->quantity + ($mine[LineType::Product->value.':'.$refId] ?? 0);
+                if ($product && $product->kind === ProductKind::Ready && (int) $rows->sum('qty') > $free) {
+                    $this->addError('lines', msg('E-109', ['المنتج' => $product->name, 'المتوفر' => $free]));
                     $ok = false;
                 }
             }

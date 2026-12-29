@@ -138,7 +138,7 @@ it('US-087 QA the new date of a confirmed rental reaches the customer and the su
     $this->wa->sent = [];
     expect(BookingsPage::editUrl($b))->toBe(route('bkg05', $b->id));
 
-    $form = Livewire::test(RentalBookingForm::class, ['booking' => $b->id])->assertSet('editing', true)->assertDontSeeHtml('data-act="edit-line"')
+    $form = Livewire::test(RentalBookingForm::class, ['booking' => $b->id])->assertSet('editing', true)->assertSeeHtml('data-act="edit-line"')
         ->set('pickup_date', '05/01/2027')->set('return_date', '07/01/2027');
     expect($form->instance()->checkChanges())->toBe([$this->customer->name, 'مورد الخيم']);
     $form->call('saveChanges')->assertHasNoErrors()->assertRedirect(route('bkg07', $b->id));
