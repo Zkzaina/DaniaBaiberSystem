@@ -69,17 +69,24 @@ final class BookingDifference
             || $p->method === PaymentMethod::LoyaltyPoints) {
             return [];
         }
-        $last = CreditEntry::query()->where('booking_id', $p->booking_id)->where('is_difference', true)
-            ->where('direction', CreditDirection::In->value)->where('created_at', '>=', $p->created_at)->latest('id')->first();
-        $fils = $last ? min((int) $p->amount_fils, BookingBalance::moved($p->booking_id)) : 0;
-        if ($fils <= 0) {
-            return [];
+        $lines = CreditEntry::query()->where('booking_id', $p->booking_id)->where('is_difference', true)->latest('id')->get();
+        $given = $lines->filter(fn (CreditEntry $e) => $e->direction === CreditDirection::In && $e->created_at >= $p->created_at);
+        $left = (int) $p->amount_fils;
+        $rows = [];
+        // the booking may have had another customer when an earlier price went down: each gives back only what she got here
+        foreach ($given->pluck('customer_id')->unique() as $customer) {
+            $fils = min($left, (int) $lines->where('customer_id', $customer)->sum(fn (CreditEntry $e) => $e->signedFils()));
+            if ($fils <= 0) {
+                continue;
+            }
+            $left -= $fils;
+            CreditEntry::create([
+                'customer_id' => $customer, 'booking_id' => $p->booking_id, 'direction' => CreditDirection::Out,
+                'amount_fils' => $fils, 'payment_id' => $p->id, 'note' => 'خصم بعد إلغاء دفعة', 'is_difference' => true, 'created_by' => $by->id,
+            ]);
+            $rows[] = Audit::row('رصيد العميل', Audit::NONE, '− '.Money::format($fils));
         }
-        CreditEntry::create([
-            'customer_id' => $last->customer_id, 'booking_id' => $p->booking_id, 'direction' => CreditDirection::Out,
-            'amount_fils' => $fils, 'payment_id' => $p->id, 'note' => 'خصم بعد إلغاء دفعة', 'is_difference' => true, 'created_by' => $by->id,
-        ]);
 
-        return [Audit::row('رصيد العميل', Audit::NONE, '− '.Money::format($fils))];
+        return $rows;
     }
 }

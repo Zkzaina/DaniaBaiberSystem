@@ -3,6 +3,7 @@
 namespace App\Support\Backups;
 
 use App\Contracts\DatabaseDump;
+use App\Support\SystemEnvironment;
 use RuntimeException;
 use Symfony\Component\Process\Process;
 
@@ -23,7 +24,7 @@ class MysqlDump implements DatabaseDump
             '--single-transaction', '--routines', '--triggers', '--no-tablespaces',
             '--default-character-set=utf8mb4', '--result-file='.$file,
             $db['database'],
-        ], null, ['MYSQL_PWD' => (string) $db['password']], null, 3600);
+        ], null, ['MYSQL_PWD' => (string) $db['password']] + SystemEnvironment::variables(), null, 3600);
 
         try {
             $process->run();
