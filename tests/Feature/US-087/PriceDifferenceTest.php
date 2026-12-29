@@ -166,6 +166,20 @@ it('US-087 BR-080 the payment itself cancelled in FIN-01: its money leaves the c
         ->and(CreditEntry::latest('id')->first()->direction)->toBe(CreditDirection::Out);
 });
 
+it('US-087 BR-080 the customer changed between two lower prices: a cancelled payment takes from each only what she got', function () {
+    $b = diffEvent([100, 200]);
+    diffPrice($b, '250');                                                      // 50 to ليلى
+    $other = Customer::factory()->create(['name' => 'هبة', 'phone' => '962795550002']);
+    $b->fresh()->update(['customer_id' => $other->id]);
+    diffPrice($b, '100');                                             // 150 to هبة
+    expect(PaymentRecorder::creditOf($this->customer->id))->toBe(50_000)->and(PaymentRecorder::creditOf($other->id))->toBe(150_000);
+
+    expect(RevenueEntries::cancel($b->payments()->latest('id')->first()->transaction_id, 'لم تصل', $this->em))->toBeNull();
+    $signed = fn (Customer $c) => (int) CreditEntry::where('customer_id', $c->id)->get()->sum(fn ($e) => $e->signedFils());
+    expect($signed($other))->toBe(0)->and($signed($this->customer))->toBe(0)
+        ->and(BookingBalance::paid($b->fresh()))->toBe(100_000);
+});
+
 it('US-087 A-13 with no customer the money stays as revenue; money paid with points never becomes credit', function () {
     $b = diffEvent([], ['customer_id' => null]);
     diffPay($b, 600);

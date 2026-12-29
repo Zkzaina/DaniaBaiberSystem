@@ -709,3 +709,7 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - A save that changes the page shows its message with session()->flash('toast', …), not a browser event.
 - `.scroll` and `.tabs` are position:relative in dania.css, so a hidden title (`.sr`) no longer widens a page.
 
+
+## Programs started from a request (29-12-2026)
+- Under `php artisan serve` a child program gets only the values of .env, so Chrome (PDF, PNG) and mysqldump (backups) cannot start on Windows. Every program we start gets App\Support\SystemEnvironment::variables() in its environment: Printer and MysqlDump do, and so does any new one.
+- BookingDifference::paymentCancelled(): when the booking had more than one customer, each gives back only what she got from it.

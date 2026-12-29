@@ -4,6 +4,7 @@ namespace App\Support\Printing;
 
 use App\Models\Branch;
 use App\Support\AmmanTime;
+use App\Support\SystemEnvironment;
 use HeadlessChromium\BrowserFactory;
 use RuntimeException;
 
@@ -63,6 +64,7 @@ class Printer
             'noSandbox' => true,
             'windowSize' => $doc->landscape ? [1123, 794] : [794, 1123],
             'startupTimeout' => 30,
+            'envVariables' => SystemEnvironment::variables() ?: null,
             'customFlags' => ['--disable-gpu', '--font-render-hinting=none'],
         ]);
 
