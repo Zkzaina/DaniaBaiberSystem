@@ -106,6 +106,12 @@ function clLinesForm(Booking $b)
     return Livewire::actingAs(test()->em)->test(EventBookingForm::class, ['booking' => $b]);
 }
 
+/** A confirmed event whose only line has no ref_id (older or demo data). */
+function linesUnlinked(string $type, ?string $due): Booking
+{
+    return clLinesEvent([clLineRow($type, 'شمعدان ذهبي', 20, 1_000, ['due' => $due])]);
+}
+
 /** Changes line $i of the open form as BKG-08 hands it back. */
 function clChangeLine($form, int $i, array $change)
 {
@@ -250,6 +256,23 @@ it('US-087 an imported booking never took stock, so changing it moves none', fun
     clChangeLine(clLinesForm($b), 0, ['qty' => 2])->call('saveChanges')->assertHasNoErrors();
     expect($this->candle->fresh()->quantity)->toBe(10)->and($b->items()->sole()->qty)->toBe(2);
 });
+
+it('US-087 a saved line with no catalogue row behind it changes in BKG-08 too, and keeps its name and its delivery date', function (string $type, ?string $due) {
+    $b = linesUnlinked($type, $due);
+    $form = clLinesForm($b)->call('openLine', $type, 0);
+    $sent = null;
+    Livewire::test(LineEditor::class, ['branchId' => $this->souq->id, 'kind' => $type, 'index' => 0, 'prefill' => $form->get('lineWindow.prefill')])
+        ->assertSee('شمعدان ذهبي')->set('qty', '25')->call('save')->assertHasNoErrors()
+        ->assertDispatched('line-saved', function ($name, $p) use (&$sent) {
+            $sent = $p;
+
+            return $p['row']['qty'] === 25 && $p['row']['ref_id'] === null;
+        });
+
+    $form->call('saveLine', $sent['row'], $sent['index'])->call('saveChanges')->assertHasNoErrors()->assertRedirect(route('bkg07', $b));
+    expect($b->items()->sole())->qty->toBe(25)->ref_id->toBeNull()->name_snapshot->toBe('شمعدان ذهبي')
+        ->and($b->items()->sole()->delivery_due_at?->toDateString())->toBe($due);
+})->with([['inventory_item', null], ['service', null], ['product', '2027-01-10']]);
 
 /* ---------- the warehouse ---------- */
 
