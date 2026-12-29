@@ -56,6 +56,9 @@ return [
             'prefix' => '',
             'prefix_indexes' => true,
             'strict' => true,
+            // Not MySQL's REPEATABLE READ: there, a transaction that waited for a lock still reads the figures from before
+            // the wait, and two users at the same moment spend the same credit or points (tests/Feature/QA/SameMomentTest).
+            'isolation_level' => 'READ COMMITTED',
             'engine' => null,
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 Pdo\Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),

@@ -375,6 +375,7 @@ class HennaBookingForm extends Component
         $user = auth()->user();
 
         return DB::transaction(function () use ($v, $user) {
+            HennaShare::lock($user->id);
             $values = collect($v)->only(['branch_id', 'customer_id', 'event_date', 'starts_at', 'ends_at', 'venue', 'final_price_fils', 'notes'])->all();
             $booking = new Booking([
                 ...$values,
@@ -430,6 +431,7 @@ class HennaBookingForm extends Component
         ]);
 
         return DB::transaction(function () use ($b, $oldDay, $creator, $v) {
+            HennaShare::lock($creator);
             $b->withAuditRows(BookingDifference::rows($b));
             if (! $this->saveVersioned($b)) {   // E-905 shown; the inputs stay
                 return null;

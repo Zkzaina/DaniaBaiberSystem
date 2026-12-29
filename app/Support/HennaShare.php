@@ -7,6 +7,7 @@ use App\Enums\BookingType;
 use App\Enums\CommissionKind;
 use App\Models\Booking;
 use App\Models\Commission;
+use App\Models\User;
 
 /**
  * The henna share (BR-151, A-31) of a staff member for one day: the henna bookings she created with that event date,
@@ -39,11 +40,21 @@ final class HennaShare
     }
 
     /**
+     * One henna save at a time for each staff member: two at the same moment would each miss the other's booking and write
+     * two lines for the day. Call it first in the transaction, before the booking is written.
+     */
+    public static function lock(int $userId): void
+    {
+        User::query()->whereKey($userId)->lockForUpdate()->first(['id']);
+    }
+
+    /**
      * Recalculates and stores the share of one staff member for one day. Call inside the transaction that changes a booking.
      * A change is written to the audit trail with the previous and new amounts.
      */
     public static function refresh(int $userId, string $day): void
     {
+        self::lock($userId);
         $total = self::total($userId, $day);
         $share = self::share($total);
         $rate = Settings::int('henna_rate');

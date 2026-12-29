@@ -14,8 +14,10 @@ use App\Support\Settings;
 use App\Support\SupplierAlerts;
 use App\Support\TeamAlerts;
 use Carbon\CarbonImmutable;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Schedule;
 
 Artisan::command('inspire', function () {
@@ -30,6 +32,29 @@ Artisan::command('backups:daily', function () {
 })->purpose('Run the daily database backup when its time has come');
 
 Schedule::command('backups:daily')->everyMinute()->withoutOverlapping();
+
+// A backup is encrypted with APP_KEY: this turns the downloaded or stored file back into plain SQL, to restore it with mysql
+// (docs/SETUP.md step 9). It changes nothing in the database.
+Artisan::command('backups:open {file : The .sql.enc file} {to : The .sql file to write}', function () {
+    [$file, $to] = [(string) $this->argument('file'), (string) $this->argument('to')];
+    if (! is_file($file) || file_exists($to)) {
+        $this->error(is_file($file) ? 'Already there: '.$to : 'No such file: '.$file);
+
+        return 1;
+    }
+    ini_set('memory_limit', '-1');
+    try {
+        $sql = Crypt::decryptString((string) file_get_contents($file));
+    } catch (DecryptException) {
+        $this->error('Not opened: the file is damaged, or APP_KEY is not the one the backup was made with.');
+
+        return 1;
+    }
+    file_put_contents($to, $sql);
+    $this->info('Written: '.$to.'. It holds customer data: delete it after the restore.');
+
+    return 0;
+})->purpose('Decrypt a database backup into a .sql file');
 
 // US-061-a (N-13): the morning summary at SET-07 morning_summary_time. Checked every minute, so a summary the server
 // missed is sent when it is back; the dedupe row stops a second copy the same day (MorningSummary).

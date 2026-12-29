@@ -6,6 +6,7 @@ use App\Enums\CreditDirection;
 use App\Enums\PaymentKind;
 use App\Enums\PaymentMethod;
 use App\Enums\TransactionStatus;
+use App\Models\Booking;
 use App\Models\CashClosing;
 use App\Models\CreditEntry;
 use App\Models\Transaction;
@@ -33,7 +34,7 @@ final class RevenueEntries
     public static function confirm(int $id, User $by): ?array
     {
         return DB::transaction(function () use ($id, $by) {
-            $tx = Transaction::query()->lockForUpdate()->find($id);
+            $tx = self::locked($id);
             if (! $tx) {
                 return ['E-904', []];
             }
@@ -95,7 +96,7 @@ final class RevenueEntries
         }
 
         return DB::transaction(function () use ($id, $reason, $by) {
-            $tx = Transaction::query()->lockForUpdate()->find($id);
+            $tx = self::locked($id);
             if (! $tx) {
                 return ['E-904', []];
             }
@@ -128,6 +129,16 @@ final class RevenueEntries
 
             return null;
         });
+    }
+
+    /** The entry, locked after its booking: a payment and a cancellation of the booking take the same locks in this order. */
+    private static function locked(int $id): ?Transaction
+    {
+        if ($booking = Transaction::query()->whereKey($id)->value('booking_id')) {
+            Booking::query()->whereKey($booking)->lockForUpdate()->first();
+        }
+
+        return Transaction::query()->lockForUpdate()->find($id);
     }
 
     /** E-401 when the entry's box day is closed; the closing row is locked until the end of the transaction. */

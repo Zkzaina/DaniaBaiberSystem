@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Support\Lists\Column;
 use OpenSpout\Common\Entity\Cell;
+use OpenSpout\Common\Entity\Cell\StringCell;
 use OpenSpout\Common\Entity\Row;
 use OpenSpout\Common\Entity\Style\Style;
 use OpenSpout\Writer\XLSX\Entity\SheetView;
@@ -36,7 +37,7 @@ final class Xlsx
         $money = (new Style)->setFormat('#,##0.000');
         foreach ($rows as $row) {
             $writer->addRow(new Row(array_map(
-                fn (Column $c) => Cell::fromValue($c->export($row), $c->type === 'money' ? $money : null),
+                fn (Column $c) => self::cell($c->export($row), $c->type === 'money' ? $money : null),
                 $columns,
             )));
         }
@@ -70,7 +71,7 @@ final class Xlsx
                 $writer->addRow(new Row(array_map(
                     fn ($value, $col) => in_array($col, $sheet['money'], true) && is_int($value)
                         ? Cell::fromValue(round($value / 1000, 3), $money)
-                        : Cell::fromValue($value),
+                        : self::cell($value),
                     $row,
                     array_keys($row),
                 )));
@@ -78,6 +79,12 @@ final class Xlsx
         }
 
         $writer->close();
+    }
+
+    /** A text that starts with «=» (a name, a note) is written as text: never as a formula Excel would run. */
+    public static function cell(mixed $value, ?Style $style = null): Cell
+    {
+        return is_string($value) && $value !== '' ? new StringCell($value, $style) : Cell::fromValue($value, $style);
     }
 
     /** Excel allows 31 characters and no : \ / ? * [ ] in a sheet name. */
