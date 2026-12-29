@@ -47,12 +47,14 @@ return [
         'graph_version' => env('WHATSAPP_GRAPH_VERSION', 'v27.0'),
     ],
 
-    // Browser notifications (US-003): «log» records the notice and sends nothing, like WhatsApp. The keys come from
+    // Browser notifications (US-003): «log» records the notice and sends nothing, «browser» sends it (docs/SETUP.md step 11). The keys come from
     // `php artisan push:keys`; without them the switch in «حسابي» stays disabled.
     'push' => [
         'driver' => env('PUSH_DRIVER', 'log'),
         'public_key' => env('VAPID_PUBLIC_KEY'),
         'private_key' => env('VAPID_PRIVATE_KEY'),
+        // who sends, for the push services: the address of the site (https), or mailto: of whoever runs it
+        'subject' => env('PUSH_SUBJECT', env('APP_URL', 'http://localhost')),
     ],
 
     // Backups (SET-11, US-013): the mysqldump program; on Windows the full path to mysqldump.exe.

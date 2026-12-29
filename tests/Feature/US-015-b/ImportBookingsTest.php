@@ -177,6 +177,7 @@ test('US-015-b rows with a past date, an unknown line or responsible user, and o
         eventRow([9 => '', 10 => 'abc']),                    // E-001 price, E-004 paid
         eventRow([10 => '600']),                             // E-102 paid above the price
         eventRow([11 => 'ستاند ورد × 0']),                   // E-008
+        eventRow([9 => '0', 10 => '']),                      // E-003 a price of zero (decision of 29-12-2026)
     ])->call('import');
 
     expect(collect(ImportJob::sole()->errors)->mapWithKeys(fn ($e) => [$e['row'] => $e['errors']])->all())->toBe([
@@ -193,6 +194,7 @@ test('US-015-b rows with a past date, an unknown line or responsible user, and o
         12 => [[9, msg('E-001')], [10, msg('E-004')]],
         13 => [[10, msg('E-102', ['المتبقي' => '500'])]],
         14 => [[11, msg('E-008')]],
+        15 => [[9, msg('E-003')]],
     ]);
     expect(Booking::count())->toBe(0)->and(Transaction::count())->toBe(0)->and(Customer::count())->toBe(0);
 });

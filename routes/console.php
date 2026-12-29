@@ -8,6 +8,7 @@ use App\Support\Backups\BackupRunner;
 use App\Support\DemoData;
 use App\Support\EventReminders;
 use App\Support\MorningSummary;
+use App\Support\PushCrypto;
 use App\Support\ReturnReminders;
 use App\Support\Settings;
 use App\Support\SupplierAlerts;
@@ -121,23 +122,12 @@ Artisan::command('push:keys', function () {
         return 0;
     }
 
-    $options = ['curve_name' => 'prime256v1', 'private_key_type' => OPENSSL_KEYTYPE_EC];
-    // PHP on Windows does not find its openssl.cnf by itself: the one beside php.exe
-    $config = dirname(PHP_BINARY).'/extras/ssl/openssl.cnf';
-    $key = openssl_pkey_new(is_file($config) ? $options + ['config' => $config] : $options);
-    if ($key === false) {
-        $this->error('OpenSSL could not make the keys.');
-
-        return 1;
-    }
-    $ec = openssl_pkey_get_details($key)['ec'];
-    $pad = fn (string $v) => str_pad($v, 32, "\0", STR_PAD_LEFT);
-    $url = fn (string $v) => rtrim(strtr(base64_encode($v), '+/', '-_'), '=');
+    [$public, $secret] = PushCrypto::newPair();
 
     $text = preg_replace('/^VAPID_(PUBLIC|PRIVATE)_KEY=.*\R?/m', '', $text);
     file_put_contents($env, rtrim($text).PHP_EOL.PHP_EOL
-        .'VAPID_PUBLIC_KEY='.$url("\4".$pad($ec['x']).$pad($ec['y'])).PHP_EOL
-        .'VAPID_PRIVATE_KEY='.$url($pad($ec['d'])).PHP_EOL);
+        .'VAPID_PUBLIC_KEY='.PushCrypto::encode($public).PHP_EOL
+        .'VAPID_PRIVATE_KEY='.PushCrypto::encode($secret).PHP_EOL);
     $this->info('The keys were written to the .env file.');
 
     return 0;

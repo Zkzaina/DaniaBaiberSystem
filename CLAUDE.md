@@ -651,7 +651,8 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 
 ## Browser notifications and the installed app (US-003, 28-12-2026)
 - App\Support\PushDevices is the one place for «إشعارات المتصفح» (AUTH-04, A-97): one push_subscriptions row per browser, known by the cookie dania_device. It ends with the switch, a sign-out, Accounts::endSessions(), or another user signing in on the same browser.
-- Notices::send() hands every new notice to App\Contracts\WebPush for the user's registered browsers. The «log» driver sends nothing, like WhatsApp; the real driver, and the «push» event in public/sw.js, are not built yet.
+- Notices::send() hands every new notice to App\Contracts\WebPush for the user's registered browsers. PUSH_DRIVER=log (the default) sends nothing; PUSH_DRIVER=browser queues App\Jobs\SendPush after the commit, so it needs `php artisan queue:work` (docs/SETUP.md step 11). App\Support\PushCrypto holds the encryption (RFC 8291) and the signature (VAPID), with no extra package. A browser the push service no longer knows is deleted, and nothing goes to an address outside SendPush::SERVICES.
+- public/sw.js shows the notice, opens its screen on a tap, and tells the open pages, so the bell counts it at once.
 - The keys come from `php artisan push:keys`, once on every machine (docs/SETUP.md step 11), and stay in .env. Never replace them: every registered device would stop.
 - public/manifest.webmanifest and public/sw.js belong to the internal system; the public website does not load them. public/js/dania-account.js runs the switch and the install button.
 - Never use the class .hdr inside a page: it is the sticky bar at the top (dania.css).
@@ -667,6 +668,21 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - Shared classes, next to the COM-01 block of dania.css: `.ftop` (filter row), `.pickl` (pick list), `.chk` (✓/✗ checks), `.warnbox` and `.errbox` (with the alert icon), `details.bsec` (folding section), `.org-team`. BKG-15 takes its checks from CompletionWindow::checks().
 - A table whose last title is hidden (`.sr`) needs `position:relative` on its scroll box, or the page is wider than a phone.
 
+## WhatsApp through Meta (US-090, 29-12-2026)
+- WHATSAPP_DRIVER in .env decides: «log» records and sends nothing (development, tests), «meta» sends through the Cloud API with the credentials of SET-11. Never connect a real number to a database with the demo data. Leen's steps at Meta: docs/WHATSAPP-META.md.
+- Every sender still calls Messenger::toRecipient() or toUser(). With «meta» the line is «قيد الإرسال» and App\Jobs\SendWhatsApp sends it: three tries (0, 5, 10 minutes; a code: 30 seconds apart), then recordFailure() (N-22). «أُرسلت» means accepted by Meta. Count sent messages with both Message::SENT and Message::LOGGED.
+- Meta takes only approved templates, never free text. App\Messaging\MetaTemplates turns a SET-05 text into its templates: plan() for the approval, message() for one message. The name carries a mark of the text, so a new text is a new template and the approved one keeps being sent. A new optional value of a text belongs in MessageTemplates::withoutEmpty(), and plan() needs the text without it.
+- A code with several texts (N-05, N-06, N-11, N-27) is read through MessageTemplates::texts(); pass the key to toRecipient() as $textKey. An edit in SET-05 now reaches them.
+- approved_body = '' means Meta never approved a text: nothing is sent and nothing is logged. SyncMetaTemplates (after «اختبار الاتصال», after a new text, hourly) sends new texts and reads the approvals; `php artisan whatsapp:templates` does it now and shows why one was refused.
+- messages.provider_template keeps the template and its values for «إعادة الإرسال»; it stays empty for N-30 and N-31, whose secrets live only in the encrypted job. Those two cannot be resent (E-122).
+=======
+## Four decisions (Leen, 29-12-2026; Zeina confirms by merging)
+- An entry cancelled in FIN-01 after its booking was cancelled takes its money out of the customer's credit again (BookingCancellation::paymentCancelled); a «رصيد العميل» payment never comes back twice. In customer_credit_ledger the cancellation's own lines are the only «in» lines with no payment_id and is_difference false: a new kind of line with that shape would break it.
+- A paid fine stays with the business when the booking is cancelled, as in the prototype: not in the credit, and points used for it do not come back. BookingCancellation::creditOf() is the one amount, for BKG-14 too.
+- The final price is above zero in every booking (E-003): the sale (BKG-06) and the bookings import too. A line may still be 0.
+- N-05 and N-06 go to the users on the booking's team too, by WhatsApp and in the app, as in the prototype (BookingPostponement::parties and tell). They get no message for other changes of the booking (N-03 has no text for them).
+>>>>>>> origin/main
+
 ## Shared demo data (28-12-2026)
 - `php artisan demo:load` (App\Support\DemoData) fills an empty development database from docs/demo-data/demo-data.xlsx, the export of the team's shared Google Sheet. It runs only with APP_ENV local or testing and the «log» WhatsApp driver. It adds what is missing, by phone, name or booking number, and never changes or deletes a row.
 - The bookings go through the same classes as the screens (ConfirmationEffects, PaymentRecorder, RevenueEntries, BookingTeam …) with the clock set to each day. A story that changes one of them runs tests/Feature/DemoData too.
@@ -678,17 +694,11 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - A confirmed, postponed, delivered or returned rental opens in BKG-05, and a confirmed sale in BKG-06 (route bkg06), in edit mode: the trait ChangesConfirmedBooking (C-113, E-905, BookingChanges, BookingDifference, S-103). Lines, transport and payments stay read only, as in US-087a. A rental's new date reaches its suppliers too (N-11); once it is handed over, only its return task moves.
 - Hand-over: bookings.delivered_at/delivered_by and collected_at/collected_by.
 - Products are sold: they are in no warehouse task, in the prep or the return. A cancelled event gives its ready products back to stock. A product line's cost_fils is the average cost at the confirmation, and BookingProfit reads it; a list of bookings reads BookingProfit::forMany().
-- LoyaltyPoints::heldBy() is the balance of a customer; Commissions::openMonth() is the month a correction goes to when its own month is already paid (A-90).
+- LoyaltyPoints::heldBy() is the points a booking earned and still holds; Commissions::openMonth() is the month a correction goes to when its own month is already paid (A-90).
 - The reminders N-08 and N-09 are kept once for each booking, recipient and event day (messages.event_day), so a moved event is reminded again.
 - The global search groups for stock, catalogue and other named records extend App\Support\Search\NamedGroup.
 - The receipt of a security deposit is route doc02.security (SecurityReceiptPage, DOC-02).
 - A save that changes the page shows its message with session()->flash('toast', …), not a browser event.
 - `.scroll` and `.tabs` are position:relative in dania.css, so a hidden title (`.sr`) no longer widens a page.
 
-## WhatsApp through Meta (US-090, 29-12-2026)
-- WHATSAPP_DRIVER in .env decides: «log» records and sends nothing (development, tests), «meta» sends through the Cloud API with the credentials of SET-11. Never connect a real number to a database with the demo data. Leen's steps at Meta: docs/WHATSAPP-META.md.
-- Every sender still calls Messenger::toRecipient() or toUser(). With «meta» the line is «قيد الإرسال» and App\Jobs\SendWhatsApp sends it: three tries (0, 5, 10 minutes; a code: 30 seconds apart), then recordFailure() (N-22). «أُرسلت» means accepted by Meta. Count sent messages with both Message::SENT and Message::LOGGED.
-- Meta takes only approved templates, never free text. App\Messaging\MetaTemplates turns a SET-05 text into its templates: plan() for the approval, message() for one message. The name carries a mark of the text, so a new text is a new template and the approved one keeps being sent. A new optional value of a text belongs in MessageTemplates::withoutEmpty(), and plan() needs the text without it.
-- A code with several texts (N-05, N-06, N-11, N-27) is read through MessageTemplates::texts(); pass the key to toRecipient() as $textKey. An edit in SET-05 now reaches them.
-- approved_body = '' means Meta never approved a text: nothing is sent and nothing is logged. SyncMetaTemplates (after «اختبار الاتصال», after a new text, hourly) sends new texts and reads the approvals; `php artisan whatsapp:templates` does it now and shows why one was refused.
-- messages.provider_template keeps the template and its values for «إعادة الإرسال»; it stays empty for N-30 and N-31, whose secrets live only in the encrypted job. Those two cannot be resent (E-122).
+<<<<<<< HEAD

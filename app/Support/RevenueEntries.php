@@ -161,7 +161,15 @@ final class RevenueEntries
         SecurityDeposits::entryCancelled($tx);   // US-038: a cancelled deposit entry frees the deposit (A-53)
         $payment = $tx->payment;
         $rows = [...SecurityDeposits::fineEntryCancelled($tx),
-            ...($payment ? BookingDifference::paymentCancelled($payment, $by) : [])];   // before refresh(), which reads it
+        ];
+        $returned = 0;
+        if ($payment) {   // before refresh(), which reads what moved
+            $before = BookingBalance::moved((int) $payment->booking_id);
+            $rows = [...$rows, ...BookingDifference::paymentCancelled($payment, $by)];
+            // the booking was cancelled first: its money is already in the credit
+            [$returned, $taken] = BookingCancellation::paymentCancelled($payment, $before - BookingBalance::moved((int) $payment->booking_id), $by);
+            $rows = [...$rows, ...$taken];
+        }
         if ($tx->booking) {
             BookingBalance::refresh($tx->booking);
         }
@@ -169,10 +177,11 @@ final class RevenueEntries
         $owner = $payment?->method === PaymentMethod::CustomerCredit
             ? (CreditEntry::query()->where('payment_id', $payment->id)->where('direction', CreditDirection::Out->value)->value('customer_id') ?? $tx->booking?->customer_id)
             : null;
-        if ($owner) {
+        $back = $owner ? (int) $payment->amount_fils - $returned : 0;
+        if ($back > 0) {
             CreditEntry::create([
                 'customer_id' => $owner, 'booking_id' => $tx->booking_id,
-                'direction' => CreditDirection::In, 'amount_fils' => (int) $payment->amount_fils,
+                'direction' => CreditDirection::In, 'amount_fils' => $back,
                 'payment_id' => $payment->id, 'note' => self::CREDIT_BACK_NOTE, 'created_by' => $by->id,
             ]);
         }
