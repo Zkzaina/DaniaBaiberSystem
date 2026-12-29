@@ -675,13 +675,12 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - A code with several texts (N-05, N-06, N-11, N-27) is read through MessageTemplates::texts(); pass the key to toRecipient() as $textKey. An edit in SET-05 now reaches them.
 - approved_body = '' means Meta never approved a text: nothing is sent and nothing is logged. SyncMetaTemplates (after «اختبار الاتصال», after a new text, hourly) sends new texts and reads the approvals; `php artisan whatsapp:templates` does it now and shows why one was refused.
 - messages.provider_template keeps the template and its values for «إعادة الإرسال»; it stays empty for N-30 and N-31, whose secrets live only in the encrypted job. Those two cannot be resent (E-122).
-=======
+
 ## Four decisions (Leen, 29-12-2026; Zeina confirms by merging)
 - An entry cancelled in FIN-01 after its booking was cancelled takes its money out of the customer's credit again (BookingCancellation::paymentCancelled); a «رصيد العميل» payment never comes back twice. In customer_credit_ledger the cancellation's own lines are the only «in» lines with no payment_id and is_difference false: a new kind of line with that shape would break it.
 - A paid fine stays with the business when the booking is cancelled, as in the prototype: not in the credit, and points used for it do not come back. BookingCancellation::creditOf() is the one amount, for BKG-14 too.
 - The final price is above zero in every booking (E-003): the sale (BKG-06) and the bookings import too. A line may still be 0.
 - N-05 and N-06 go to the users on the booking's team too, by WhatsApp and in the app, as in the prototype (BookingPostponement::parties and tell). They get no message for other changes of the booking (N-03 has no text for them).
->>>>>>> origin/main
 
 ## Shared demo data (28-12-2026)
 - `php artisan demo:load` (App\Support\DemoData) fills an empty development database from docs/demo-data/demo-data.xlsx, the export of the team's shared Google Sheet. It runs only with APP_ENV local or testing and the «log» WhatsApp driver. It adds what is missing, by phone, name or booking number, and never changes or deletes a row.
@@ -701,4 +700,3 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - A save that changes the page shows its message with session()->flash('toast', …), not a browser event.
 - `.scroll` and `.tabs` are position:relative in dania.css, so a hidden title (`.sr`) no longer widens a page.
 
-<<<<<<< HEAD
