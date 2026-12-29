@@ -94,7 +94,7 @@ test('US-012 AC-1 the sender uses the approved text: N-31 edited and pending sti
     app()->forgetInstance(WhatsApp::class);
     app()->bind(WhatsApp::class, LogWhatsApp::class);
     $sa = User::factory()->role(Role::SA)->create();
-    foreach (['wa_provider' => 'meta', 'wa_sender' => '962790000099', 'wa_account_id' => Crypt::encryptString('a'), 'wa_api_key' => Crypt::encryptString('b')] as $k => $v) {
+    foreach (['wa_provider' => 'meta', 'wa_sender' => '962790000099', 'wa_account_id' => Crypt::encryptString('a'), 'wa_api_key' => Crypt::encryptString('b'), 'wa_phone_number_id' => Crypt::encryptString('c')] as $k => $v) {
         Settings::put($k, $v);
     }
     Livewire::actingAs($sa)->test(TechnicalSettingsPage::class)->call('testConnection');

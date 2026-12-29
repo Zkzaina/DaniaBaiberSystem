@@ -7,8 +7,11 @@ use App\Contracts\WebPush;
 use App\Contracts\WhatsApp;
 use App\Enums\Role;
 use App\Events\WhatsAppConnected;
+use App\Jobs\SyncMetaTemplates;
 use App\Messaging\LogWebPush;
 use App\Messaging\LogWhatsApp;
+use App\Messaging\MetaTemplates;
+use App\Messaging\MetaWhatsApp;
 use App\Models\User;
 use App\Support\AuditHistory;
 use App\Support\Backups\MysqlDump;
@@ -25,6 +28,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(WhatsApp::class, fn () => match (config('services.whatsapp.driver')) {
+            'meta' => new MetaWhatsApp,
             default => new LogWhatsApp,
         });
         $this->app->bind(WebPush::class, fn () => match (config('services.push.driver')) {
@@ -40,6 +44,8 @@ class AppServiceProvider extends ServiceProvider
     {
         // «اختبار الاتصال» (SET-11) brings the templates' approval statuses (SET-05, US-012).
         Event::listen(WhatsAppConnected::class, [MessageTemplates::class, 'applyStatuses']);
+        // US-090: Meta then gets the texts it does not have yet
+        Event::listen(WhatsAppConnected::class, fn () => MetaTemplates::on() ? SyncMetaTemplates::dispatch(true) : null);
 
         // The «السجل» tab and the audit log are for SA and AD only (CMP-15, BRD 5 note 3).
         Gate::define(AuditHistory::GATE, fn ($user) => AuditHistory::allows($user));

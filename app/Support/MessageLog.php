@@ -70,6 +70,11 @@ final class MessageLog
             return 'E-721';
         }
 
-        return filled($m->phone) ? null : 'E-722';
+        if (blank($m->phone)) {
+            return 'E-722';
+        }
+
+        // N-30 and N-31 are kept masked (UC-12): there is no text to send again, she asks for a new password or code
+        return in_array($m->template_code, TemplateDefaults::ALWAYS_ON, true) ? 'E-122' : null;
     }
 }

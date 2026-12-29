@@ -113,7 +113,7 @@ These settle the open decisions referenced in the developer prompts ("follow the
 8. Role, colour or fee change on an assignment (UC-08): saved without a message, as the prototype does.
 9. Non-refundable security (OQ-01): outside profit, inside cash received.
 10. Pending points and credit entries (C-22, US-068): they block the day close (A-17) but are not counted in the box summary.
-11. WhatsApp provider (US-090): not chosen yet. Keep the «log» driver until the team names the provider and gives test credentials.
+11. WhatsApp provider (US-090): Meta directly (Leen, 29-12-2026). Development machines keep the «log» driver.
 12. Texts not yet approved (default contract terms, the manager's N-13 text, a «zero or more» quantity message to replace E-008, import row errors): seed contract terms empty; use the prototype's temporary texts for the rest and list them in the PR.
 13. N-26 overdue return: sent once, not every morning.
 14. Organisation parties (C-33, US-050): one party per booking.
@@ -684,3 +684,11 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - The receipt of a security deposit is route doc02.security (SecurityReceiptPage, DOC-02).
 - A save that changes the page shows its message with session()->flash('toast', …), not a browser event.
 - `.scroll` and `.tabs` are position:relative in dania.css, so a hidden title (`.sr`) no longer widens a page.
+
+## WhatsApp through Meta (US-090, 29-12-2026)
+- WHATSAPP_DRIVER in .env decides: «log» records and sends nothing (development, tests), «meta» sends through the Cloud API with the credentials of SET-11. Never connect a real number to a database with the demo data. Leen's steps at Meta: docs/WHATSAPP-META.md.
+- Every sender still calls Messenger::toRecipient() or toUser(). With «meta» the line is «قيد الإرسال» and App\Jobs\SendWhatsApp sends it: three tries (0, 5, 10 minutes; a code: 30 seconds apart), then recordFailure() (N-22). «أُرسلت» means accepted by Meta. Count sent messages with both Message::SENT and Message::LOGGED.
+- Meta takes only approved templates, never free text. App\Messaging\MetaTemplates turns a SET-05 text into its templates: plan() for the approval, message() for one message. The name carries a mark of the text, so a new text is a new template and the approved one keeps being sent. A new optional value of a text belongs in MessageTemplates::withoutEmpty(), and plan() needs the text without it.
+- A code with several texts (N-05, N-06, N-11, N-27) is read through MessageTemplates::texts(); pass the key to toRecipient() as $textKey. An edit in SET-05 now reaches them.
+- approved_body = '' means Meta never approved a text: nothing is sent and nothing is logged. SyncMetaTemplates (after «اختبار الاتصال», after a new text, hourly) sends new texts and reads the approvals; `php artisan whatsapp:templates` does it now and shows why one was refused.
+- messages.provider_template keeps the template and its values for «إعادة الإرسال»; it stays empty for N-30 and N-31, whose secrets live only in the encrypted job. Those two cannot be resent (E-122).

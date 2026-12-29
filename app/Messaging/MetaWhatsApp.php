@@ -3,51 +3,52 @@
 namespace App\Messaging;
 
 use App\Contracts\WhatsApp;
-use App\Models\MessageTemplate;
 use App\Support\Settings;
-use Illuminate\Http\Client\ConnectionException;
-use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Str;
-use Throwable;
 
 /**
- * Official Meta WhatsApp Cloud API driver.
- *
- * Free-form text is accepted by Meta only inside the customer-service window.
- * Business-initiated notifications outside that window must use an approved
- * Meta template; template mapping is intentionally not guessed from local copy.
+ * Meta's WhatsApp Cloud API (US-090; started by Zeina, 28-12-2026). A message the business starts must use a template
+ * Meta approved, so send() needs one (MetaTemplates::message()): a plain text reaches only a person who wrote to the
+ * number in the last 24 hours, and the system never sends one.
  */
 class MetaWhatsApp implements WhatsApp
 {
-    public function send(string $phone, string $text, string $masked): ?string
+    /** Meta's own name for the free test number: SET-11 may then hold any sender, as its number is not a real one. */
+    private const TEST_NUMBER = 'Test Number';
+
+    public function send(string $phone, string $text, string $masked, ?array $template = null): ?string
     {
-        if (! Settings::whatsappReady()) {
-            throw new WhatsAppSendFailed('إرسال واتساب متوقف أو بيانات الربط غير مكتملة.');
+        if (! Settings::whatsappReady() || Settings::get('wa_provider') !== 'meta') {
+            throw new WhatsAppSendFailed('إرسال واتساب متوقف أو بيانات الربط غير مكتملة');
+        }
+        if ($template === null) {
+            throw new WhatsAppSendFailed('لا يوجد قالب معتمد لهذه الرسالة');
         }
 
-        $phoneNumberId = (string) Settings::secret('wa_phone_number_id');
-        $token = (string) Settings::secret('wa_api_key');
+        $params = array_map(fn (string $v) => ['type' => 'text', 'text' => $v], $template['params']);
+        $components = $params === [] ? [] : [['type' => 'body', 'parameters' => $params]];
+        if ($template['auth']) {   // the code goes twice: in the text and behind the «copy» button
+            $components[] = ['type' => 'button', 'sub_type' => 'url', 'index' => '0', 'parameters' => $params];
+        }
 
         try {
-            $response = $this->client($token)->post($this->url($phoneNumberId.'/messages'), [
+            $answer = MetaClient::saved()->post(Settings::secret('wa_phone_number_id').'/messages', [
                 'messaging_product' => 'whatsapp',
                 'recipient_type' => 'individual',
-                'to' => preg_replace('/\D+/', '', $phone),
-                'type' => 'text',
-                'text' => ['preview_url' => false, 'body' => $text],
+                'to' => $phone,
+                'type' => 'template',
+                'template' => [
+                    'name' => $template['name'],
+                    'language' => ['code' => MetaTemplates::LANGUAGE],
+                    'components' => $components,
+                ],
             ]);
-        } catch (ConnectionException) {
-            throw new WhatsAppSendFailed('انتهت مهلة الاتصال بخدمة Meta.');
+        } catch (MetaError $e) {
+            throw new WhatsAppSendFailed($e->getMessage().($e->metaCode !== null ? ' ('.$e->metaCode.')' : ''));
         }
 
-        if (! $response->successful()) {
-            $message = (string) $response->json('error.message', 'رفضت Meta إرسال الرسالة.');
-            throw new WhatsAppSendFailed(Str::limit($message, 220, ''));
-        }
-
-        $id = $response->json('messages.0.id');
+        $id = $answer['messages'][0]['id'] ?? null;
         if (! is_string($id) || $id === '') {
-            throw new WhatsAppSendFailed('لم تُرجع Meta معرّف الرسالة.');
+            throw new WhatsAppSendFailed('لم تُرجع Meta معرّف الرسالة');
         }
 
         return $id;
@@ -55,79 +56,27 @@ class MetaWhatsApp implements WhatsApp
 
     public function testConnection(string $provider, string $accountId, string $apiKey, string $phoneNumberId, string $sender): array
     {
-        if ($provider !== 'meta' || blank($accountId) || blank($apiKey) || blank($phoneNumberId) || blank($sender)) {
-            throw new WhatsAppConnectionFailed('بيانات Meta المطلوبة غير مكتملة.');
+        if ($provider !== 'meta') {
+            throw new WhatsAppConnectionFailed('الربط جاهز مع Meta مباشرة فقط');
         }
 
         try {
-            $client = $this->client($apiKey);
-            $numbers = $client->get($this->url($accountId.'/phone_numbers'), [
-                'fields' => 'id,display_phone_number,verified_name',
-                'limit' => 100,
-            ]);
-            if (! $numbers->successful()) {
-                throw new WhatsAppConnectionFailed((string) $numbers->json('error.message', 'تعذّر قراءة أرقام حساب واتساب للأعمال.'));
-            }
-
-            $number = collect($numbers->json('data', []))->first(
-                fn (array $row) => (string) ($row['id'] ?? '') === $phoneNumberId
-            );
+            $client = new MetaClient($apiKey);
+            $number = collect($client->all($accountId.'/phone_numbers', 'id,display_phone_number,verified_name'))
+                ->first(fn (array $row) => (string) ($row['id'] ?? '') === $phoneNumberId);
             if (! $number) {
-                throw new WhatsAppConnectionFailed('Phone Number ID غير تابع لحساب WABA ID المدخل.');
+                throw new WhatsAppConnectionFailed('معرّف رقم الهاتف غير تابع لحساب واتساب المدخل');
             }
 
-            $normalise = fn ($value) => preg_replace('/\D+/', '', (string) $value);
-            if ($normalise($number['display_phone_number'] ?? '') !== $normalise($sender)) {
-                throw new WhatsAppConnectionFailed('رقم الإرسال لا يطابق الرقم المرتبط بـ Phone Number ID.');
+            $digits = fn (?string $v) => preg_replace('/\D+/', '', (string) $v);
+            if (($number['verified_name'] ?? '') !== self::TEST_NUMBER
+                && $digits($number['display_phone_number'] ?? '') !== $digits($sender)) {
+                throw new WhatsAppConnectionFailed('رقم الإرسال لا يطابق الرقم المسجّل لدى Meta');
             }
 
-            $templates = $client->get($this->url($accountId.'/message_templates'), [
-                'fields' => 'id,name,status,language',
-                'limit' => 100,
-            ]);
-            if (! $templates->successful()) {
-                throw new WhatsAppConnectionFailed((string) $templates->json('error.message', 'تم التحقق من الرقم، لكن تعذّر قراءة قوالب Meta.'));
-            }
-
-            $statuses = [];
-            foreach ($templates->json('data', []) as $template) {
-                $code = strtoupper(str_replace('_', '-', (string) ($template['name'] ?? '')));
-                if (! preg_match('/^N-\d{2}$/', $code)) {
-                    continue;
-                }
-
-                $status = match (strtoupper((string) ($template['status'] ?? ''))) {
-                    'APPROVED' => MessageTemplate::APPROVED,
-                    'REJECTED' => MessageTemplate::REJECTED,
-                    default => MessageTemplate::PENDING,
-                };
-                $statuses[$code] = $status;
-
-                MessageTemplate::query()->where('code', $code)->update([
-                    'provider_template_id' => (string) ($template['id'] ?? ''),
-                ]);
-            }
-
-            return $statuses;
-        } catch (WhatsAppConnectionFailed $e) {
-            throw $e;
-        } catch (ConnectionException) {
-            throw new WhatsAppConnectionFailed('انتهت مهلة الاتصال بخدمة Meta.');
-        } catch (Throwable $e) {
-            report($e);
-            throw new WhatsAppConnectionFailed('تعذّر إكمال اختبار الاتصال مع Meta.');
+            return MetaTemplates::refresh(MetaTemplates::remote($client, $accountId));
+        } catch (MetaError $e) {
+            throw new WhatsAppConnectionFailed($e->getMessage());
         }
-    }
-
-    private function client(string $token)
-    {
-        return Http::acceptJson()->asJson()->withToken($token)->timeout(20);
-    }
-
-    private function url(string $path): string
-    {
-        $version = (string) config('services.whatsapp.graph_version', 'v27.0');
-
-        return 'https://graph.facebook.com/'.$version.'/'.$path;
     }
 }

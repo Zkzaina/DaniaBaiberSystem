@@ -4,6 +4,7 @@ namespace App\Messaging;
 
 use App\Contracts\WhatsApp;
 use App\Enums\Role;
+use App\Jobs\SendWhatsApp;
 use App\Models\Booking;
 use App\Models\Message;
 use App\Models\MessageTemplate;
@@ -54,25 +55,68 @@ class Messenger
      */
     public function toRecipient(string $type, ?int $id, ?string $phone, string $code, array $vars, ?int $bookingId = null, ?string $textKey = null, ?string $eventDay = null): ?Message
     {
-        $template = MessageTemplates::approved($code);
+        // $textKey: which text, when the code has several (N-05 and N-06: MessageTemplates::texts())
+        $template = MessageTemplates::approved($code, $textKey);
         if ($template === null) {
             return null;
         }
-        // $textKey (US-040, N-06): another text of the same code from lang/ar/notifications.php, when one code has several texts
-        $text = self::fill($textKey !== null ? (string) trans('notifications.'.$textKey, [], 'ar') : $template, $vars);
-        $phone = filled($phone) ? $phone : null;
 
-        return Message::create([
+        return $this->deliver([
             'template_code' => $code,
             'recipient_type' => $type,
             'recipient_id' => $id,
-            'phone' => $phone,
-            'body' => $text,
+            'phone' => filled($phone) ? $phone : null,
             'booking_id' => $bookingId,
             'event_day' => $eventDay,
-            'status' => $phone ? Message::LOGGED : Message::NO_NUMBER,
-            'attempts' => $phone ? 1 : 0,
-            'provider_message_id' => $phone ? $this->whatsapp->send($phone, $text, $text) : null,
+        ], $textKey, $template, $vars);
+    }
+
+    /** «إرسال تجربة لرقمي» (SET-05): the approved text with sample data, sent at once so its button can say whether it worked. */
+    public function sample(User $user, MessageTemplate $t): Message
+    {
+        $template = (string) MessageTemplates::approved($t->code);
+
+        return $this->deliver([
+            'template_code' => $t->code, 'recipient_type' => 'user', 'recipient_id' => $user->id, 'phone' => $user->phone,
+        ], null, $template, MessageTemplates::sampleValues($template), now: true);
+    }
+
+    /**
+     * Writes the line and sends it: through the queue with the «meta» driver (App\Jobs\SendWhatsApp: three tries, then
+     * «فشلت» and N-22), at once with «log», which sends nothing. With no number: a final line and no call (A-86).
+     *
+     * @param  list<string>  $secret
+     */
+    private function deliver(array $row, ?string $key, string $template, array $vars, array $secret = [], bool $now = false): Message
+    {
+        $masked = array_replace($vars, array_fill_keys($secret, self::MASK));
+        $meta = $hidden = null;
+        if (MetaTemplates::on()) {
+            $meta = MetaTemplates::message($row['template_code'], $key, $template, $vars);
+            $hidden = MetaTemplates::message($row['template_code'], $key, $template, $masked)['text'];
+            $text = $meta['text'];
+            unset($meta['text']);
+        } else {
+            $kept = MessageTemplates::withoutEmpty($template, $vars);
+            [$text, $hidden] = [self::fill($kept, $vars), self::fill($kept, $masked)];
+        }
+
+        $row += ['body' => $hidden, 'provider_template' => $secret === [] ? $meta : null];
+        if ($row['phone'] === null) {
+            return Message::create($row + ['status' => Message::NO_NUMBER, 'attempts' => 0]);
+        }
+        if ($meta !== null && ! $now) {
+            $m = Message::create($row + ['status' => Message::QUEUED, 'attempts' => 0]);
+            SendWhatsApp::dispatch($m->id, $meta);
+
+            return $m;
+        }
+
+        $id = $this->whatsapp->send($row['phone'], $text, $hidden, $meta);
+
+        return Message::create($row + [
+            'status' => $meta !== null ? Message::SENT : Message::LOGGED, 'attempts' => 1,
+            'provider_message_id' => $id, 'sent_at' => $meta !== null ? now() : null,
         ]);
     }
 
@@ -80,8 +124,8 @@ class Messenger
      * A failed message is sent again with the same text to the same number, on its own row (US-060, team review
      * 22-12-2026; this replaces the new line of US-037-b): «أُرسلت» with the new attempt, or still «فشلت» with the reason
      * of the refusal. E-721 and E-722 are checked first; a refused resend throws Refusal and sends nothing. A provider
-     * refusal (WhatsAppSendFailed) is kept on the row and thrown again. One attempt is made here; the three tries of the
-     * queue wait for US-090.
+     * refusal (WhatsAppSendFailed) is kept on the row and thrown again. With the «meta» driver the row goes back to the
+     * queue, «قيد الإرسال», with three new tries (S-721).
      *
      * @throws Refusal
      * @throws WhatsAppSendFailed
@@ -94,6 +138,21 @@ class Messenger
 
         if (($code = MessageLog::resendRefusal($m)) !== null) {
             throw new Refusal([$code, []]);
+        }
+
+        if (MetaTemplates::on()) {
+            if ($m->provider_template === null) {
+                throw new Refusal(['E-122', []]);   // written before the connection to Meta: it has no template there
+            }
+            // only one of two quick clicks takes the row
+            $taken = Message::query()->whereKey($m->id)->where('status', Message::FAILED)
+                ->update(['status' => Message::QUEUED, 'failure_reason' => null]);
+            if ($taken) {
+                Audit::log('resend', $m, [Audit::row('الحالة', 'فشلت', 'قيد الإرسال')]);
+                SendWhatsApp::dispatch($m->id, $m->provider_template);
+            }
+
+            return $m->refresh();
         }
 
         try {
@@ -119,8 +178,7 @@ class Messenger
 
     /**
      * US-060 AC-5: a message the provider refused is logged «فشلت» with its reason, and N-22 goes to the booking's
-     * follower and every active manager (AD), with a link that opens MSG-01 on that message. The provider's job (US-090)
-     * calls this; until then nothing writes «فشلت».
+     * follower and every active manager (AD), with a link that opens MSG-01 on that message. SendWhatsApp calls this.
      */
     public function recordFailure(Message $m, string $reason): void
     {
@@ -156,28 +214,17 @@ class Messenger
             throw new NoWhatsAppNumber;
         }
 
-        $masked = $vars;
-        foreach ($secret as $name) {
-            $masked[$name] = self::MASK;
-        }
-
         $template = MessageTemplates::approved($code);   // the approved text, even while a newer one waits (US-012)
         if ($template === null) {
             return null;
         }
 
-        $sent = $this->whatsapp->send($user->phone, self::fill($template, $vars), $maskedText = self::fill($template, $masked));
-
-        return Message::create([
+        return $this->deliver([
             'template_code' => $code,
             'recipient_type' => 'user',
             'recipient_id' => $user->id,
             'phone' => $user->phone,
-            'body' => $maskedText,
             'booking_id' => $bookingId,
-            'status' => Message::LOGGED,
-            'attempts' => 1,
-            'provider_message_id' => $sent,
-        ]);
+        ], null, $template, $vars, $secret);
     }
 }

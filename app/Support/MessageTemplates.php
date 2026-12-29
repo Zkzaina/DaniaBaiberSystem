@@ -23,24 +23,79 @@ final class MessageTemplates
         'العدد' => '3', 'الرمز' => '123456', 'الرقم' => '0791234567', 'كلمة_المرور' => '••••••••', 'رابط_النظام' => 'https://app.daniabaibars.com',
     ];
 
+    /** The codes whose text in SET-05 holds more than one, between «»: the key of each in lang/ar/notifications.php. */
+    private const TEXTS = [
+        'N-05' => ['N-05', 'N-05-team'],
+        'N-06' => ['N-06-date', 'N-06-none'],
+        'N-11' => ['N-11'],   // the text of a removed item has no sender yet
+        'N-27' => ['N-27'],   // a changed or cancelled assignment uses N-03 and N-04
+    ];
+
     /** The text to send for a notice, or null when it must not be sent. A code with no template keeps lang/ar/notifications.php. */
-    public static function approved(string $code): ?string
+    public static function approved(string $code, ?string $key = null): ?string
     {
         $t = MessageTemplate::query()->where('code', $code)->first();
         if (! $t) {
-            return trans('notifications.'.$code, [], 'ar');
+            return trans('notifications.'.($key ?? $code), [], 'ar');
         }
         if (($t->canSwitchOff() && ! $t->is_active) || $t->approval_status === MessageTemplate::REJECTED) {
             return null;
         }
 
-        return $t->approved_body;
+        if ($t->approved_body === '') {
+            return null;   // the provider never approved a text (US-090)
+        }
+        $texts = self::texts($code, $t->approved_body);
+
+        return $texts[$key ?? array_key_first($texts)];
+    }
+
+    /**
+     * The texts of a template, by key: «A» for one recipient or case, «B» for another (N-05, N-06, as FSD §8 writes them).
+     * A text that is missing after an edit is the one of FSD §8.
+     *
+     * @return array<string, string>
+     */
+    public static function texts(string $code, string $body): array
+    {
+        if (! isset(self::TEXTS[$code])) {
+            return [$code => $body];
+        }
+        $parts = preg_split('/»[^«]*«?/u', preg_replace('/^[^«»]*«/u', '', $body));
+
+        $texts = [];
+        foreach (self::TEXTS[$code] as $i => $key) {
+            $texts[$key] = filled($parts[$i] ?? null) ? trim($parts[$i]) : trans('notifications.'.$key, [], 'ar');
+        }
+
+        return $texts;
+    }
+
+    /**
+     * FSD §8: an empty value takes its part of the text with it. «{ لون اللباس: اللون}» goes when it has no value, and so
+     * does the sentence «لون اللباس: {اللون}.» of N-02.
+     */
+    public static function withoutEmpty(string $text, array $vars): string
+    {
+        $text = preg_replace_callback('/\{([^{}]*?\s)([\p{L}_]+)\}/u', fn ($m) => filled($vars[$m[2]] ?? null) ? $m[1].'{'.$m[2].'}' : '', $text);
+
+        return array_key_exists('اللون', $vars) && blank($vars['اللون'])
+            ? preg_replace('/\s*[^.{}\n]*\{اللون\}[^.{}\n]*\.?/u', '', $text)
+            : $text;
     }
 
     /** Puts the values into a text; an unknown variable stays as it is. */
     public static function fill(string $text, array $vars): string
     {
         return preg_replace_callback('/\{([^{}]+)\}/u', fn ($m) => array_key_exists($m[1], $vars) ? (string) $vars[$m[1]] : $m[0], $text);
+    }
+
+    /** The sample value of every variable in a text, for «إرسال تجربة لرقمي». */
+    public static function sampleValues(string $text): array
+    {
+        $names = array_map(fn (string $v) => trim($v, '{}'), MessageTemplate::variablesIn(self::withoutEmpty($text, self::SAMPLE)));
+
+        return array_combine($names, array_map(fn (string $n) => self::preview('{'.$n.'}'), $names));
     }
 
     /** The text with sample data: a variable with no sample shows as «[الاسم]». */

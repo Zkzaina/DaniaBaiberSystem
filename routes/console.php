@@ -1,10 +1,15 @@
 <?php
 
+use App\Jobs\SyncMetaTemplates;
+use App\Messaging\MetaClient;
+use App\Messaging\MetaError;
+use App\Messaging\MetaTemplates;
 use App\Support\Backups\BackupRunner;
 use App\Support\DemoData;
 use App\Support\EventReminders;
 use App\Support\MorningSummary;
 use App\Support\ReturnReminders;
+use App\Support\Settings;
 use App\Support\SupplierAlerts;
 use App\Support\TeamAlerts;
 use Carbon\CarbonImmutable;
@@ -65,6 +70,46 @@ Artisan::command('reminders:returns', function () {
 })->purpose('Remind the warehouse of the returns not confirmed yet (N-26) when their time has come');
 
 Schedule::command('reminders:returns')->everyMinute()->withoutOverlapping();
+
+// US-090: the texts of SET-05 at Meta (docs/WHATSAPP-META.md). Every hour the server reads the approvals and sends what is new.
+Schedule::job(new SyncMetaTemplates)->hourly()->when(fn () => MetaTemplates::on());
+
+Artisan::command('whatsapp:templates', function () {
+    if (! MetaTemplates::on() || ! Settings::whatsappReady()) {
+        $this->error('WHATSAPP_DRIVER=meta in .env and a successful «اختبار الاتصال» in SET-11 are needed first.');
+
+        return 1;
+    }
+    try {
+        $rows = MetaTemplates::sync(again: true);
+    } catch (MetaError $e) {
+        $this->error($e->getMessage().($e->detail !== '' ? ' — '.$e->detail : ''));
+
+        return 1;
+    }
+    $this->table(['Code', 'Template at Meta', 'Status', 'Category', 'Reason'], array_map(array_values(...), $rows));
+
+    return 0;
+})->purpose('Send the message templates to Meta for approval and show the status of each');
+
+Artisan::command('whatsapp:register', function () {
+    $pin = (string) $this->secret('A new 6-digit PIN for the number (keep it: Meta asks for it to move the number)');
+    if (! preg_match('/^\d{6}$/', $pin)) {
+        $this->error('The PIN is 6 digits.');
+
+        return 1;
+    }
+    try {
+        MetaClient::saved()->post(Settings::secret('wa_phone_number_id').'/register', ['messaging_product' => 'whatsapp', 'pin' => $pin]);
+    } catch (MetaError $e) {
+        $this->error($e->getMessage().($e->detail !== '' ? ' — '.$e->detail : ''));
+
+        return 1;
+    }
+    $this->info('The number is registered with the Cloud API.');
+
+    return 0;
+})->purpose('Register the sending number of SET-11 with Meta, once, for error 133010');
 
 // US-003 (AUTH-04 #3): the key pair (VAPID) that lets browsers register for notifications. Once per machine, like key:generate.
 Artisan::command('push:keys', function () {
