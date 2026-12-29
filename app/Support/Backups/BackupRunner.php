@@ -48,6 +48,7 @@ final class BackupRunner
     /** Runs a started backup and releases its lock, whatever happens. */
     public static function run(Backup $backup, string $owner): void
     {
+        ini_set('memory_limit', '-1');   // encrypting needs several times the size of the dump, and running out would leave the lock held
         $tmp = storage_path('app/private/tmp-backup-'.Str::uuid().'.sql');
 
         try {

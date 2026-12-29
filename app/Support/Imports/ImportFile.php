@@ -2,6 +2,7 @@
 
 namespace App\Support\Imports;
 
+use App\Support\Xlsx;
 use DateTimeInterface;
 use OpenSpout\Common\Entity\Row;
 use OpenSpout\Common\Entity\Style\Style;
@@ -80,7 +81,7 @@ final class ImportFile
         foreach ($errors as $e) {
             $values = array_pad(array_slice($e['values'], 0, count($columns)), count($columns), '');
             $reason = implode(' | ', array_map(fn ($x) => ($columns[$x[0]] ?? '—').': '.$x[1], $e['errors']));
-            $writer->addRow(Row::fromValues([...$values, $reason]));
+            $writer->addRow(new Row(array_map(fn ($v) => Xlsx::cell($v), [...$values, $reason])));
         }
         $writer->close();
     }

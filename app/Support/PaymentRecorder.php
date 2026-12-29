@@ -100,6 +100,10 @@ final class PaymentRecorder
         return DB::transaction(function () use ($bookingId, $data, $actor) {
             $b = Booking::query()->lockForUpdate()->findOrFail($bookingId);
 
+            if ($b->status === BookingStatus::Cancelled) {   // cancelled while the payment window was open
+                throw ValidationException::withMessages(['booking' => msg('E-904')]);
+            }
+
             $wasDraft = $b->status === BookingStatus::Draft;
             if ($wasDraft && ($missing = BookingConfirmation::missing($b))) {
                 throw ValidationException::withMessages(['booking' => msg('E-124', ['الحقول' => implode('، ', $missing)])]);

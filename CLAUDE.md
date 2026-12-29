@@ -713,3 +713,10 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 ## Programs started from a request (29-12-2026)
 - Under `php artisan serve` a child program gets only the values of .env, so Chrome (PDF, PNG) and mysqldump (backups) cannot start on Windows. Every program we start gets App\Support\SystemEnvironment::variables() in its environment: Printer and MysqlDump do, and so does any new one.
 - BookingDifference::paymentCancelled(): when the booking had more than one customer, each gives back only what she got from it.
+
+## Two users at the same moment (29-12-2026)
+- MySQL runs at READ COMMITTED (config/database.php). With its default (REPEATABLE READ) a transaction that waited for a lock still read the old figures, and two users spent the same credit or points twice or refunded a deposit twice. Never remove `isolation_level`.
+- Lock order: the booking, then its entry (transactions), then the customer; lock first, read the figures after. RevenueEntries::confirm() and cancel() follow it.
+- A yearly number comes only from App\Support\YearCounter::next(): never insertOrIgnore a row before locking it (deadlock).
+- HennaShare::lock($creator) is the first statement of a transaction that saves or cancels a henna booking.
+- Text goes into an Excel file through App\Support\Xlsx::cell(): Cell::fromValue() makes a formula of a text that starts with «=».

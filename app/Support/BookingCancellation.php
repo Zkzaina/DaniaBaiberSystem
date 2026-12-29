@@ -69,6 +69,9 @@ final class BookingCancellation
             if (! BookingPage::can($b, 'cancel')) {
                 return false;
             }
+            if ($b->type === BookingType::Henna) {
+                HennaShare::lock((int) $b->created_by);
+            }
 
             $now = CarbonImmutable::now(AmmanTime::ZONE);
             $from = $b->status;
