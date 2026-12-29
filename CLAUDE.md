@@ -651,7 +651,8 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 
 ## Browser notifications and the installed app (US-003, 28-12-2026)
 - App\Support\PushDevices is the one place for «إشعارات المتصفح» (AUTH-04, A-97): one push_subscriptions row per browser, known by the cookie dania_device. It ends with the switch, a sign-out, Accounts::endSessions(), or another user signing in on the same browser.
-- Notices::send() hands every new notice to App\Contracts\WebPush for the user's registered browsers. The «log» driver sends nothing, like WhatsApp; the real driver, and the «push» event in public/sw.js, are not built yet.
+- Notices::send() hands every new notice to App\Contracts\WebPush for the user's registered browsers. PUSH_DRIVER=log (the default) sends nothing; PUSH_DRIVER=browser queues App\Jobs\SendPush after the commit, so it needs `php artisan queue:work` (docs/SETUP.md step 11). App\Support\PushCrypto holds the encryption (RFC 8291) and the signature (VAPID), with no extra package. A browser the push service no longer knows is deleted, and nothing goes to an address outside SendPush::SERVICES.
+- public/sw.js shows the notice, opens its screen on a tap, and tells the open pages, so the bell counts it at once.
 - The keys come from `php artisan push:keys`, once on every machine (docs/SETUP.md step 11), and stay in .env. Never replace them: every registered device would stop.
 - public/manifest.webmanifest and public/sw.js belong to the internal system; the public website does not load them. public/js/dania-account.js runs the switch and the install button.
 - Never use the class .hdr inside a page: it is the sticky bar at the top (dania.css).
@@ -678,7 +679,7 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - A confirmed, postponed, delivered or returned rental opens in BKG-05, and a confirmed sale in BKG-06 (route bkg06), in edit mode: the trait ChangesConfirmedBooking (C-113, E-905, BookingChanges, BookingDifference, S-103). Lines, transport and payments stay read only, as in US-087a. A rental's new date reaches its suppliers too (N-11); once it is handed over, only its return task moves.
 - Hand-over: bookings.delivered_at/delivered_by and collected_at/collected_by.
 - Products are sold: they are in no warehouse task, in the prep or the return. A cancelled event gives its ready products back to stock. A product line's cost_fils is the average cost at the confirmation, and BookingProfit reads it; a list of bookings reads BookingProfit::forMany().
-- LoyaltyPoints::heldBy() is the balance of a customer; Commissions::openMonth() is the month a correction goes to when its own month is already paid (A-90).
+- LoyaltyPoints::heldBy() is the points a booking earned and still holds; Commissions::openMonth() is the month a correction goes to when its own month is already paid (A-90).
 - The reminders N-08 and N-09 are kept once for each booking, recipient and event day (messages.event_day), so a moved event is reminded again.
 - The global search groups for stock, catalogue and other named records extend App\Support\Search\NamedGroup.
 - The receipt of a security deposit is route doc02.security (SecurityReceiptPage, DOC-02).
