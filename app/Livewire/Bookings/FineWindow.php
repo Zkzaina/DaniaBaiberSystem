@@ -107,7 +107,8 @@ class FineWindow extends Component
             return;
         } catch (ValidationException $e) {
             $this->dispatch('dania-invalid');
-            throw $e;
+            // the recorder names the day of the payment; this window has no date, so a closed box shows under the box
+            throw ValidationException::withMessages(collect($e->errors())->mapWithKeys(fn ($m, $k) => [$k === 'paid_date' ? 'branch_id' : $k => $m])->all());
         } catch (Throwable $e) {
             report($e);
             $this->toast(msg('E-900'), 'e', true);

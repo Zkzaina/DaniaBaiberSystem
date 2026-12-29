@@ -7,6 +7,7 @@ use App\Models\Booking;
 use App\Models\Branch;
 use App\Support\AmmanTime;
 use App\Support\Money;
+use App\Support\Once;
 use App\Support\StandaloneEntries;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
@@ -173,6 +174,11 @@ class StandaloneEntryForm extends Component
         }
 
         if ($this->getErrorBag()->isNotEmpty()) {
+            return;
+        }
+
+        // FSD §7.4: the same entry sent again within 10 seconds is refused
+        if (! Once::claim('standalone', [$this->direction, $description, (string) $amount, (string) $this->bookingId, $this->status, $note, $this->method, $this->branch, $this->date, $this->time, $this->dueDate])) {
             return;
         }
 

@@ -51,13 +51,24 @@ final class Commissions
             ->addMonthsNoOverflow($months)->format('Y-m');
     }
 
-    /** The label of a salary statement's state on COM-01 («حالة الكشف»). */
     /** A month is paid for a staff member once her payroll sheet for it is paid (A-90): its lines are then not changed. */
     public static function isPaid(int $userId, string $month): bool
     {
         return PayrollSheet::query()->where('user_id', $userId)->where('month', $month)->where('status', self::PAID)->exists();
     }
 
+    /** The month a new line goes to: this one, or the next that is not paid (A-90: a paid statement never changes). */
+    public static function openMonth(int $userId): string
+    {
+        $month = self::currentMonth();
+        while (self::isPaid($userId, $month)) {
+            $month = self::shift($month, 1);
+        }
+
+        return $month;
+    }
+
+    /** The label of a salary statement's state on COM-01 («حالة الكشف»). */
     public static function statusLabel(?string $status): string
     {
         return $status === self::PAID ? 'مصروف' : 'مفتوح';

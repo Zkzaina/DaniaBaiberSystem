@@ -18,6 +18,7 @@ use App\Models\Customer;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Support\Audit;
+use App\Support\BookingBalance;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use OpenSpout\Reader\XLSX\Reader;
@@ -253,6 +254,7 @@ it('US-020 paid and remaining in the file: cancelled payment entries do not coun
     BookingPayment::factory()->create(['booking_id' => $b->id, 'amount_fils' => 100_000]);
     $void = BookingPayment::factory()->create(['booking_id' => $b->id, 'amount_fils' => 50_000]);
     Transaction::whereKey($void->transaction_id)->update(['status' => TransactionStatus::Cancelled->value]);
+    BookingBalance::refresh($b);   // as every payment and cancellation does
 
     $page = customerFile($c);
     expect($page->viewData('stats'))->toMatchArray(['count' => 1, 'sum' => 500_000, 'paid' => 100_000, 'remaining' => 400_000, 'credit' => 0]);

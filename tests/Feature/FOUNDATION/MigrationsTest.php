@@ -56,6 +56,8 @@ const FOUNDATION_DEPENDENTS = [
     '2026_12_31_100023_create_booking_organizations_tables',   // US-050 (ORG-01: arrangements of an event)
     '2026_12_31_100024_add_supplier_follow_up_to_booking_items',   // US-028 (booking_items: who confirmed the supplier, the times of pick-up and return)
     '2026_12_31_100026_add_is_difference_to_customer_credit_ledger',   // BR-080 (customer_credit_ledger.is_difference)
+    '2026_12_31_100027_add_event_day_to_messages',   // US-061-b with US-040 (messages.event_day, reminder_key with the day)
+    '2026_12_31_100028_add_handover_times_to_bookings',   // US-046 (bookings.delivered_at/by, collected_at/by)
 ];
 
 const FOUNDATION_TABLES = [

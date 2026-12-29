@@ -26,6 +26,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class Booking extends Model
 {
     use Audited, AuditsExtraRows {
+        Audited::auditValue as private auditedValue;
         Audited::auditChangedRows as auditFieldRows;
         AuditsExtraRows::auditChangedRows insteadof Audited;
     }
@@ -58,6 +59,8 @@ class Booking extends Model
             'final_price_edited' => 'boolean',
             'event_date' => 'date',
             'starts_at' => 'datetime',
+            'delivered_at' => 'datetime',
+            'collected_at' => 'datetime',
             'ends_at' => 'datetime',
             'postponed_without_date' => 'boolean',
             'postponed_from' => 'datetime',
@@ -82,8 +85,18 @@ class Booking extends Model
             'status' => 'الحالة', 'branch_id' => 'الفرع', 'event_type_id' => 'نوع المناسبة', 'customer_id' => 'العميل',
             'event_date' => 'التاريخ', 'starts_at' => 'وقت البداية', 'ends_at' => 'وقت النهاية', 'venue' => 'المكان',
             'map_url' => 'رابط الخريطة', 'address' => 'العنوان التفصيلي', 'notes' => 'ملاحظات',
+            'delivery_method' => 'طريقة التسليم', 'delivery_address' => 'عنوان التوصيل',
             'final_price_fils' => 'السعر النهائي',
         ];
+    }
+
+    protected function auditValue(string $key, mixed $value): string
+    {
+        return match ([$key, $value]) {
+            ['delivery_method', 'delivery'] => 'توصيل',
+            ['delivery_method', 'pickup'] => 'استلام من الفرع',
+            default => $this->auditedValue($key, $value),
+        };
     }
 
     public function auditTitle(): string
@@ -141,6 +154,18 @@ class Booking extends Model
     public function canceller(): BelongsTo
     {
         return $this->belongsTo(User::class, 'cancelled_by');
+    }
+
+    /** Who handed the rental items over (US-046). */
+    public function deliverer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'delivered_by');
+    }
+
+    /** Who took them back. */
+    public function collector(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'collected_by');
     }
 
     public function items(): HasMany

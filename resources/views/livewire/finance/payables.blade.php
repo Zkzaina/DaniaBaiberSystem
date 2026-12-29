@@ -40,7 +40,13 @@
             <table class="tbl btbl">
                 <thead>
                     <tr>
-                        <th><span class="sr">اختيار</span></th>
+                        <th>
+                            @if ($this->listRows->getCollection()->contains($canPay))
+                                <input type="checkbox" wire:key="all-{{ $this->allTicked() ? 'on' : 'off' }}" wire:click="togglePage" @checked($this->allTicked()) aria-label="تحديد الكل" data-pick-all>
+                            @else
+                                <span class="sr">اختيار</span>
+                            @endif
+                        </th>
                         <x-list.th :list="$list" key="due_date" label="تاريخ الاستحقاق" sortable />
                         <th>الجهة</th>
                         <th>النوع</th>

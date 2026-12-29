@@ -113,7 +113,7 @@ it('US-036 AC-3 confirming sends N-01 to the customer, N-10 to the supplier, N-1
     $payable = Payable::sole();
     expect($payable->type)->toBe(PayableType::ExternalStock)
         ->and($payable->supplier_id)->toBe($supplier->id)
-        ->and($payable->amount_fils)->toBe(30_000)
+        ->and($payable->amount_fils)->toBe(60_000)   // two pieces at 30 each
         ->and($payable->status)->toBe(PayableStatus::Due)
         ->and(BookingItem::where('line_type', 'external_item')->sole()->payable_id)->toBe($payable->id);
 
@@ -209,8 +209,8 @@ it('US-036 one prep task (the day before) and one return task (the event end) li
         ->and($ret->status)->toBe(WarehouseTaskStatus::Awaiting)
         ->and($ret->due_at->format('Y-m-d H:i'))->toBe('2027-06-20 23:00')
         ->and($prep->items->map(fn ($i) => [class_basename($i->item_type), $i->item_id, $i->qty])->all())
-        ->toBe([['InventoryItem', $inWarehouse->id, 3], ['Product', $product->id, 1]])
-        ->and($ret->items()->count())->toBe(2);
+        ->toBe([['InventoryItem', $inWarehouse->id, 3]])   // a product is sold: never prepared as a loan nor returned (prototype)
+        ->and($ret->items()->count())->toBe(1);
 });
 
 it('US-036 no warehouse line: no task and no N-17', function () {

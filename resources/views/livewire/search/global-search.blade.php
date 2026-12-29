@@ -68,7 +68,7 @@
                                     @if ($group['key'] === 'booking')
                                         <b class="num" dir="ltr">{{ $row->number }}</b>
                                         <span class="grow">{{ $row->customer?->name ?? '—' }}</span>
-                                        <span class="small muted num">{{ $row->starts_at && ! $row->postponed_without_date ? AmmanTime::date($row->starts_at) : 'بلا موعد' }}</span>
+                                        <span class="small muted num">{{ $row->list_at ? AmmanTime::date($row->list_at) : 'بلا موعد' }}</span>
                                         <x-badge group="booking" :status="$row->status->value" />
                                     @elseif ($group['key'] === 'freelancer')
                                         <span class="grow">{{ $row->name }} <span class="small muted">{{ $row->roles->pluck('name')->implode('، ') }}</span></span>

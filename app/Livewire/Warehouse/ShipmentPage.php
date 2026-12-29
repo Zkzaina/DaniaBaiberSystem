@@ -100,7 +100,7 @@ class ShipmentPage extends Component
     public function render()
     {
         $purchase = Purchase::query()
-            ->select(['id', 'number', 'supplier_id', 'status', 'wh_note', 'received_at', 'received_by'])
+            ->select(['id', 'number', 'supplier_id', 'expected_date', 'notes', 'status', 'wh_note', 'received_at', 'received_by'])
             ->with([
                 'supplier:id,name',
                 'receiver:id,name',

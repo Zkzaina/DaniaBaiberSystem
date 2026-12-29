@@ -106,6 +106,13 @@ final class RevenueEntries
                 return $closed;
             }
 
+            if (! SecurityDeposits::entryCancellable($tx)) {
+                return ['E-905', []];   // refunded, or a fine was taken from it: no FSD code for either (as in US-038)
+            }
+            if ($tx->method === PaymentMethod::FromSecurity && $tx->booking && SecurityDeposits::current($tx->booking)?->refunded_at) {
+                return ['E-905', []];   // the rest of the deposit already went back: the refund is cancelled first
+            }
+
             $from = $tx->status;
             $now = CarbonImmutable::now();
             Transaction::query()->whereKey($tx->id)->update([
@@ -153,19 +160,24 @@ final class RevenueEntries
     {
         SecurityDeposits::entryCancelled($tx);   // US-038: a cancelled deposit entry frees the deposit (A-53)
         $payment = $tx->payment;
-        $rows = $payment ? BookingDifference::paymentCancelled($payment, $by) : [];   // before refresh(), which reads it
+        $rows = [...SecurityDeposits::fineEntryCancelled($tx),
+            ...($payment ? BookingDifference::paymentCancelled($payment, $by) : [])];   // before refresh(), which reads it
         if ($tx->booking) {
             BookingBalance::refresh($tx->booking);
         }
-        if ($payment && $payment->method === PaymentMethod::CustomerCredit && $tx->booking?->customer_id) {
+        // to whoever's credit was used, also when the booking's customer was changed since
+        $owner = $payment?->method === PaymentMethod::CustomerCredit
+            ? (CreditEntry::query()->where('payment_id', $payment->id)->where('direction', CreditDirection::Out->value)->value('customer_id') ?? $tx->booking?->customer_id)
+            : null;
+        if ($owner) {
             CreditEntry::create([
-                'customer_id' => $tx->booking->customer_id, 'booking_id' => $tx->booking_id,
+                'customer_id' => $owner, 'booking_id' => $tx->booking_id,
                 'direction' => CreditDirection::In, 'amount_fils' => (int) $payment->amount_fils,
                 'payment_id' => $payment->id, 'note' => self::CREDIT_BACK_NOTE, 'created_by' => $by->id,
             ]);
         }
 
-        return $payment ? [...$rows, ...LoyaltyReversals::cancelled($payment, $by)] : [];   // US-086-a: points taken back or given back
+        return $payment ? [...$rows, ...LoyaltyReversals::cancelled($payment, $by)] : $rows;   // US-086-a: points taken back or given back
     }
 
     public static function label(TransactionStatus $s): string

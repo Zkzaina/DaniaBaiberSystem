@@ -161,10 +161,10 @@ it('US-087 a postponed event with no date is not edited here: its date is set in
     $this->actingAs(test()->em)->get(route('bkg03', $b))->assertRedirect(route('bkg07', $b));
 });
 
-it('US-087 rental and sale edits stay «قيد البناء» and completed bookings have no edit entry', function () {
+it('US-087 a rental and a sale are edited in their own forms, and completed bookings have no edit entry', function () {
     $rental = Booking::factory()->rental()->create(['status' => BookingStatus::Confirmed, 'created_by' => test()->em->id, 'responsible_user_id' => test()->em->id]);
     $done = editEvent(['status' => BookingStatus::Completed]);
 
-    expect(BookingsPage::editUrl($rental))->toBe(route('bkg.modify', $rental->id))
+    expect(BookingsPage::editUrl($rental))->toBe(route('bkg05', $rental->id))
         ->and(BookingsPage::editUrl($done))->toBeNull();
 });

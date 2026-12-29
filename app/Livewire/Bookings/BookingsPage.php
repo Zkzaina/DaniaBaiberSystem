@@ -6,14 +6,15 @@ use App\Enums\BookingStatus;
 use App\Enums\BookingType;
 use App\Enums\ConfirmationStatus;
 use App\Enums\LineType;
-use App\Enums\PayableStatus;
 use App\Enums\Role;
 use App\Livewire\Concerns\WithList;
 use App\Models\Booking;
+use App\Models\BookingSecurity;
 use App\Models\Branch;
 use App\Models\EventType;
 use App\Models\User;
 use App\Support\AmmanTime;
+use App\Support\BookingProfit;
 use App\Support\Lists\Column;
 use App\Support\Lists\Filter;
 use App\Support\Settings;
@@ -123,8 +124,7 @@ class BookingsPage extends Component
                 'assignments as unconfirmed_team_count' => fn (Builder $q) => $q->where('confirmation_status', ConfirmationStatus::Unconfirmed->value),
                 'items as unconfirmed_supplier_count' => fn (Builder $q) => $q->where('line_type', LineType::ExternalItem->value)->whereNull('supplier_confirmed_at'),
             ])
-            ->withSum(['items as suggested_fils' => fn (Builder $q) => $q->whereNull('parent_line_id')], 'total_fils')
-            ->withSum(['payables as costs_fils' => fn (Builder $q) => $q->where('status', '!=', PayableStatus::Cancelled->value)], 'amount_fils');
+            ->withSum('items as suggested_fils', 'total_fils');
 
         // the quick chip (A-24: a draft never shows in «القادمة» or «اليوم»)
         match ($this->quick) {
@@ -183,13 +183,25 @@ class BookingsPage extends Component
             $c['final_price_fils'],
             Column::make('paid_fils', 'المدفوع')->exportOnly()->money(),
             $c['remaining_fils'],
-            Column::make('security_fils', 'التأمين')->exportOnly()->money()->value(fn () => 0),   // US-038
-            Column::make('fines_fils', 'الغرامات')->exportOnly()->money()->value(fn () => 0),     // US-039
-            // BR-084: final price + fines − costs (team, external payments and stock); product cost comes with US-034-b
-            Column::make('profit_fils', 'الربح')->exportOnly()->money()->value(fn (Booking $b) => (int) $b->final_price_fils - (int) $b->costs_fils),
+            Column::make('security_fils', 'التأمين')->exportOnly()->money()->value(fn (Booking $b) => (int) $b->getAttribute('security_fils')),
+            Column::make('fines_fils', 'الغرامات')->exportOnly()->money(),
+            Column::make('profit_fils', 'الربح')->exportOnly()->money()->value(fn (Booking $b) => (int) $b->getAttribute('profit_fils')),
             Column::make('cancel_reason', 'سبب الإلغاء')->exportOnly(),
             $c['created_at'],
         ];
+    }
+
+    /** The rows of the export with their security deposit and their profit (BR-084), read a chunk at a time. */
+    protected function listExportRows(Builder $query): iterable
+    {
+        return $query->lazy(500)->chunk(500)->flatMap(function ($rows) {
+            $rows = $rows->values();
+            $profits = BookingProfit::forMany($rows);
+            $security = BookingSecurity::query()->whereIn('booking_id', $rows->pluck('id'))->whereNull('cancelled_at')->pluck('amount_fils', 'booking_id');
+
+            return $rows->each(fn (Booking $b) => $b->setAttribute('profit_fils', $profits[$b->id]['total'])
+                ->setAttribute('security_fils', (int) ($security[$b->id] ?? 0)));
+        });
     }
 
     protected function listSearchColumns(): array
@@ -349,7 +361,7 @@ class BookingsPage extends Component
 
     /**
      * Where «⋮ تعديل» and BKG-07 «تعديل» go: the event form for an event draft (US-030) and for a confirmed or postponed
-     * event (US-087a), the henna form (US-045); rental and sale edits wait for their stories («قيد البناء»).
+     * event (US-087a), the henna (US-045), rental and sale forms.
      */
     public static function editUrl(Booking $b): ?string
     {
@@ -364,9 +376,11 @@ class BookingsPage extends Component
             return null;   // its date comes first, in BKG-13 (US-040)
         }
 
-        return $b->type === BookingType::Event && in_array($b->status, [BookingStatus::Draft, BookingStatus::Confirmed, BookingStatus::Postponed], true)
-            ? route('bkg03', $b->id)
-            : route('bkg.modify', $b->id);
+        return match ($b->type) {
+            BookingType::Rental => route('bkg05', $b->id),
+            BookingType::Sale => route('bkg06', $b->id),
+            default => route('bkg03', $b->id),
+        };
     }
 
     /**

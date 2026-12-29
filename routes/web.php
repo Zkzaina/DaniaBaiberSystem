@@ -35,6 +35,7 @@ use App\Livewire\Dashboards\ManagementPage;
 use App\Livewire\Dashboards\TodayPage;
 use App\Livewire\Documents\ContractPage;
 use App\Livewire\Documents\ReceiptPage;
+use App\Livewire\Documents\SecurityReceiptPage;
 use App\Livewire\Finance\CashBoxPage;
 use App\Livewire\Finance\PayablesPage;
 use App\Livewire\Finance\RevenuePage;
@@ -170,14 +171,14 @@ Route::middleware('auth')->group(function () use ($soon) {
     Route::get('/bookings/new/henna', HennaBookingForm::class)->middleware('role:sa,admin,employee')->name('bkg04.new');
     Route::get('/bookings/{booking}/henna', HennaBookingForm::class)->middleware('role:sa,admin,employee')->whereNumber('booking')->name('bkg04');
     Route::get('/bookings/new/sale', SaleBookingForm::class)->middleware('role:sa,admin,employee')->name('bkg06.new');   // US-047
+    Route::get('/bookings/{booking}/sale', SaleBookingForm::class)->middleware('role:sa,admin,employee')->whereNumber('booking')->name('bkg06');   // US-087
 
     // BKG-07 · تفاصيل الحجز (US-048a): header, financial strip, actions, tabs and «الملخص»; ?tab= opens a tab
     // (N-14 opens «المستودع», US-006).
     Route::get('/bookings/{booking}', BookingPage::class)->middleware('role:sa,admin,employee')->whereNumber('booking')->name('bkg07');
 
     // BKG-01 row «⋮» and buttons owned by later stories (US-049 review): «قيد البناء» until they are built.
-    Route::middleware('role:sa,admin,employee')->group(function () use ($soon) {
-        Route::get('/bookings/{booking}/modify', $soon('تعديل الحجز', 'BKG-03'))->whereNumber('booking')->name('bkg.modify');   // US-087
+    Route::middleware('role:sa,admin,employee')->group(function () {
         Route::get('/bookings/{booking}/organisation', OrganisationWindow::class)->whereNumber('booking')->name('org01');   // US-050: ORG-01
         Route::get('/bookings/{booking}/contract', ContractPage::class)->whereNumber('booking')->name('doc01');   // US-052
         Route::get('/bookings/{booking}/copy', CopyWindow::class)->whereNumber('booking')->name('bkg17');   // US-044-a: BKG-17
@@ -186,8 +187,8 @@ Route::middleware('auth')->group(function () use ($soon) {
         Route::get('/bookings/{booking}/cancel', BookingPage::class)->whereNumber('booking')->defaults('cancel', true)->name('bkg14');   // US-041: BKG-14 over BKG-07
         Route::get('/bookings/{booking}/complete', BookingPage::class)->whereNumber('booking')->defaults('complete', true)->name('bkg15');   // US-042: BKG-15 over BKG-07
         Route::get('/bookings/{booking}/transfer', BookingPage::class)->whereNumber('booking')->defaults('transfer', true)->name('bkg16');   // US-043: BKG-16 over BKG-07
-        Route::get('/bookings/{booking}/deliver', BookingPage::class)->whereNumber('booking')->defaults('handover', 'deliver')->name('bkg.deliver');   // US-046: BKG-07 #14
-        Route::get('/bookings/{booking}/collect', BookingPage::class)->whereNumber('booking')->defaults('handover', 'collect')->name('bkg.collect');   // US-046: BKG-07 #15
+        Route::get('/bookings/{booking}/deliver', BookingPage::class)->whereNumber('booking')->name('bkg.deliver');   // US-046: BKG-07 #14
+        Route::get('/bookings/{booking}/collect', BookingPage::class)->whereNumber('booking')->name('bkg.collect');   // US-046: BKG-07 #15
         Route::get('/bookings/{booking}/delete', BookingPage::class)->whereNumber('booking')->name('bkg.delete');   // US-044-b: BKG-07 #18
         Route::get('/reports/day', DayReportPage::class)->name('rpt02');   // US-077: RPT-02, from BKG-01, DSH-02 and RPT-01
         // BKG-07 tabs (US-048b): windows of later stories open «قيد البناء» until they are built.
@@ -198,6 +199,8 @@ Route::middleware('auth')->group(function () use ($soon) {
         // (BKG-01 and the other screens that record a payment). DOC-02 «إيصال» is US-053.
         Route::get('/bookings/{booking}/payment', BookingPage::class)->whereNumber('booking')->defaults('pay', true)->name('bkg10');
         Route::get('/payments/{payment}/receipt', ReceiptPage::class)->whereNumber('payment')->name('doc02');
+        // the receipt of a security deposit: {payment} is its booking_security id
+        Route::get('/security/{payment}/receipt', SecurityReceiptPage::class)->whereNumber('payment')->name('doc02.security');
         Route::get('/reports/period', PeriodReportPage::class)->name('rpt03');   // US-078: RPT-03, from BKG-01 and RPT-01
     });
     // CUS-03 · ملف العميل (US-020), from CUS-01 and from a customer result of the general search (US-007).
@@ -327,5 +330,5 @@ Route::get('/review/{token}', [ReviewController::class, 'show'])->where('token',
 Route::post('/review/{token}', [ReviewController::class, 'store'])->where('token', '[A-Za-z0-9]{1,64}')->name('review.store');
 
 // US-070 · REV-01 «التقييمات» and REV-02 «تفاصيل تقييم» (a window over REV-01; N-24 opens it). SA, AD and EM only.
-Route::get('/reviews', ReviewsPage::class)->middleware('role:sa,admin,employee')->name('rev01');
-Route::get('/reviews/{review}', ReviewsPage::class)->middleware('role:sa,admin,employee')->whereNumber('review')->name('rev02');
+Route::get('/reviews', ReviewsPage::class)->middleware(['auth', 'role:sa,admin,employee'])->name('rev01');
+Route::get('/reviews/{review}', ReviewsPage::class)->middleware(['auth', 'role:sa,admin,employee'])->whereNumber('review')->name('rev02');

@@ -178,9 +178,7 @@ final class LoyaltyPoints
         }
 
         $target = intdiv(self::qualifyingFils($booking->id), $earnFils);
-        $already = (int) PointsEntry::query()
-            ->where('booking_id', $booking->id)->where('kind', PointsKind::Earned->value)->sum('points');
-        $new = $target - $already;
+        $new = $target - self::heldBy($booking->id);
         if ($new <= 0) {
             return [];
         }
@@ -199,6 +197,13 @@ final class LoyaltyPoints
         ]);
 
         return [Audit::row('نقاط الولاء', null, '+'.$new)];
+    }
+
+    /** The points a booking earned and still holds: earned, less what its cancelled payments took back (US-086-a). */
+    public static function heldBy(int $bookingId): int
+    {
+        return (int) PointsEntry::query()->where('booking_id', $bookingId)
+            ->whereIn('kind', [PointsKind::Earned->value, PointsKind::Deducted->value])->sum('points');
     }
 
     /** Whether this booking payment is one that earns (kind, method and a booking). */

@@ -4,9 +4,9 @@ namespace App\Support;
 
 use App\Enums\BookingStatus;
 use App\Enums\CreditDirection;
-use App\Enums\TransactionStatus;
 use App\Models\Booking;
 use App\Models\Customer;
+use App\Models\Review;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
@@ -35,6 +35,8 @@ final class CustomerStats
             ->selectRaw('COALESCE(bs.bookings_sum_fils, 0) AS bookings_sum_fils')
             ->selectRaw('bs.last_booking_at AS last_booking_at')
             ->selectRaw('GREATEST(COALESCE(cl.credit_fils, 0), 0) AS credit_fils')
+            ->selectSub(DB::table('reviews')->join('bookings as rb', 'rb.id', '=', 'reviews.booking_id')
+                ->whereColumn('rb.customer_id', 'customers.id')->selectRaw('AVG(reviews.stars)'), 'rating')
             ->leftJoinSub(self::bookingTotals(), 'bs', 'bs.customer_id', '=', 'customers.id')
             ->leftJoinSub(self::creditTotals(), 'cl', 'cl.customer_id', '=', 'customers.id');
     }
@@ -50,7 +52,7 @@ final class CustomerStats
     {
         $query->whereExists(fn (QueryBuilder $q) => self::counted($q->from('bookings'))
             ->whereColumn('bookings.customer_id', 'customers.id')
-            ->where('bookings.starts_at', '>=', CarbonImmutable::now(AmmanTime::ZONE)->startOfDay()));
+            ->where('bookings.list_at', '>=', CarbonImmutable::now(AmmanTime::ZONE)->startOfDay()));
     }
 
     /** The figures of one customer (CUS-03). */
@@ -58,23 +60,17 @@ final class CustomerStats
     {
         $bookings = Booking::query()->where('customer_id', $customer->id)
             ->whereNotIn('status', array_map(fn ($s) => $s->value, self::NOT_COUNTED))
-            ->get(['id', 'final_price_fils', 'starts_at']);
-
-        $paid = self::paidByBooking($bookings->pluck('id')->all());
-
-        $remaining = 0;
-        foreach ($bookings as $b) {
-            $remaining += max(0, (int) $b->final_price_fils - ($paid[$b->id] ?? 0));
-        }
+            ->get(['id', 'final_price_fils', 'paid_fils', 'remaining_fils']);   // both kept by BookingBalance: fines and moved credit included
+        $rating = Review::query()->whereHas('booking', fn ($q) => $q->where('customer_id', $customer->id))->avg('stars');
 
         return [
             'count' => $bookings->count(),
             'sum' => (int) $bookings->sum('final_price_fils'),
-            'paid' => array_sum($paid),
-            'remaining' => $remaining,
+            'paid' => (int) $bookings->sum('paid_fils'),
+            'remaining' => (int) $bookings->sum('remaining_fils'),
             'credit' => self::credit($customer),
             'points' => LoyaltyPoints::signedBalanceOf($customer->id),   // negative when a cancelled payment took back more (BR-197)
-            'rating' => null, // average rating: reviews come with US-069
+            'rating' => $rating === null ? null : round((float) $rating, 1),
         ];
     }
 
@@ -84,29 +80,12 @@ final class CustomerStats
         return max(0, (int) self::creditTotals()->where('customer_id', $customer->id)->first()?->credit_fils);
     }
 
-    /** @param  list<int>  $bookingIds  @return array<int, int> booking id => paid fils */
-    public static function paidByBooking(array $bookingIds): array
-    {
-        if ($bookingIds === []) {
-            return [];
-        }
-
-        return DB::table('booking_payments')
-            ->join('transactions', 'transactions.id', '=', 'booking_payments.transaction_id')
-            ->whereIn('booking_payments.booking_id', $bookingIds)
-            ->where('transactions.status', '!=', TransactionStatus::Cancelled->value)
-            ->whereNull('transactions.deleted_at')
-            ->groupBy('booking_payments.booking_id')
-            ->selectRaw('booking_payments.booking_id, SUM(booking_payments.amount_fils) AS paid')
-            ->pluck('paid', 'booking_id')->map(fn ($v) => (int) $v)->all();
-    }
-
     private static function bookingTotals(): QueryBuilder
     {
         return self::counted(DB::table('bookings'))
             ->whereNotNull('customer_id')
             ->groupBy('customer_id')
-            ->selectRaw('customer_id, COUNT(*) AS bookings_count, SUM(final_price_fils) AS bookings_sum_fils, MAX(starts_at) AS last_booking_at');
+            ->selectRaw('customer_id, COUNT(*) AS bookings_count, SUM(final_price_fils) AS bookings_sum_fils, MAX(list_at) AS last_booking_at');
     }
 
     private static function creditTotals(): QueryBuilder

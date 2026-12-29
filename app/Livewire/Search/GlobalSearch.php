@@ -5,9 +5,11 @@ namespace App\Livewire\Search;
 use App\Support\ArabicText;
 use App\Support\Navigation;
 use App\Support\Search\BookingGroup;
+use App\Support\Search\CatalogueGroup;
 use App\Support\Search\CustomerGroup;
 use App\Support\Search\FreelancerGroup;
 use App\Support\Search\SearchGroup;
+use App\Support\Search\StockGroup;
 use App\Support\Search\SupplierGroup;
 use Livewire\Attributes\Computed;
 use Livewire\Component;
@@ -27,7 +29,7 @@ class GlobalSearch extends Component
     public const MAX = 100;
 
     /** In the order the prototype lists them. */
-    public const GROUPS = [BookingGroup::class, CustomerGroup::class, FreelancerGroup::class, SupplierGroup::class];
+    public const GROUPS = [BookingGroup::class, CustomerGroup::class, FreelancerGroup::class, SupplierGroup::class, StockGroup::class, CatalogueGroup::class];
 
     private const RECENT = 'search.recent';
 

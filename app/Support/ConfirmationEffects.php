@@ -39,7 +39,6 @@ use Illuminate\Support\Facades\DB;
  * - N-01 to the customer and N-10 to each supplier, queued after the commit.
  * The team (US-037-a): a payable per amount and N-02/N-27 to each person, through BookingTeam::announceAll().
  * The external payments (US-034-d): one payable «مدفوع خارجي» per payment, due on the event day (review change, prototype makePayables).
- * Koshas come with US-024.
  */
 final class ConfirmationEffects
 {
@@ -100,10 +99,15 @@ final class ConfirmationEffects
         return $end ? CarbonImmutable::parse($end) : null;
     }
 
-    /** @return list<array{type: class-string, id: int, qty: int}> the lines whose item is located in «المستودع» */
+    /**
+     * The stock items and koshas located in «المستودع». Products are sold: they are never prepared as a loan nor returned
+     * (prototype B.whLines).
+     *
+     * @return list<array{type: class-string, id: int, qty: int}>
+     */
     public static function warehouseLines(Collection $lines): array
     {
-        $models = [LineType::InventoryItem->value => InventoryItem::class, LineType::Product->value => Product::class,
+        $models = [LineType::InventoryItem->value => InventoryItem::class,
             LineType::Kosha->value => Kosha::class];   // koshas: US-054 (US-024 AC-4, A-68)
         $out = [];
         foreach ($lines as $line) {
@@ -170,8 +174,10 @@ final class ConfirmationEffects
             if (! $product) {
                 continue;
             }
+            // the cost of this moment, kept on the line for the booking's profit (BR-084, BR-161)
+            $line->forceFill(['cost_fils' => (int) $product->avg_cost_fils * (int) $line->qty])->saveQuietly();
             if ($product->kind === ProductKind::MadeToOrder) {
-                if ($b->type === BookingType::Sale && ! $line->product_status) {
+                if (! $line->product_status) {
                     $line->forceFill(['product_status' => ProductStatus::Ordered->value])->save();
                 }
 
@@ -195,9 +201,6 @@ final class ConfirmationEffects
             // a sale writes «حركة مخزون» (review change US-047); an event keeps its «تعديل كمية» line (US-036b)
             Audit::log($b->type === BookingType::Sale ? 'stock_movement' : 'adjust_qty', $product, [Audit::row('الكمية', (string) $from, (string) $to), Audit::row('الحجز', null, $b->number)]);
 
-            if ($b->type === BookingType::Sale) {
-                $line->forceFill(['cost_fils' => (int) $product->avg_cost_fils * $qty])->save();   // BR-161
-            }
         }
     }
 
@@ -222,7 +225,7 @@ final class ConfirmationEffects
                 'booking_id' => $b->id,
                 'supplier_id' => $line->supplier_id,
                 'description' => $line->name_snapshot.' × '.$line->qty,
-                'amount_fils' => (int) $line->cost_fils,
+                'amount_fils' => (int) $line->cost_fils * max(1, (int) $line->qty),   // the cost is of one piece (prototype makePayables)
                 'paid_fils' => 0,
                 'due_date' => CarbonImmutable::parse($due)->toDateString(),
                 'status' => PayableStatus::Due,
@@ -268,7 +271,7 @@ final class ConfirmationEffects
 
         Commission::create([
             'user_id' => $creator->id,
-            'month' => $now->format('Y-m'),
+            'month' => Commissions::openMonth((int) $creator->id),   // a paid statement does not change (A-90)
             'kind' => CommissionKind::Commission,
             'booking_id' => $b->id,
             'source_date' => $now->toDateString(),

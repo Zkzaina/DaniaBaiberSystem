@@ -106,7 +106,9 @@ trait PaysPayables
             $this->addError('payBranch', msg('E-001'));
         }
         if ($at === null) {
-            $this->addError('payDate', trim($this->payDate) === '' ? msg('E-001') : msg('E-005'));
+            if (AmmanTime::parseDate($this->payDate) === null) {
+                $this->addError('payDate', trim($this->payDate) === '' ? msg('E-001') : msg('E-005'));
+            }
             if (AmmanTime::parseTime($this->payTime) === null) {
                 $this->addError('payTime', trim($this->payTime) === '' ? msg('E-001') : msg('E-006'));
             }
@@ -121,7 +123,7 @@ trait PaysPayables
         if (! $this->bulk) {
             $amount = Money::parse($this->payAmount);
             if ($amount === null || $amount <= 0) {
-                $this->addError('payAmount', msg('E-003'));
+                $this->addError('payAmount', msg(trim($this->payAmount) === '' ? 'E-001' : 'E-003'));
             }
         }
         if ($this->getErrorBag()->isNotEmpty()) {
@@ -222,12 +224,12 @@ trait PaysPayables
     /** Active branches for the box. */
     public function branches(): Collection
     {
-        return Branch::query()->orderBy('sort')->orderBy('id')->get(['id', 'name']);
+        return Branch::choices();
     }
 
     /** The payers: active AD and EM users (the window's «الدافع» list). */
     public function payers(): Collection
     {
-        return User::query()->whereIn('role', [Role::AD->value, Role::EM->value])->orderBy('name')->get(['id', 'name']);
+        return User::query()->where('is_active', true)->whereIn('role', [Role::AD->value, Role::EM->value])->orderBy('name')->get(['id', 'name']);
     }
 }

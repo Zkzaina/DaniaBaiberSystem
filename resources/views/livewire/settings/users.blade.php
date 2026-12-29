@@ -134,6 +134,9 @@
                                 </select>
                             </x-field>
                         @endif
+                        @if ($teamCount)
+                            <div class="banner w" data-team-warning><x-icon name="alert" /><span>{{ msg('W-801', ['الاسم' => $disabling->name, 'العدد' => $teamCount]) }}</span></div>
+                        @endif
                     </div>
                     <div class="mdl-f">
                         <button type="submit" class="btn d" data-save data-once>تعطيل ونقل المتابعة</button>

@@ -58,6 +58,8 @@ function rentalFields(array $over = []): array
         'return_date' => '26/12/2026',
         'return_time' => '10:00',
         'final_price' => '50.000',
+        'deposit' => '10.000',
+        'cash_branch_id' => (string) test()->souq->id,
     ], $over);
 }
 
@@ -202,7 +204,7 @@ test('US-046 a draft saves with the branch and the pickup only (A-35), and creat
 
     $b = Booking::query()->firstOrFail();
     expect($b->status)->toBe(BookingStatus::Draft)
-        ->and($b->return_at)->toBeNull()
+        ->and($b->return_at->format('Y-m-d H:i'))->toBe('2026-12-26 10:00')   // R3: the pickup + one day until it is typed
         ->and(WarehouseTask::query()->count())->toBe(0)
         ->and($this->wa->sent)->toBe([]);
 });
@@ -219,9 +221,9 @@ test('US-046 a rental earns no commission (BR-150)', function () {
     expect(Commission::query()->where('kind', CommissionKind::Commission)->count())->toBe(0);
 });
 
-test('US-046 the edit route of a confirmed rental leaves to BKG-07; a cancelled one says E-118', function () {
+test('US-046 the edit route of a confirmed rental opens it in edit mode (US-087); a cancelled one says E-118', function () {
     $confirmed = rentalBooking(BookingStatus::Confirmed);
-    $this->actingAs($this->em)->get(route('bkg05', $confirmed))->assertRedirect(route('bkg07', $confirmed));
+    $this->actingAs($this->em)->get(route('bkg05', $confirmed))->assertOk()->assertSee('مراجعة التغييرات')->assertDontSeeHtml('data-save-draft');
 
     $cancelled = rentalBooking(BookingStatus::Cancelled);
     $this->actingAs($this->em)->get(route('bkg05', $cancelled))->assertOk()->assertSee(msg('E-118'));

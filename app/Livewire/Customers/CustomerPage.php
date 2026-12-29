@@ -9,6 +9,7 @@ use App\Models\Booking;
 use App\Models\CreditEntry;
 use App\Models\Customer;
 use App\Models\PointsEntry;
+use App\Models\Review;
 use App\Support\CustomerStats;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
@@ -77,6 +78,8 @@ class CustomerPage extends Component
             $data['stats'] = CustomerStats::for($customer);
             $data['bookings'] = $this->tab === 'bookings' ? $this->bookings($customer) : collect();
             $data['credit'] = $this->tab === 'credit' ? $this->creditLines($customer) : [];
+            $data['reviews'] = $this->tab === 'reviews' ? Review::query()->with('booking:id,number')
+                ->whereHas('booking', fn ($q) => $q->where('customer_id', $customer->id))->orderByDesc('submitted_at')->orderByDesc('id')->get() : collect();
             $data['pointLines'] = $this->tab === 'points' ? $this->pointLines($customer) : [];
         }
 
@@ -87,11 +90,9 @@ class CustomerPage extends Component
     /** «الحجوزات»: every booking of hers, newest first (no date first), with what remains on each. */
     private function bookings(Customer $customer)
     {
-        $bookings = Booking::query()->where('customer_id', $customer->id)
-            ->orderByRaw('starts_at IS NULL DESC')->orderByDesc('starts_at')->orderByDesc('id')->get();
-        $paid = CustomerStats::paidByBooking($bookings->pluck('id')->all());
-
-        return $bookings->each(fn (Booking $b) => $b->setAttribute('remaining_fils', max(0, (int) $b->final_price_fils - ($paid[$b->id] ?? 0))));
+        return Booking::query()->where('customer_id', $customer->id)
+            ->with('eventType:id,name')
+            ->orderByRaw('list_at IS NULL DESC')->orderByDesc('list_at')->orderByDesc('id')->get();
     }
 
     /** «سجل النقاط» (BR-195, WF-85): newest first, each line with the balance after it. Read only (AC-3). */

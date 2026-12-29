@@ -106,13 +106,7 @@
                         @endforeach
                     </datalist>
                 </x-field>
-                <x-field name="map_url" label="رابط الخريطة">
-                    <div class="row">
-                        <input id="map_url" class="in" dir="ltr" style="text-align:left" maxlength="500" placeholder="https://" wire:model="map_url">
-                        <button type="button" class="btn o" data-paste
-                                x-on:click="(navigator.clipboard && navigator.clipboard.readText ? navigator.clipboard.readText() : Promise.reject()).then(x => { $wire.set('map_url', x.trim()); if (!/^https:\/\/\S+$/.test(x.trim())) Dania.toast(Dania.msg('E-017'), 'e'); }).catch(() => Dania.toast('لم يُسمح بقراءة الحافظة. الصقي الرابط يدوياً.', 'w'))">لصق</button>
-                    </div>
-                </x-field>
+                @include('livewire.bookings.partials.map-field')
                 <x-field name="address" label="العنوان التفصيلي">
                     <input id="address" class="in" maxlength="300" wire:model="address">
                 </x-field>
@@ -260,26 +254,7 @@
 
                 {{-- BKG-03 fields 18–19 «المواصلات» and «السائق» (US-037-c): a driver is a team row with the role «سائق» --}}
                 <div class="sep"></div>
-                <fieldset class="f" data-trans-form>
-                    <legend class="lbl req">المواصلات</legend>
-                    <div class="segw" role="radiogroup" aria-label="المواصلات">
-                        @foreach ($transportTypes as $t)
-                            <label><input type="radio" name="f-tr" value="{{ $t->value }}" wire:model.live="transport_type" data-transport-type="{{ $t->value }}" @disabled($editing)><span>{{ $t->label() }}</span></label>
-                        @endforeach
-                    </div>
-                </fieldset>
-                @if ($transport_type === 'driver')
-                    <div class="f" data-driver-field>
-                        <label class="lbl req" for="f-driver">السائق</label>
-                        <select id="f-driver" class="in" wire:model.live="transport_key" @disabled($editing) aria-describedby="transport-key-error" data-driver-select>
-                            <option value="">اختر السائق</option>
-                            @foreach ($transportOptions as $o)
-                                <option value="{{ $o['key'] }}">{{ $o['name'] }}</option>
-                            @endforeach
-                        </select>
-                        @error('transport_key')<div class="ferr" role="alert" id="transport-key-error" data-driver-error>{{ $message }}</div>@enderror
-                    </div>
-                @endif
+                @include('livewire.bookings.partials.transport-fields')
 
                 @if ($teamWindow !== null)
                     <livewire:bookings.team-assignment :index="$teamWindow['index']" :prefill="$teamWindow['prefill']" :others="$teamOthers" :key="'team-form-'.($teamWindow['index'] ?? 'new')" />
@@ -293,49 +268,7 @@
             <section @class(['card', 'bsec', 'on' => $step === 4]) data-s="4" id="sec-4">
                 <h3><span class="n">4</span>الدفع والمراجعة</h3>
                 @unless ($editing)
-                <x-amount name="deposit" label="العربون" required wire:model.live.blur="deposit" />
-                <x-field name="pay_method" label="طريقة الدفع" required>
-                    <div class="segw" role="radiogroup" aria-label="طريقة الدفع">
-                        @foreach ($this->payMethods() as $value => $label)
-                            <label><input type="radio" name="pay_method" value="{{ $value }}" wire:model.live="pay_method" data-method="{{ $value }}"> {{ $label }}</label>
-                        @endforeach
-                    </div>
-                </x-field>
-                @if ($this->showsBox() || trim($security) !== '')
-                    <x-field name="cash_branch_id" label="الصندوق" required>
-                        <select id="cash_branch_id" class="in" wire:model="cash_branch_id">
-                            <option value="">اختاري…</option>
-                            @foreach ($this->branches() as $br)
-                                <option value="{{ $br->id }}">{{ $br->name }}</option>
-                            @endforeach
-                        </select>
-                    </x-field>
-                @endif
-                @if ($this->showsReference())
-                    <x-field name="reference_no" label="رقم المرجع">
-                        <input id="reference_no" class="in" dir="ltr" maxlength="50" wire:model="reference_no">
-                    </x-field>
-                @endif
-                {{-- US-038 · fields 26–28, the security deposit (BKG-03 #26): a draft keeps it unrecorded; «حفظ وتأكيد» records it --}}
-                @if ($securityOpen)
-                    <x-amount name="security" label="مبلغ التأمين" wire:model.live.blur="security" />
-                    <x-field name="security_type" label="النوع" required>
-                        <div class="segw" role="radiogroup" aria-label="النوع">
-                            @foreach (\App\Enums\SecurityType::cases() as $t)
-                                <label><input type="radio" name="security_type" value="{{ $t->value }}" wire:model.live="security_type" data-security-type="{{ $t->value }}"> {{ $t->label() }}</label>
-                            @endforeach
-                        </div>
-                    </x-field>
-                    <x-field name="security_method" label="طريقة الدفع" required>
-                        <div class="segw" role="radiogroup" aria-label="طريقة دفع التأمين">
-                            @foreach ([PaymentMethod::Cash, PaymentMethod::Cliq, PaymentMethod::Bank] as $m)
-                                <label><input type="radio" name="security_method" value="{{ $m->value }}" wire:model.live="security_method" data-security-method="{{ $m->value }}"> {{ $m->label() }}</label>
-                            @endforeach
-                        </div>
-                    </x-field>
-                @else
-                    <div class="row" style="justify-content:flex-end"><button type="button" class="btn sm o" wire:click="$set('securityOpen', true)" data-act="sec-open"><x-icon name="plus" /> تأمين</button></div>
-                @endif
+                @include('livewire.bookings.partials.deposit-fields')
                 @endunless
                 <div class="sep"></div>
                 @if ($editing && $changes)

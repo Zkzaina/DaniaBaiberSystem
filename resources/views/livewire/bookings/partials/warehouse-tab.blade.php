@@ -36,8 +36,8 @@
     @if ($b->type === BookingType::Rental)
         <h4>التسليم والاستلام</h4>
         <dl class="sum" data-rental-dates>
-            <dt>التسليم الفعلي</dt><dd>—</dd>
-            <dt>الاستلام الفعلي</dt><dd>—</dd>
+            <dt>التسليم الفعلي</dt><dd data-delivered>{{ $b->delivered_at ? $at($b->delivered_at).' — '.($b->deliverer?->name ?? '—') : '—' }}</dd>
+            <dt>الاستلام الفعلي</dt><dd data-collected>{{ $b->collected_at ? $at($b->collected_at).' — '.($b->collector?->name ?? '—') : '—' }}</dd>
         </dl>
     @endif
 </div>

@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Settings;
 
+use App\Enums\BookingStatus;
 use App\Enums\Role;
 use App\Livewire\Concerns\WithList;
 use App\Livewire\Concerns\WithVersion;
@@ -12,6 +13,7 @@ use App\Models\User;
 use App\Rules\Amount;
 use App\Rules\PhoneNumber;
 use App\Support\Accounts;
+use App\Support\AmmanTime;
 use App\Support\Audit;
 use App\Support\Lists\Column;
 use App\Support\Lists\Filter;
@@ -19,6 +21,7 @@ use App\Support\Money;
 use App\Support\Navigation;
 use App\Support\Notices;
 use App\Support\Phone;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -65,6 +68,9 @@ class UsersPage extends Component
 
     #[Locked]
     public int $openCount = 0;
+
+    /** Upcoming bookings she is assigned to (W-801). */
+    public int $teamCount = 0;
 
     public string $handTo = '';
 
@@ -337,6 +343,10 @@ class UsersPage extends Component
         $this->resetValidation();
         $this->disablingId = $user->id;
         $this->openCount = Booking::open()->where('responsible_user_id', $user->id)->count();
+        // W-801 (US-005 AC-5): the bookings still ahead whose team she is in
+        $this->teamCount = Booking::query()->whereNotIn('status', [BookingStatus::Completed->value, BookingStatus::Cancelled->value])
+            ->where(fn ($q) => $q->whereNull('list_at')->orWhere('list_at', '>=', CarbonImmutable::today(AmmanTime::ZONE)))
+            ->whereHas('assignments', fn ($a) => $a->where('user_id', $user->id))->count();
         $this->handTo = '';
     }
 
@@ -344,6 +354,7 @@ class UsersPage extends Component
     {
         $this->disablingId = null;
         $this->openCount = 0;
+        $this->teamCount = 0;
         $this->handTo = '';
         $this->resetValidation();
     }

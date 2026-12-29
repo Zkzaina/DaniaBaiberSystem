@@ -117,7 +117,8 @@ final class RevenueReport
             $from,
             $to,
         )->orderBy('bookings.list_at')->orderBy('bookings.id')->get();
-        $profits = $bookings->map(fn (Booking $b) => BookingProfit::of($b));
+        $byId = BookingProfit::forMany($bookings);
+        $profits = $bookings->map(fn (Booking $b) => $byId[$b->id]);
         $profit = (int) $profits->sum('total');                                                     // KPI-09
 
         $openPayables = Payable::query()->where('status', PayableStatus::Due->value)
