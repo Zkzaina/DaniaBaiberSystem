@@ -684,3 +684,9 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - The receipt of a security deposit is route doc02.security (SecurityReceiptPage, DOC-02).
 - A save that changes the page shows its message with session()->flash('toast', …), not a browser event.
 - `.scroll` and `.tabs` are position:relative in dania.css, so a hidden title (`.sr`) no longer widens a page.
+
+## Four decisions (Leen, 29-12-2026; Zeina confirms by merging)
+- An entry cancelled in FIN-01 after its booking was cancelled takes its money out of the customer's credit again (BookingCancellation::paymentCancelled); a «رصيد العميل» payment never comes back twice. In customer_credit_ledger the cancellation's own lines are the only «in» lines with no payment_id and is_difference false: a new kind of line with that shape would break it.
+- A paid fine stays with the business when the booking is cancelled, as in the prototype: not in the credit, and points used for it do not come back. BookingCancellation::creditOf() is the one amount, for BKG-14 too.
+- The final price is above zero in every booking (E-003): the sale (BKG-06) and the bookings import too. A line may still be 0.
+- N-05 and N-06 go to the users on the booking's team too, by WhatsApp and in the app, as in the prototype (BookingPostponement::parties and tell). They get no message for other changes of the booking (N-03 has no text for them).

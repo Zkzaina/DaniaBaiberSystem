@@ -118,7 +118,8 @@ final class BookingPostponement
     }
 
     /**
-     * Who gets N-06 (BR-123): the customer when she has a number, every assigned freelancer and every supplier of the booking.
+     * Who gets N-06 and N-05 (BR-123): the customer when she has a number, everyone on the team (a user of the system too, as
+     * the prototype does; Leen, 29-12-2026) and every supplier of the booking.
      *
      * @return list<array{type: string, id: int, name: string, phone: ?string}>
      */
@@ -135,12 +136,26 @@ final class BookingPostponement
             $out[] = ['type' => 'freelancer', 'id' => $f->id, 'name' => (string) $f->name, 'phone' => $f->whatsapp];
         }
 
+        $users = $b->assignments()->whereNotNull('user_id')->with('user')->get()->pluck('user')->filter(fn ($u) => $u?->is_active)->unique('id');
+        foreach ($users as $u) {
+            $out[] = ['type' => 'user', 'id' => $u->id, 'name' => (string) $u->name, 'phone' => $u->phone];
+        }
+
         $suppliers = $b->items()->whereNotNull('supplier_id')->with('supplier')->get()->pluck('supplier')->filter()->unique('id');
         foreach ($suppliers as $s) {
             $out[] = ['type' => 'supplier', 'id' => $s->id, 'name' => (string) $s->name, 'phone' => $s->whatsapp ?: $s->phone];
         }
 
         return $out;
+    }
+
+    /** The WhatsApp message to one of parties(); a user of the system gets it in the app too, as with N-27. */
+    public static function tell(array $party, string $code, array $vars, int $bookingId, string $textKey): void
+    {
+        if ($party['type'] === 'user' && $user = User::query()->find($party['id'])) {
+            Notices::send($user, $code, $vars, route('bkg07', $bookingId), textKey: $textKey);
+        }
+        app(Messenger::class)->toRecipient($party['type'], $party['id'], $party['phone'], $code, $vars, $bookingId, $textKey);
     }
 
     /**
@@ -199,9 +214,8 @@ final class BookingPostponement
             'التاريخ_الجديد' => $new ? AmmanTime::date($new) : '',
             'الوقت' => $new ? AmmanTime::time($new->format('H:i')) : '',
         ];
-        $messenger = app(Messenger::class);
         foreach (self::parties($b) as $party) {
-            $messenger->toRecipient($party['type'], $party['id'], $party['phone'], 'N-06', $vars, $b->id, $new ? 'N-06-date' : 'N-06-none');
+            self::tell($party, 'N-06', $vars, $b->id, $new ? 'N-06-date' : 'N-06-none');
         }
 
         WarehouseTaskChanges::notify($tasks);
