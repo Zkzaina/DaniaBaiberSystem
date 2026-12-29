@@ -55,7 +55,7 @@ function techPage(string $tab = 'whatsapp', ?User $as = null)
 function saveProvider(string $provider = 'broker')
 {
     return techPage()->set('wa_provider', $provider)->set('wa_account_id', 'acct-123')
-        ->set('wa_api_key', 'sk-very-secret-key')->set('wa_sender', '0791234567')->call('saveWhatsApp', true);
+        ->set('wa_api_key', 'sk-very-secret-key')->set('wa_phone_number_id', '123456789012345')->set('wa_sender', '0791234567')->call('saveWhatsApp', true);
 }
 
 test('US-013 AC-1 after a provider change and valid credentials, «اختبار الاتصال» shows S-809 and refreshes the templates', function () use ($toast) {
@@ -64,7 +64,7 @@ test('US-013 AC-1 after a provider change and valid credentials, «اختبار 
 
     techPage()->assertSeeHtml('data-test disabled');   // nothing saved yet
 
-    techPage()->set('wa_provider', 'broker')->set('wa_account_id', 'acct-123')->set('wa_api_key', 'sk-very-secret-key')
+    techPage()->set('wa_provider', 'broker')->set('wa_account_id', 'acct-123')->set('wa_api_key', 'sk-very-secret-key')->set('wa_phone_number_id', '123456789012345')
         ->set('wa_sender', '0791234567')->call('saveWhatsApp')->assertDispatched('ask-provider');
     expect(Settings::get('wa_provider'))->toBeNull();   // C-809 not answered yet
 
@@ -78,7 +78,7 @@ test('US-013 AC-1 after a provider change and valid credentials, «اختبار 
 
     Settings::forget();
     expect(Settings::whatsappReady())->toBeTrue()
-        ->and($this->wa->tests[0])->toMatchArray(['provider' => 'broker', 'accountId' => 'acct-123', 'apiKey' => 'sk-very-secret-key', 'sender' => '962791234567']);
+        ->and($this->wa->tests[0])->toMatchArray(['provider' => 'broker', 'accountId' => 'acct-123', 'apiKey' => 'sk-very-secret-key', 'phoneNumberId' => '123456789012345', 'sender' => '962791234567']);
     Event::assertDispatched(WhatsAppConnected::class, fn ($e) => $e->statuses === ['N-08' => 'approved']);
 });
 
@@ -111,12 +111,15 @@ test('US-013 AC-2 retention 6 or 366 shows E-008; 7 and 365 save; a wrong time s
 test('US-013 AC-3 saved credentials come back empty, are encrypted, and an empty field keeps them', function () {
     saveProvider();
 
-    $page = techPage()->assertSet('wa_account_id', '')->assertSet('wa_api_key', '')
+    $page = techPage()->assertSet('wa_account_id', '')->assertSet('wa_api_key', '')->assertSet('wa_phone_number_id', '')
         ->assertSee('محفوظ — اكتبي لاستبداله')->assertDontSee('sk-very-secret-key')->assertDontSee('acct-123');
     expect(json_encode($page->instance()->all()))->not->toContain('sk-very-secret-key');
 
     $stored = Setting::where('key', 'wa_api_key')->value('value');
     expect($stored)->not->toContain('sk-very-secret-key')->and(Crypt::decryptString($stored))->toBe('sk-very-secret-key');
+
+    $storedPhoneId = Setting::where('key', 'wa_phone_number_id')->value('value');
+    expect($storedPhoneId)->not->toContain('123456789012345')->and(Crypt::decryptString($storedPhoneId))->toBe('123456789012345');
 
     // same provider, fields left empty: saved credentials stay; a new sender is saved
     techPage()->set('wa_sender', '0781111111')->call('saveWhatsApp')->assertHasNoErrors()->assertNotDispatched('ask-provider');
@@ -236,7 +239,7 @@ test('US-013 every reported server error is kept with its source and details, se
 });
 
 test('US-013 the WhatsApp tab shows E-001 and E-002 for missing values and a wrong sender number', function () {
-    techPage()->call('saveWhatsApp', true)->assertHasErrors(['wa_provider', 'wa_account_id', 'wa_api_key', 'wa_sender'])->assertSee(msg('E-001'));
-    techPage()->set('wa_provider', 'meta')->set('wa_account_id', 'a')->set('wa_api_key', 'b')->set('wa_sender', '12')
+    techPage()->call('saveWhatsApp', true)->assertHasErrors(['wa_provider', 'wa_account_id', 'wa_api_key', 'wa_phone_number_id', 'wa_sender'])->assertSee(msg('E-001'));
+    techPage()->set('wa_provider', 'meta')->set('wa_account_id', 'a')->set('wa_api_key', 'b')->set('wa_phone_number_id', '123456789012345')->set('wa_sender', '12')
         ->call('saveWhatsApp', true)->assertHasErrors(['wa_sender'])->assertSee(msg('E-002'));
 });

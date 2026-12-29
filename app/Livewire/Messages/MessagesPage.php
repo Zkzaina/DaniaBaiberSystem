@@ -125,10 +125,11 @@ class MessagesPage extends Component
         return [
             Filter::period('created_at', 'الفترة'),
             Filter::one('status', 'الحالة', [
-                Message::LOGGED => 'أُرسلت',
+                Message::SENT => 'أُرسلت',
+                Message::QUEUED => 'قيد الإرسال',
                 Message::FAILED => 'فشلت',
                 Message::NO_NUMBER => 'لم تُرسل — لا يوجد رقم',
-            ]),
+            ])->using(fn (Builder $q, array $v) => $q->whereIn('messages.status', reset($v) === Message::SENT ? [Message::SENT, Message::LOGGED] : $v)),
             Filter::multi('recipient_type', 'نوع المستلم', MessageLog::RECIPIENT_TYPES),
             Filter::multi('template_code', 'نوع الرسالة', $used->mapWithKeys(fn ($code) => [$code => $templates[$code] ?? $code])->all()),
             Filter::one('branch', 'الفرع', Branch::query()->orderBy('sort')->pluck('name', 'id')->all())

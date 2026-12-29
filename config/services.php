@@ -40,9 +40,11 @@ return [
         'path' => env('CHROME_PATH'),
     ],
 
-    // WhatsApp (team decision 11): «log» records the message and sends nothing until US-090 names the provider.
+    // WhatsApp (US-090): «log» records the message and sends nothing; «meta» sends it through Meta's Cloud API with the
+    // credentials of SET-11. See docs/WHATSAPP-META.md.
     'whatsapp' => [
         'driver' => env('WHATSAPP_DRIVER', 'log'),
+        'graph_version' => env('WHATSAPP_GRAPH_VERSION', 'v27.0'),
     ],
 
     // Browser notifications (US-003): «log» records the notice and sends nothing, «browser» sends it (docs/SETUP.md step 11). The keys come from

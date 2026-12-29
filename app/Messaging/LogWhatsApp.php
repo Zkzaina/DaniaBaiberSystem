@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Log;
 /** The «log» driver: writes the masked text to the application log and sends nothing. */
 class LogWhatsApp implements WhatsApp
 {
-    public function send(string $phone, string $text, string $masked): ?string
+    public function send(string $phone, string $text, string $masked, ?array $template = null): ?string
     {
         Log::info('WhatsApp (log driver, not sent)', ['phone' => $phone, 'text' => $masked]);
 
@@ -18,9 +18,9 @@ class LogWhatsApp implements WhatsApp
 
     /**
      * No provider yet: the connection always works, and every text waiting for approval comes back approved
-     * (team choice for US-012, 24-12-2026, as the prototype). US-090 replaces it with the provider's statuses.
+     * (team choice for US-012, 24-12-2026, as the prototype). The «meta» driver brings the real statuses.
      */
-    public function testConnection(string $provider, string $accountId, string $apiKey, string $sender): array
+    public function testConnection(string $provider, string $accountId, string $apiKey, string $phoneNumberId, string $sender): array
     {
         Log::info('WhatsApp connection test (log driver)', ['provider' => $provider, 'sender' => $sender]);
 

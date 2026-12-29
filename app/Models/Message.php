@@ -8,7 +8,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /** One WhatsApp message in the log (FSD §10 messages; MSG-01 lists them later). */
 class Message extends Model
 {
-    /** Recorded by the «log» driver: nothing was sent (until US-090 names the provider). */
+    /** «قيد الإرسال»: waiting for the queue, or between two tries (US-090). */
+    public const QUEUED = 'queued';
+
+    /** «أُرسلت»: the provider accepted it. Whether it reached the phone is not known: there is no delivery receipt. */
+    public const SENT = 'sent';
+
+    /** Recorded by the «log» driver: nothing was sent. Shown «أُرسلت» too. */
     public const LOGGED = 'logged';
 
     /** «لم تُرسل — لا يوجد رقم»: the recipient has no number, nothing was sent, and it cannot be resent (A-86). */
@@ -20,11 +26,12 @@ class Message extends Model
     protected $fillable = [
         'template_code', 'recipient_type', 'recipient_id', 'phone', 'body', 'booking_id', 'event_day',
         'status', 'attempts', 'provider_message_id', 'failure_reason', 'sent_at',
+        'provider_template',
     ];
 
     protected function casts(): array
     {
-        return ['attempts' => 'integer', 'sent_at' => 'datetime'];
+        return ['attempts' => 'integer', 'sent_at' => 'datetime', 'provider_template' => 'array'];
     }
 
     public function booking(): BelongsTo

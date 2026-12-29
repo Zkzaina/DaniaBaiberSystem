@@ -51,6 +51,9 @@ class TechnicalSettingsPage extends Component
 
     public string $wa_api_key = '';
 
+    /** Meta's Phone Number ID; secret and never filled back from the server. */
+    public string $wa_phone_number_id = '';
+
     public string $wa_sender = '';
 
     public string $backup_time = '';
@@ -77,6 +80,7 @@ class TechnicalSettingsPage extends Component
         $this->wa_provider = (string) Settings::get('wa_provider');
         $this->wa_account_id = '';
         $this->wa_api_key = '';
+        $this->wa_phone_number_id = '';
         $sender = Settings::get('wa_sender');
         $this->wa_sender = $sender ? Phone::format($sender) : '';
         $this->backup_time = AmmanTime::time((string) Settings::get('backup_time'));
@@ -102,12 +106,14 @@ class TechnicalSettingsPage extends Component
             'wa_provider' => ['required', Rule::in(array_keys(Settings::PROVIDERS))],
             'wa_account_id' => [$needsKeys('wa_account_id') ? 'required' : 'nullable', 'string', 'max:200'],
             'wa_api_key' => [$needsKeys('wa_api_key') ? 'required' : 'nullable', 'string', 'max:500'],
+            'wa_phone_number_id' => [$needsKeys('wa_phone_number_id') ? 'required' : 'nullable', 'string', 'max:100'],
             'wa_sender' => ['required', new PhoneNumber],
         ], [
             '*.required' => msg('E-001'),
             'wa_provider.in' => msg('E-001'),
             'wa_account_id.max' => msg('E-009', ['الحد' => 200]),
             'wa_api_key.max' => msg('E-009', ['الحد' => 500]),
+            'wa_phone_number_id.max' => msg('E-009', ['الحد' => 100]),
         ]);
 
         if ($changed && ! $confirmed) {
@@ -125,7 +131,7 @@ class TechnicalSettingsPage extends Component
                     Settings::put('wa_halted', '1');
                     $rows[] = ['wa_provider', Audit::row('مزوّد واتساب', $old ? Settings::PROVIDERS[$old] : null, Settings::PROVIDERS[$this->wa_provider])];
                 }
-                $keys = array_filter(['wa_account_id' => trim($this->wa_account_id), 'wa_api_key' => trim($this->wa_api_key)], 'strlen');
+                $keys = array_filter(['wa_account_id' => trim($this->wa_account_id), 'wa_api_key' => trim($this->wa_api_key), 'wa_phone_number_id' => trim($this->wa_phone_number_id)], 'strlen');
                 foreach ($keys as $key => $value) {
                     Settings::put($key, Crypt::encryptString($value));
                 }
@@ -165,7 +171,7 @@ class TechnicalSettingsPage extends Component
         try {
             $statuses = app(WhatsApp::class)->testConnection(
                 (string) Settings::get('wa_provider'), (string) Settings::secret('wa_account_id'),
-                (string) Settings::secret('wa_api_key'), (string) Settings::get('wa_sender'),
+                (string) Settings::secret('wa_api_key'), (string) Settings::secret('wa_phone_number_id'), (string) Settings::get('wa_sender'),
             );
         } catch (WhatsAppConnectionFailed $e) {
             $this->toast(msg('E-814', ['السبب' => $e->getMessage()]), 'e', true);
@@ -186,7 +192,7 @@ class TechnicalSettingsPage extends Component
     public function canTest(): bool
     {
         return filled(Settings::get('wa_provider')) && Settings::hasSecret('wa_account_id')
-            && Settings::hasSecret('wa_api_key') && filled(Settings::get('wa_sender'));
+            && Settings::hasSecret('wa_api_key') && Settings::hasSecret('wa_phone_number_id') && filled(Settings::get('wa_sender'));
     }
 
     /* ---------- «النسخ الاحتياطي» ---------- */
@@ -268,7 +274,7 @@ class TechnicalSettingsPage extends Component
 
         if ($this->tab === 'whatsapp') {
             $data += [
-                'saved' => Settings::hasSecret('wa_account_id') && Settings::hasSecret('wa_api_key'),
+                'saved' => Settings::hasSecret('wa_account_id') && Settings::hasSecret('wa_api_key') && Settings::hasSecret('wa_phone_number_id'),
                 'halted' => filled(Settings::get('wa_provider')) && Settings::get('wa_halted') === '1',
                 'canTest' => $this->canTest(),
             ];

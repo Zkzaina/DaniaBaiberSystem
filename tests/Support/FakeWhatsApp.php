@@ -23,7 +23,7 @@ class FakeWhatsApp implements WhatsApp
         return $fake;
     }
 
-    public function send(string $phone, string $text, string $masked): ?string
+    public function send(string $phone, string $text, string $masked, ?array $template = null): ?string
     {
         if ($this->refuse) {
             throw new WhatsAppSendFailed('refused by the fake');
@@ -41,9 +41,9 @@ class FakeWhatsApp implements WhatsApp
     /** @var array<string, string> */
     public array $statuses = [];
 
-    public function testConnection(string $provider, string $accountId, string $apiKey, string $sender): array
+    public function testConnection(string $provider, string $accountId, string $apiKey, string $phoneNumberId, string $sender): array
     {
-        $this->tests[] = compact('provider', 'accountId', 'apiKey', 'sender');
+        $this->tests[] = compact('provider', 'accountId', 'apiKey', 'phoneNumberId', 'sender');
         if ($this->failWith !== null) {
             throw new WhatsAppConnectionFailed($this->failWith);
         }

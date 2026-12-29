@@ -25,7 +25,7 @@ use Illuminate\Support\Facades\DB;
  *
  * Technical settings (SET-11, US-013, SA only):
  *   wa_provider            «meta» or «broker», none until chosen        BR-125
- *   wa_account_id, wa_api_key   encrypted (secret()), never sent to the browser (NFR-07)
+ *   wa_account_id, wa_api_key, wa_phone_number_id   encrypted (secret()), never sent to the browser (NFR-07)
  *   wa_sender              WhatsApp Business number, 962791234567
  *   wa_halted              1 while sending is stopped: from a provider change until «اختبار الاتصال» succeeds
  *   backup_time            «HH:MM», Asia/Amman wall clock
@@ -52,6 +52,7 @@ final class Settings
         'wa_provider' => null,
         'wa_account_id' => null,
         'wa_api_key' => null,
+        'wa_phone_number_id' => null,
         'wa_sender' => null,
         'wa_halted' => '1',
         'backup_time' => '03:00',
@@ -67,7 +68,7 @@ final class Settings
     ];
 
     /** Keys kept encrypted. */
-    public const SECRETS = ['wa_account_id', 'wa_api_key'];
+    public const SECRETS = ['wa_account_id', 'wa_api_key', 'wa_phone_number_id'];
 
     public const PROVIDERS = ['meta' => 'Meta مباشرة', 'broker' => 'مزوّد وسيط'];
 
@@ -155,7 +156,7 @@ final class Settings
     /** Whether WhatsApp may send: a provider, its credentials and a sender saved, and not stopped (C-809). US-090 checks it. */
     public static function whatsappReady(): bool
     {
-        return filled(self::get('wa_provider')) && self::hasSecret('wa_account_id') && self::hasSecret('wa_api_key')
+        return filled(self::get('wa_provider')) && self::hasSecret('wa_account_id') && self::hasSecret('wa_api_key') && self::hasSecret('wa_phone_number_id')
             && filled(self::get('wa_sender')) && self::get('wa_halted') !== '1';
     }
 

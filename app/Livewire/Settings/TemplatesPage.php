@@ -2,10 +2,12 @@
 
 namespace App\Livewire\Settings;
 
-use App\Contracts\WhatsApp;
 use App\Enums\Role;
+use App\Jobs\SyncMetaTemplates;
 use App\Livewire\Concerns\WithList;
-use App\Models\Message;
+use App\Messaging\Messenger;
+use App\Messaging\MetaTemplates;
+use App\Messaging\WhatsAppSendFailed;
 use App\Models\MessageTemplate;
 use App\Support\Audit;
 use App\Support\Lists\Column;
@@ -197,6 +199,9 @@ class TemplatesPage extends Component
             return;
         }
 
+        if ($textChanged && MetaTemplates::on()) {
+            SyncMetaTemplates::dispatch();   // US-090: the new text goes to Meta for approval
+        }
         $this->closeTemplate();
         $this->formSaved();
         $this->toast(msg($saved->body !== $saved->approved_body ? 'S-805' : 'S-001'));
@@ -224,14 +229,12 @@ class TemplatesPage extends Component
         }
 
         try {
-            $text = MessageTemplates::preview($t->approved_body);
-            $id = app(WhatsApp::class)->send($user->phone, $text, $text);
-            Message::create([
-                'template_code' => $t->code, 'recipient_type' => 'user', 'recipient_id' => $user->id,
-                'phone' => $user->phone, 'body' => $text, 'status' => Message::LOGGED, 'attempts' => 1,
-                'provider_message_id' => $id,
-            ]);
+            app(Messenger::class)->sample($user, $t);
             Audit::log('test_send', $t, [Audit::row('إرسال تجربة', null, Phone::format($user->phone))]);
+        } catch (WhatsAppSendFailed) {
+            $this->toast(msg('E-122'), 'e', true);
+
+            return;
         } catch (Throwable $e) {
             report($e);
             $this->toast(msg('E-900'), 'e', true);

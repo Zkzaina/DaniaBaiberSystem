@@ -71,7 +71,7 @@
                         <p class="small muted">{{ $open->recipient }} · {{ $open->sent_when }}</p>
                         <div class="row" style="gap:6px;margin:8px 0">
                             <span class="bd {{ $open->statusClass() }}">{{ $open->statusLabel() }}</span>
-                            @if ($open->approval_status === \App\Models\MessageTemplate::PENDING && $open->approved_body !== $open->body)
+                            @if ($open->approval_status === \App\Models\MessageTemplate::PENDING && $open->approved_body !== '' && $open->approved_body !== $open->body)
                                 <span class="small muted">يُستخدم النص المعتمد السابق حتى يُعتمد الجديد.</span>
                             @endif
                         </div>

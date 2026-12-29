@@ -85,11 +85,11 @@ class BookingPage extends Component
     /** booking_items.supplier_return_status of an external stock line (BR-068; BKG-08 in US-034-c). */
     public const EXTERNAL_STATUS = ['ordered' => 'مطلوب', 'received' => 'مستلم من المورد', 'returned' => 'مُرجَع للمورد'];
 
-    /** messages.status as the tabs show it: [label, badge class]. «logged» is the log driver (nothing sent until US-090). */
+    /** messages.status as the tabs show it: [label, badge class]. «logged» is the log driver (nothing sent). */
     public const MESSAGE_STATUS = [
         Message::LOGGED => ['أُرسلت', 'st-ok'],
-        'sent' => ['أُرسلت', 'st-ok'],
-        'queued' => ['قيد الإرسال', 'st-pending'],
+        Message::SENT => ['أُرسلت', 'st-ok'],
+        Message::QUEUED => ['قيد الإرسال', 'st-pending'],
         'failed' => ['فشلت', 'st-void'],
         Message::NO_NUMBER => ['لم تُرسل — لا يوجد رقم', 'st-draft'],
     ];
@@ -467,6 +467,8 @@ class BookingPage extends Component
         try {
             app(Messenger::class)->resend($m);
             $this->toast(msg('S-124'));
+        } catch (Refusal $e) {
+            $this->toast(msg($e->refusal[0]), 'e');
         } catch (WhatsAppSendFailed) {
             $this->toast(msg('E-122'), 'e');
         }
