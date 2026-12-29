@@ -1,5 +1,8 @@
 {{-- CUS-03 · ملف العميل (US-020), as the prototype: header card, figures, tabs. --}}
 @php
+    use App\Support\Money;
+    use App\Support\ReviewIndicators;
+    use App\Support\Settings;
     use App\Support\AmmanTime;
     use App\Support\LoyaltyPoints;
     use App\Support\Phone;
@@ -60,8 +63,8 @@
                                 @foreach ($bookings as $b)
                                     <tr data-go x-data x-on:click="location.href = @js(route('bkg07', $b->id))" wire:key="b{{ $b->id }}">
                                         <td class="num"><b dir="ltr">{{ $b->number }}</b></td>
-                                        <td>{{ $b->type->label() }}</td>
-                                        <td class="num">{{ $b->starts_at ? AmmanTime::date($b->starts_at) : 'بلا موعد' }}</td>
+                                        <td>{{ $b->type->label() }}{{ $b->eventType ? ' · '.$b->eventType->name : '' }}</td>
+                                        <td class="num">{{ $b->list_at ? AmmanTime::date($b->list_at) : 'بلا موعد' }}</td>
                                         <td><x-badge :status="$b->status->value" /></td>
                                         <td class="num">{{ money((int) $b->final_price_fils) }}</td>
                                         <td class="num">{{ money($b->remaining_fils) }}</td>
@@ -116,10 +119,17 @@
                             </tbody>
                         </table>
                     </div>
+                    <p class="small muted" style="margin-top:8px" data-points-rule>نقطة لكل {{ Money::number(Settings::int('points_earn_amount')) }} د.أ من الدفعات المؤكدة نقداً أو كليك أو تحويلاً · أقل استبدال {{ Settings::int('points_min_redeem') }} نقطة · {{ Settings::int('points_per_jod') }} نقاط = 1 د.أ.</p>
                 @endif
             @elseif ($tab === 'reviews')
-                {{-- reviews come with US-069 --}}
-                <p class="muted">لا توجد تقييمات.</p>
+                @forelse ($reviews as $r)
+                    <div class="trow" data-review="{{ $r->id }}" style="cursor:pointer" x-data x-on:click="location.href = @js(route('rev02', $r->id))" wire:key="rv{{ $r->id }}">
+                        <div><span class="rvs-stars" aria-label="{{ $r->stars }} من 5">{{ ReviewIndicators::stars($r->stars) }}</span> <span class="small muted num">{{ AmmanTime::dateTime($r->submitted_at) }} · <bdi dir="ltr">{{ $r->booking?->number }}</bdi></span>
+                            <div class="small">{{ $r->comment ?: '—' }}</div></div>
+                    </div>
+                @empty
+                    <p class="muted">لا توجد تقييمات.</p>
+                @endforelse
             @elseif ($tab === 'log')
                 <x-history :for="$customer" />
             @endif

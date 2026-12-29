@@ -18,7 +18,7 @@ class Message extends Model
     public const FAILED = 'failed';
 
     protected $fillable = [
-        'template_code', 'recipient_type', 'recipient_id', 'phone', 'body', 'booking_id',
+        'template_code', 'recipient_type', 'recipient_id', 'phone', 'body', 'booking_id', 'event_day',
         'status', 'attempts', 'provider_message_id', 'failure_reason', 'sent_at',
     ];
 

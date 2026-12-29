@@ -77,7 +77,8 @@ final class BookingPostponement
             if ($when === null) {
                 $values += ['event_date' => null, 'starts_at' => null, 'ends_at' => null, 'delivery_at' => null, 'return_at' => null];
             } elseif ($b->type === BookingType::Rental) {
-                $values += ['delivery_at' => $when['start'], 'return_at' => $when['end']];
+                $values += ['delivery_at' => $when['start'], 'return_at' => $when['end'],
+                    'event_date' => $when['start']->toDateString(), 'starts_at' => $when['start'], 'ends_at' => $when['end']];   // the lists, the calendar and W-101 read these
             } else {
                 $values += ['event_date' => $when['start']->toDateString(), 'starts_at' => $when['start'], 'ends_at' => $when['end']];
             }

@@ -52,7 +52,7 @@ class Messenger
      *
      * @return Message|null null when the template is switched off or rejected: nothing sent, nothing logged (SET-05)
      */
-    public function toRecipient(string $type, ?int $id, ?string $phone, string $code, array $vars, ?int $bookingId = null, ?string $textKey = null): ?Message
+    public function toRecipient(string $type, ?int $id, ?string $phone, string $code, array $vars, ?int $bookingId = null, ?string $textKey = null, ?string $eventDay = null): ?Message
     {
         $template = MessageTemplates::approved($code);
         if ($template === null) {
@@ -69,6 +69,7 @@ class Messenger
             'phone' => $phone,
             'body' => $text,
             'booking_id' => $bookingId,
+            'event_day' => $eventDay,
             'status' => $phone ? Message::LOGGED : Message::NO_NUMBER,
             'attempts' => $phone ? 1 : 0,
             'provider_message_id' => $phone ? $this->whatsapp->send($phone, $text, $text) : null,
@@ -149,7 +150,7 @@ class Messenger
      *
      * @throws NoWhatsAppNumber when the user has no number (E-722)
      */
-    public function toUser(User $user, string $code, array $vars, array $secret = []): ?Message
+    public function toUser(User $user, string $code, array $vars, array $secret = [], ?int $bookingId = null): ?Message
     {
         if (! $user->phone) {
             throw new NoWhatsAppNumber;
@@ -173,6 +174,7 @@ class Messenger
             'recipient_id' => $user->id,
             'phone' => $user->phone,
             'body' => $maskedText,
+            'booking_id' => $bookingId,
             'status' => Message::LOGGED,
             'attempts' => 1,
             'provider_message_id' => $sent,

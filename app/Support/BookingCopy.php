@@ -99,6 +99,8 @@ final class BookingCopy
             } else {
                 // a rental keeps its times and moves its pickup and return by the same days
                 $attrs += [
+                    'event_type_id' => $src->event_type_id,
+                    'event_date' => $newDay->toDateString(),
                     'starts_at' => $src->starts_at?->addDays($days),
                     'ends_at' => $src->ends_at?->addDays($days),
                     'delivery_at' => $src->delivery_at?->addDays($days),

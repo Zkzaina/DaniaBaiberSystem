@@ -43,6 +43,9 @@ final class BookingTeam
 
     public const NOTE_MAX = 255;
 
+    /** cancel_reason of a payable cancelled here, with its assignment or its amount. */
+    private const REMOVED = 'إلغاء التعيين';
+
     /** Statuses whose team is announced at once (BKG-09 #1): a confirmed or postponed booking. */
     private const ANNOUNCED = [BookingStatus::Confirmed, BookingStatus::Postponed];
 
@@ -158,11 +161,11 @@ final class BookingTeam
      *
      * @throws ValidationException
      */
-    public static function save(Booking $b, ?BookingAssignment $current, array $raw, User $actor): BookingAssignment
+    public static function save(Booking $b, ?BookingAssignment $current, array $raw, User $actor, bool $announce = true): BookingAssignment
     {
         $row = self::check($raw, $current, self::othersOf($b, $current?->id));
         $isNew = $current === null;
-        $announce = in_array($b->status, self::ANNOUNCED, true);
+        $announce = $announce && in_array($b->status, self::ANNOUNCED, true);
 
         $a = DB::transaction(function () use ($b, $current, $row, $actor, $announce) {
             $role = self::roleNamed($row['role']);
@@ -307,7 +310,7 @@ final class BookingTeam
      *
      * @throws ValidationException
      */
-    public static function syncDraft(Booking $b, array $rows, User $actor): void
+    public static function syncDraft(Booking $b, array $rows, User $actor, bool $announce = true): void
     {
         $existing = $b->assignments()->get()->keyBy('id');
         $kept = collect($rows)->pluck('id')->filter()->map(fn ($id) => (int) $id);
@@ -319,7 +322,7 @@ final class BookingTeam
         }
         foreach ($rows as $row) {
             $current = ! empty($row['id']) ? $existing->get((int) $row['id']) : null;
-            self::save($b, $current, $row, $actor);
+            self::save($b, $current, $row, $actor, $announce);
         }
     }
 
@@ -372,7 +375,8 @@ final class BookingTeam
             return;
         }
 
-        if ($amount <= 0) {
+        // cancelled in FIN-02 or with the booking: it stays cancelled until the amount itself changes
+        if ($amount <= 0 || ($p && $p->cancel_reason !== self::REMOVED && (int) $p->amount_fils === $amount)) {
             return;
         }
 
@@ -395,7 +399,7 @@ final class BookingTeam
     {
         $p->update([
             'status' => PayableStatus::Cancelled,
-            'cancel_reason' => 'إلغاء التعيين',
+            'cancel_reason' => self::REMOVED,
             'cancelled_by' => $actor?->id,
             'cancelled_at' => now(),
         ]);
@@ -430,7 +434,7 @@ final class BookingTeam
         }
         Notices::send($user, $code, $vars, route('bkg07', $b->id));
         try {
-            app(Messenger::class)->toUser($user, $code, $vars);
+            app(Messenger::class)->toUser($user, $code, $vars, bookingId: $b->id);
         } catch (NoWhatsAppNumber) {
             // no number: the in-app notice is all there is (E-722 is shown to whoever sends from the user's page)
         }

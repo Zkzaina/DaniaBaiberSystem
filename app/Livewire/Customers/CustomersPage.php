@@ -63,7 +63,7 @@ class CustomersPage extends Component
             Column::make('whatsapp', 'رقم واتساب')->exportOnly()->value(fn ($c) => Phone::format($c->whatsapp)),
             Column::make('notes', 'الملاحظات')->exportOnly(),
             Column::make('created_at', 'تاريخ الإضافة')->exportOnly()->value(fn ($c) => AmmanTime::date($c->created_at)),
-            Column::make('rating', 'متوسط التقييم')->exportOnly()->value(fn () => null), // reviews come with US-069
+            Column::make('rating', 'متوسط التقييم')->exportOnly()->value(fn ($c) => $c->rating === null ? null : (string) round((float) $c->rating, 1)),
         ];
     }
 

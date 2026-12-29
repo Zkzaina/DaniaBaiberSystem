@@ -97,7 +97,7 @@ it('US-028 AC-4 the payable is the cost of all the pieces: ten chairs at 2 د.أ
     BookingConfirmation::confirm($b);
 
     expect(Payable::sole()->amount_fils)->toBe(20_000);
-})->skip('Reported, not rebuilt here (review change): ConfirmationEffects::supplierPayables (US-036) writes the unit cost without the quantity.');
+});
 
 it('US-028 AC-6 a supplier item removed from a confirmed booking: N-11 with the cancelled items, and its payable is cancelled', function () {
     $b = supBooking(200, ['status' => BookingStatus::Draft], ['qty' => 1, 'cost_fils' => 25_000]);

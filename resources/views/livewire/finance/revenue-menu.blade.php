@@ -16,6 +16,8 @@
             <a role="menuitem" href="{{ route('bkg07', $t->booking_id) }}" data-open-bk><x-icon name="eye" /> فتح الحجز</a>
             @if (! $cancelled && $t->payment)
                 <a role="menuitem" href="{{ route('doc02', $t->payment->id) }}" data-receipt><x-icon name="doc" /> إيصال</a>
+            @elseif (! $cancelled && $t->deposit)
+                <a role="menuitem" href="{{ route('doc02.security', $t->deposit->id) }}" data-receipt><x-icon name="doc" /> إيصال</a>
             @endif
         @endif
     </div>

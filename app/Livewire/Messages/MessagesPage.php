@@ -261,6 +261,28 @@ class MessagesPage extends Component
     }
 
     /** @return list<int> */
+    /** «تحديد الكل» (prototype): ticks every failed message of the page shown that has a number, or clears them. */
+    public function togglePage(): void
+    {
+        $failed = $this->failedOnPage();
+        $this->selected = $this->allTicked()
+            ? array_values(array_diff($this->selected, $failed))
+            : array_values(array_unique([...$this->selected, ...$failed]));
+    }
+
+    public function allTicked(): bool
+    {
+        $failed = $this->failedOnPage();
+
+        return $failed !== [] && array_diff($failed, $this->selected) === [];
+    }
+
+    /** @return list<string> */
+    public function failedOnPage(): array
+    {
+        return $this->listRows->getCollection()->filter(fn (Message $m) => $m->status === Message::FAILED && $m->phone)->map(fn (Message $m) => (string) $m->id)->values()->all();
+    }
+
     private function selectedIds(): array
     {
         return array_values(array_filter(array_map('intval', $this->selected), fn (int $id) => $id > 0));

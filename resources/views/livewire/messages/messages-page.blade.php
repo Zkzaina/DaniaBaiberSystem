@@ -36,7 +36,7 @@
             <table class="tbl btbl">
                 <thead>
                     <tr>
-                        <th aria-label="تحديد"></th>
+                        <th aria-label="تحديد">@if ($this->failedOnPage())<input type="checkbox" wire:key="all-{{ $this->allTicked() ? 'on' : 'off' }}" wire:click="togglePage" @checked($this->allTicked()) aria-label="تحديد الكل" data-pick-all>@endif</th>
                         <x-list.th :list="$list" key="created_at" label="الوقت" sortable />
                         <th>المستلم</th>
                         <th>نوع المستلم</th>

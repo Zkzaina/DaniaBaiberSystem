@@ -79,6 +79,23 @@ final class BookingCancellation
                 ->orderBy('id')->get();
             $creditFils = BookingBalance::paid($b) - (int) $pointPayments->sum('amount_fils');
 
+            // money another customer paid from her credit (the booking's customer was changed since) goes back to her
+            $others = CreditEntry::query()->where('booking_id', $b->id)->where('direction', CreditDirection::Out->value)
+                ->where('customer_id', '!=', (int) $b->customer_id)
+                ->whereHas('payment.transaction', fn ($t) => $t->where('status', '!=', TransactionStatus::Cancelled->value))->orderBy('id')->get();
+            foreach ($others as $other) {
+                $back = min((int) $other->amount_fils, max(0, $creditFils));
+                if ($back <= 0) {
+                    continue;
+                }
+                $creditFils -= $back;
+                CreditEntry::create([
+                    'customer_id' => $other->customer_id, 'booking_id' => $b->id, 'direction' => CreditDirection::In,
+                    'amount_fils' => $back, 'note' => 'إلغاء الحجز '.$b->number, 'created_by' => $actor?->id,
+                ]);
+                $rows[] = Audit::row('رصيد العميل', Audit::NONE, '+ '.Money::number($back).' د.أ');
+            }
+
             if ($b->customer_id && $creditFils > 0) {
                 CreditEntry::create([
                     'customer_id' => $b->customer_id,
@@ -91,14 +108,16 @@ final class BookingCancellation
                 $rows[] = Audit::row('رصيد العميل', Audit::NONE, '+ '.Money::number($creditFils).' د.أ');
             }
 
-            if ($b->customer_id) {
+            if ($pointPayments->isNotEmpty()) {
                 foreach ($pointPayments as $p) {   // the points the payment used, exactly (review change, AC-2)
-                    if (! $p->points_used) {
+                    // to whoever used them, also when the booking's customer was changed since
+                    $owner = PointsEntry::query()->where('payment_id', $p->id)->where('kind', PointsKind::Redeemed->value)->value('customer_id') ?? $b->customer_id;
+                    if (! $p->points_used || ! $owner) {
                         continue;
                     }
-                    Customer::query()->whereKey($b->customer_id)->lockForUpdate()->first();
+                    Customer::query()->whereKey($owner)->lockForUpdate()->first();
                     PointsEntry::create([
-                        'customer_id' => $b->customer_id,
+                        'customer_id' => $owner,
                         'kind' => PointsKind::ReturnedBooking,
                         'points' => (int) $p->points_used,
                         'booking_id' => $b->id,
@@ -113,15 +132,14 @@ final class BookingCancellation
 
             // the commissions: a negative line in the current month for each line of the booking, counted lines and
             // adjustments alike (BR-150, CLAUDE.md «Commission on a cancelled booking»), so the total ends at 0
-            $month = $now->format('Y-m');
             Commission::query()->where('booking_id', $b->id)
                 ->whereIn('kind', [CommissionKind::Commission->value, CommissionKind::Adjustment->value])
                 ->where(fn ($q) => $q->where('amount_fils', '!=', 0)->orWhere('base_fils', '!=', 0))
                 ->get()
-                ->each(function (Commission $c) use ($b, $month, $now, &$rows) {
+                ->each(function (Commission $c) use ($b, $now, &$rows) {
                     Commission::create([
                         'user_id' => $c->user_id,
-                        'month' => $month,
+                        'month' => Commissions::openMonth((int) $c->user_id),
                         'kind' => CommissionKind::Adjustment,
                         'booking_id' => $b->id,
                         'source_date' => $now->toDateString(),
@@ -182,19 +200,13 @@ final class BookingCancellation
     }
 
     /**
-     * N-05 to every party («تم إلغاء حجزك...» for the customer, the team text for freelancers and suppliers) and N-18
-     * («أُلغيت مهمة») to the warehouse users for each cancelled task.
-     *
-     * @param  list<array{type: string, id: int, name: string, phone: ?string}>  $recipients
-     * @param  list<array{0: int, 1: string, 2: WarehouseTaskType}>  $taskList
-     */
-    /**
-     * A cancelled sale gives its ready products back to stock (A-33, BR-066): one «cancel» movement and one audit line each.
+     * A cancelled booking gives its ready products back to stock (A-33, BR-066; an event too, as the prototype does): one
+     * «cancel» movement and one audit line each. An imported booking took none.
      * A made-to-order product has no stock to return.
      */
     private static function returnReadyProducts(Booking $b, ?User $actor): void
     {
-        if ($b->type !== BookingType::Sale) {
+        if (! in_array($b->type, [BookingType::Sale, BookingType::Event], true) || $b->is_imported) {
             return;
         }
         foreach ($b->items()->where('line_type', LineType::Product->value)->get() as $line) {
@@ -206,10 +218,17 @@ final class BookingCancellation
             $from = (int) $product->quantity;
             $product->forceFill(['quantity' => $from + $qty])->saveQuietly();
             $product->recordMovement($qty, InventoryMovement::CANCEL, $actor?->id, $b->number);
-            Audit::log('stock_movement', $product, [Audit::row('الكمية', (string) $from, (string) ($from + $qty)), Audit::row('الحجز', null, $b->number)]);
+            Audit::log($b->type === BookingType::Sale ? 'stock_movement' : 'adjust_qty', $product, [Audit::row('الكمية', (string) $from, (string) ($from + $qty)), Audit::row('الحجز', null, $b->number)]);
         }
     }
 
+    /**
+     * N-05 to every party («تم إلغاء حجزك...» for the customer, the team text for freelancers and suppliers) and N-18
+     * («أُلغيت مهمة») to the warehouse users for each cancelled task.
+     *
+     * @param  list<array{type: string, id: int, name: string, phone: ?string}>  $recipients
+     * @param  list<array{0: int, 1: string, 2: WarehouseTaskType}>  $taskList
+     */
     private static function notify(int $bookingId, string $number, ?CarbonImmutable $start, array $recipients, ?int $customerId, array $taskList): void
     {
         $messenger = app(Messenger::class);

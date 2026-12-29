@@ -113,6 +113,8 @@ final class PaymentRecorder
 
             $method = $data['method'];
             if ($method === PaymentMethod::CustomerCredit) {
+                // the customer row is locked first: two payments at the same moment cannot spend the same credit
+                Customer::query()->whereKey((int) $b->customer_id)->lockForUpdate()->first();
                 $credit = self::creditOf($b->customer_id);
                 if (! $b->customer_id || $credit < $amount) {
                     throw ValidationException::withMessages(['method' => msg('E-103', ['الرصيد' => Money::number($credit)])]);
@@ -128,7 +130,7 @@ final class PaymentRecorder
 
             // «رصيد العميل» is outside the boxes (FSD §6.8): no box is chosen, the booking's branch is stored.
             $branchId = $method->movesBox() ? (int) $data['branch_id'] : (int) $b->branch_id;
-            if ($method->movesBox() && CashClosing::isClosed($branchId, $data['paid_at'])) {
+            if ($method->movesBox() && CashClosing::lockDay($branchId, $data['paid_at'])) {
                 throw ValidationException::withMessages([
                     'paid_date' => msg('E-401', ['الفرع' => Branch::query()->whereKey($branchId)->value('name')]),
                 ]);

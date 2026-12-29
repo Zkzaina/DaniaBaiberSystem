@@ -57,7 +57,8 @@ final class HennaShare
             }
             Commission::create([
                 'user_id' => $userId,
-                'month' => substr($day, 0, 7),
+                // a day of a month already paid shows in the month still open (A-90)
+                'month' => Commissions::isPaid($userId, substr($day, 0, 7)) ? Commissions::openMonth($userId) : substr($day, 0, 7),
                 'kind' => CommissionKind::Henna,
                 'booking_id' => null,
                 'source_date' => $day,
@@ -65,6 +66,23 @@ final class HennaShare
                 'rate' => $rate,
                 'amount_fils' => $share,
             ]);
+
+            return;
+        }
+
+        // a paid month stays as it was paid: the difference is an adjustment in the month still open (A-90)
+        if (Commissions::isPaid($userId, (string) $row->month)) {
+            $sums = Commission::query()->where('user_id', $userId)->where('kind', CommissionKind::Adjustment->value)
+                ->whereNull('booking_id')->whereDate('source_date', $day)
+                ->selectRaw('COALESCE(SUM(amount_fils), 0) AS amount, COALESCE(SUM(base_fils), 0) AS base')->toBase()->first();
+            $was = (int) $row->amount_fils + (int) $sums->amount;
+            if ($was !== $share) {
+                $line = Commission::create([
+                    'user_id' => $userId, 'month' => Commissions::openMonth($userId), 'kind' => CommissionKind::Adjustment, 'booking_id' => null,
+                    'source_date' => $day, 'base_fils' => $total - (int) $row->base_fils - (int) $sums->base, 'rate' => $rate, 'amount_fils' => $share - $was,
+                ]);
+                Audit::log(Audit::UPDATE, $line, [Audit::row('نسبة الحنة', Money::number($was), Money::number($share))]);
+            }
 
             return;
         }

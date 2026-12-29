@@ -19,7 +19,7 @@ final class BranchDeactivationGuard
 
         $booking = $branch->bookings()
             ->whereNotIn('status', [BookingStatus::Cancelled->value, BookingStatus::Draft->value, BookingStatus::Completed->value])
-            ->where(fn ($q) => $q->where('starts_at', '>=', $today)->orWhereNull('starts_at')->orWhere('postponed_without_date', true))
+            ->where(fn ($q) => $q->where('list_at', '>=', $today)->orWhereNull('list_at')->orWhere('postponed_without_date', true))
             ->exists();
 
         return $booking || $branch->transactions()->where('status', TransactionStatus::Pending->value)->exists();

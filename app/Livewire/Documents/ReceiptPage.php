@@ -39,12 +39,17 @@ class ReceiptPage extends Component
         $this->paymentId = $payment;
     }
 
+    protected function findPayment(): ?BookingPayment
+    {
+        return BookingPayment::query()
+            ->with(['transaction', 'receiver:id,name', 'booking.customer', 'booking.eventType:id,name', 'booking.branch'])
+            ->find($this->paymentId);
+    }
+
     /** The payment with what its receipt shows, or null when there is no receipt for it. */
     private function payment(): ?BookingPayment
     {
-        $this->payment ??= BookingPayment::query()
-            ->with(['transaction', 'receiver:id,name', 'booking.customer', 'booking.eventType:id,name', 'booking.branch'])
-            ->find($this->paymentId);
+        $this->payment ??= $this->findPayment();
 
         return $this->payment?->booking && $this->payment->transaction?->direction === TransactionDirection::In ? $this->payment : null;
     }

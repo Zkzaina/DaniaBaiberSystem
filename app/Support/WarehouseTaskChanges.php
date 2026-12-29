@@ -45,7 +45,10 @@ final class WarehouseTaskChanges
             return [];
         }
 
-        return self::live($b)->map(function (WarehouseTask $task) use ($b) {
+        // a rental that was handed over has nothing left to prepare: only its return follows the new date
+        $handedOver = in_array($b->status, [BookingStatus::Delivered, BookingStatus::Returned], true);
+
+        return self::live($b)->reject(fn (WarehouseTask $task) => $handedOver && $task->type === WarehouseTaskType::Prep)->values()->map(function (WarehouseTask $task) use ($b) {
             $task->due_at = $task->type === WarehouseTaskType::Prep ? ConfirmationEffects::prepDueAt($b) : ConfirmationEffects::returnDueAt($b);
 
             return self::changed($task, self::MOVED, reopen: true);

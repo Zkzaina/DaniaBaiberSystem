@@ -794,3 +794,9 @@ details.bsec[open]>summary::after{content:"−"}
 details:not([open])>.rsh .mk::before{content:"＋"}
 .rfil .lbl{font-size:13px;color:var(--sub);margin-bottom:4px}
 .rfil .seg{max-width:100%}
+
+/* QA 28-12-2026: a hidden title (.sr) stays inside its scroll box, and a long map link and a rental’s two dates wrap, so no page is wider than its screen */
+.scroll,.tabs{position:relative}
+.sum dd .lnk{overflow-wrap:anywhere}
+.sum dd.num{white-space:normal}
+fieldset.f{border:0;padding:0;min-width:0}

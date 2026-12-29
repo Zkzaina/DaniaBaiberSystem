@@ -6,12 +6,15 @@
  * E-803 (yourself), E-804 (last active manager), E-805 (no one chosen); «تفعيل» brings the account back.
  */
 
+use App\Enums\PersonType;
 use App\Enums\Role;
 use App\Livewire\Settings\UsersPage;
 use App\Messaging\Messenger;
 use App\Models\AuditLog;
 use App\Models\Booking;
+use App\Models\BookingAssignment;
 use App\Models\Branch;
+use App\Models\FreelancerRole;
 use App\Models\Notification;
 use App\Models\User;
 use App\Support\SignIn;
@@ -158,8 +161,16 @@ it('US-005 AC-3 with no open bookings: no hand-over field, S-803 with 0, and no 
 
 /* ---------- AC-5 ---------- */
 
-it('US-005 AC-5 W-801 when she is in the internal team of upcoming bookings')
-    ->skip('Needs booking team assignments from US-037-a, not built yet (review change: report and skip).');
+it('US-005 AC-5 W-801 when she is in the internal team of upcoming bookings', function () {
+    $role = FreelancerRole::create(['name' => 'منسقة', 'sort' => 1, 'is_active' => true]);
+    foreach ([['confirmed', now()->addDays(3)], ['draft', now()->addDays(4)], ['confirmed', now()->subDays(3)], ['cancelled', now()->addDays(3)]] as [$status, $at]) {
+        $b = Booking::factory()->create(['status' => $status, 'starts_at' => $at, 'event_date' => $at->toDateString()]);
+        BookingAssignment::create(['booking_id' => $b->id, 'person_type' => PersonType::User, 'user_id' => $this->hiba->id, 'role_id' => $role->id, 'amount_fils' => 0]);
+    }
+
+    usersAs($this->manager)->call('openDisable', $this->hiba->id)
+        ->assertSee(msg('W-801', ['الاسم' => $this->hiba->name, 'العدد' => 2]));
+});
 
 /* ---------- AC-6 ---------- */
 

@@ -36,6 +36,11 @@ class BookingFine extends Model
         return $this->belongsTo(ViolationType::class);
     }
 
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
     public function payment(): BelongsTo
     {
         return $this->belongsTo(BookingPayment::class, 'payment_id');

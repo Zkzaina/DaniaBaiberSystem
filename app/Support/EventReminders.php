@@ -105,13 +105,14 @@ final class EventReminders
     /** One reminder per booking and recipient: returns 1 when a message line was written (sent or «لم تُرسل»), else 0. */
     private static function send(string $code, Booking $b, string $type, int $recipientId, ?string $phone, array $vars): int
     {
-        $key = $code.':'.$b->id.':'.$type.':'.$recipientId;
+        $day = $b->event_date?->toDateString() ?? $b->starts_at?->toDateString();   // a postponed event reminds again on its new day
+        $key = $code.':'.$b->id.':'.$type.':'.$recipientId.($day ? ':'.$day : '');
         if (Message::query()->where('reminder_key', $key)->exists()) {
             return 0;
         }
 
         try {
-            $message = app(Messenger::class)->toRecipient($type, $recipientId, $phone, $code, $vars, $b->id);
+            $message = app(Messenger::class)->toRecipient($type, $recipientId, $phone, $code, $vars, $b->id, eventDay: $day);
         } catch (UniqueConstraintViolationException) {
             // another run wrote the same reminder first: the unique key keeps it to one line
             return 0;

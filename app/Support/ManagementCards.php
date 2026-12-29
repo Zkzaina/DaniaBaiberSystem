@@ -296,6 +296,7 @@ final class ManagementCards
         $q = BookingItem::query()
             ->where('line_type', LineType::Product->value)
             ->whereIn('ref_id', Product::query()->where('kind', ProductKind::MadeToOrder->value)->select('id'))
+            ->where(fn (Builder $i) => $i->whereNull('product_status')->orWhere('product_status', '!=', ProductStatus::Delivered->value))
             ->whereNotNull('delivery_due_at')->where('delivery_due_at', '<', $now->startOfDay()->addDays(3))
             ->whereHas('booking', fn (Builder $b) => self::countedFor($b, $branch)
                 ->whereNotIn('bookings.status', [BookingStatus::Delivered->value, BookingStatus::Returned->value, BookingStatus::Completed->value]));

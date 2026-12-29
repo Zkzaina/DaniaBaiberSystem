@@ -174,13 +174,16 @@ final class PayablePayments
                 'cancel_reason' => mb_substr($reason, 0, 255), 'version' => DB::raw('version + 1'), 'updated_at' => $now,
             ]);
             // A paid-now standalone expense (US-067, UC-21) is cancelled as a whole: «إلغاء الحركة» makes it «ملغى».
-            $direct = (bool) $payable->paid_directly;
+            $direct = $payable->paid_directly || $payable->type === PayableType::SecurityRefund;
             Payable::query()->whereKey($payable->id)->update(array_merge([
                 'paid_fils' => $paid, 'status' => ($direct ? PayableStatus::Cancelled : PayableStatus::Due)->value,
                 'version' => DB::raw('version + 1'), 'updated_at' => $now,
             ], $direct ? [
                 'cancelled_by' => $by->id, 'cancelled_at' => $now, 'cancel_reason' => mb_substr($reason, 0, 255),
             ] : []));
+            if ($payable->type === PayableType::SecurityRefund) {
+                SecurityDeposits::refundCancelled($payable);
+            }
 
             Audit::log('cancel', $payable, [
                 Audit::row('المدفوع', Money::number((int) $payable->paid_fils), Money::number($paid)),
@@ -220,6 +223,9 @@ final class PayablePayments
                 'cancelled_by' => $by->id, 'cancelled_at' => $now,
                 'version' => DB::raw('version + 1'), 'updated_at' => $now,
             ]);
+            if ($payable->type === PayableType::SecurityRefund) {
+                SecurityDeposits::refundCancelled($payable);
+            }
 
             Audit::log('cancel', $payable, [
                 Audit::row('الحالة', __('statuses.payable.due'), __('statuses.payable.cancelled')),

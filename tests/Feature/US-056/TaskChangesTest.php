@@ -186,7 +186,7 @@ it('US-056 the same item on two lines is counted once in the words, and each lin
     expect($prep->change_summary)->toBe('تغيّر: كرسي من 10 إلى 15 · تغيّر: كرسي من 15 إلى 17')->and(tchItems($prep))->toBe(['كرسي 10 ✓', 'كرسي 7']);
 });
 
-it('US-056 a kosha and a product of «المستودع» count too; a service, a supplier\'s item and an item of a branch change nothing', function () {
+it('US-056 a kosha of «المستودع» counts too, a product never does; a service, a supplier\'s item and an item of a branch change nothing', function () {
     $b = tchBooking();
     $ready = tchReady($b);
     $branch = StockLocation::where('branch_id', $this->souq->id)->value('id');
@@ -203,7 +203,7 @@ it('US-056 a kosha and a product of «المستودع» count too; a service, a
     BookingItem::factory()->ofType(LineType::Product)->create(['booking_id' => $b->id, 'qty' => 6, 'ref_id' => Product::factory()->create(['name' => 'صابون', 'location_id' => $store])->id]);
     tchSave($b);
     [$prep] = tchTasks($b);
-    expect($prep->change_summary)->toBe('أُضيف: كوشة الورد ×1، صابون ×6')->and($prep->status)->toBe(WarehouseTaskStatus::New);
+    expect($prep->change_summary)->toBe('أُضيف: كوشة الورد ×1')->and($prep->status)->toBe(WarehouseTaskStatus::New);
 });
 
 it('US-056 the first warehouse item of a confirmed booking makes both tasks with N-17, and removing the last one cancels them with N-18', function () {

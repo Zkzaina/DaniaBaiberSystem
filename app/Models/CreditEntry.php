@@ -30,6 +30,11 @@ class CreditEntry extends Model
         return $this->belongsTo(Booking::class)->withTrashed();
     }
 
+    public function payment(): BelongsTo
+    {
+        return $this->belongsTo(BookingPayment::class, 'payment_id');
+    }
+
     /** The amount with its sign: «+» in, «−» out. */
     public function signedFils(): int
     {
