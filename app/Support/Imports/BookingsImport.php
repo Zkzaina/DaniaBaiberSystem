@@ -62,6 +62,11 @@ class BookingsImport extends ImportKind
         return 'الحجوزات القادمة';
     }
 
+    public function screen(): string
+    {
+        return 'BKG-01';
+    }
+
     public function columns(): array
     {
         return ['نوع الحجز', 'نوع المناسبة', 'الفرع', 'اسم العميل', 'رقم العميل', 'التاريخ', 'من', 'إلى', 'المكان', 'السعر النهائي', 'المدفوع', 'البنود', 'الموظفة المسؤولة'];
@@ -71,9 +76,13 @@ class BookingsImport extends ImportKind
     {
         return [
             ['نوع الحجز', 'مناسبة أو تأجير'],
+            ['نوع المناسبة', 'للمناسبة: '.EventType::choices()->pluck('name')->implode('، ')],
+            ['الفرع', Branch::choices()->pluck('name')->implode('، ')],
             ['التاريخ', 'dd/mm/yyyy، اليوم أو بعده'],
             ['البنود', 'بأسماء الكتالوج: «الاسم × الكمية» مفصولة بـ ؛'],
+            ['السعر النهائي', 'مبلغ أكبر من صفر'],
             ['المدفوع', 'يُسجَّل دفعة «رصيد افتتاحي» مؤكدة خارج الصناديق'],
+            ['الموظفة المسؤولة', 'اختياري؛ اسمها كما في «المستخدمون»'],
         ];
     }
 
@@ -104,20 +113,44 @@ class BookingsImport extends ImportKind
         }
     }
 
+    /**
+     * The row as the template means it: the booking type and the event type written in each other's column are put
+     * back, the amounts lose their currency, and «لا يوجد» or «-» is an empty cell.
+     */
+    private static function tidy(array $row): array
+    {
+        $type = fn (string $cell) => array_find_key(self::TYPES, fn ($t, $name) => ArabicText::normalize($name) === ArabicText::normalize($cell));
+
+        if (! $type($row[0]) && self::eventTypeId($row[0]) && $type($row[1]) === 'مناسبة') {
+            [$row[0], $row[1]] = [$row[1], $row[0]];
+        } elseif (! $type($row[0]) && self::eventTypeId($row[0]) && self::eventTypeId($row[0]) === self::eventTypeId($row[1])) {
+            $row[0] = 'مناسبة';
+        }
+        $row[0] = $type($row[0]) ?? $row[0];
+        foreach ([9, 10] as $i) {
+            $row[$i] = self::amount($row[$i]);
+        }
+        foreach ([10, 11, 12] as $i) {
+            $row[$i] = in_array(ArabicText::normalize($row[$i]), array_map(ArabicText::normalize(...), ['لا يوجد', 'لا شيء', '-', '—']), true) ? '' : $row[$i];
+        }
+
+        return $row;
+    }
+
     public function check(array $row, array &$seen): array
     {
-        [$type, $eventType, $branch, $name, $phone, $date, $from, $to, , $price, $paid, $lines, $user] = $row;
+        [$type, $eventType, $branch, $name, $phone, $date, $from, $to, , $price, $paid, $lines, $user] = self::tidy($row);
         $errors = [];
 
         $t = self::TYPES[$type] ?? null;
         if (! $t) {
-            $errors[] = [0, msg('E-001')];
+            $errors[] = [0, self::notOneOf($type, array_keys(self::TYPES))];
         }
         if ($t === BookingType::Event && ! self::eventTypeId($eventType)) {
-            $errors[] = [1, msg('E-001')];
+            $errors[] = [1, self::notOneOf($eventType, EventType::choices()->pluck('name')->all())];
         }
         if (! self::branchId($branch)) {
-            $errors[] = [2, msg('E-001')];
+            $errors[] = [2, self::notOneOf($branch, Branch::choices()->pluck('name')->all())];
         }
         if ($name === '' && $phone === '') {
             $errors[] = [3, msg('E-001')];
@@ -174,7 +207,7 @@ class BookingsImport extends ImportKind
 
     public function commit(array $row): void
     {
-        [$type, $eventType, $branch, $name, $phone, $date, $from, $to, $venue, $price, $paid, $lines, $user] = $row;
+        [$type, $eventType, $branch, $name, $phone, $date, $from, $to, $venue, $price, $paid, $lines, $user] = self::tidy($row);
         $by = $this->user;
         $t = self::TYPES[$type];
         $branchId = self::branchId($branch);
@@ -182,7 +215,7 @@ class BookingsImport extends ImportKind
         $at = fn (string $cell, string $default) => $day->setTimeFromTimeString(AmmanTime::parseTime($cell) ?? $default);
         $responsible = $user !== '' ? self::userId($user) : $by?->id;
 
-        DB::transaction(function () use ($t, $eventType, $branchId, $name, $phone, $day, $from, $to, $at, $venue, $price, $paid, $lines, $responsible, $by) {
+        $this->created[] = DB::transaction(function () use ($t, $eventType, $branchId, $name, $phone, $day, $from, $to, $at, $venue, $price, $paid, $lines, $responsible, $by) {
             $times = $t === BookingType::Event
                 ? self::eventTimes($day, $from, $to)
                 : ['delivery_at' => $at($from, '12:00'), 'return_at' => $at($to, '12:00')];
@@ -219,6 +252,8 @@ class BookingsImport extends ImportKind
             }
 
             ConfirmationEffects::apply($b, $by);
+
+            return $b->id;
         });
     }
 
@@ -326,16 +361,5 @@ class BookingsImport extends ImportKind
     private static function userId(string $name): ?int
     {
         return self::byName(User::query()->where('is_active', true)->where('role', '!=', Role::WH->value)->pluck('name', 'id')->all(), $name);
-    }
-
-    /** @param  array<int, string>  $names  id => name */
-    private static function byName(array $names, string $name): ?int
-    {
-        if ($name === '') {
-            return null;
-        }
-        $id = array_search(ArabicText::normalize($name), array_map(fn ($n) => ArabicText::normalize($n), $names), true);
-
-        return $id === false ? null : (int) $id;
     }
 }

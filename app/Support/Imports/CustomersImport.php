@@ -19,6 +19,11 @@ class CustomersImport extends ImportKind
         return 'العملاء';
     }
 
+    public function screen(): string
+    {
+        return 'CUS-01';
+    }
+
     public function columns(): array
     {
         return ['الاسم', 'رقم الهاتف', 'رقم واتساب', 'المنطقة', 'مصدر العميل', 'ملاحظات'];

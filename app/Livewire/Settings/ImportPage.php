@@ -5,6 +5,7 @@ namespace App\Livewire\Settings;
 use App\Jobs\CheckImport;
 use App\Jobs\RunImport;
 use App\Livewire\Concerns\WithFormFeedback;
+use App\Models\Booking;
 use App\Models\ImportJob;
 use App\Support\AmmanTime;
 use App\Support\Audit;
@@ -49,6 +50,9 @@ class ImportPage extends Component
     {
         abort_unless(Gate::allows(AuditHistory::GATE), 403);
     }
+
+    /** Step 5 names this many of the bookings made; the rest are in the list. */
+    private const MADE = 50;
 
     /** «استيراد» of a list opens the page with its kind chosen, on «تنزيل القالب». */
     public function mount(): void
@@ -233,6 +237,8 @@ class ImportPage extends Component
             'kinds' => array_map(fn ($c) => (new $c)->label(), Imports::KINDS),
             'kind' => $kind,
             'job' => $job,
+            'made' => $this->step === 5 && $job?->record_ids
+                ? Booking::query()->with(['customer', 'eventType'])->whereKey($job->record_ids)->orderBy('id')->limit(self::MADE)->get() : collect(),
         ])->layout('components.layouts.app', ['title' => 'استيراد البيانات', 'screen' => 'SET-08']);
     }
 }

@@ -23,6 +23,11 @@ class FreelancersImport extends ImportKind
         return 'الفري لانسرز';
     }
 
+    public function screen(): string
+    {
+        return 'FRL-01';
+    }
+
     public function columns(): array
     {
         return ['الاسم', 'رقم واتساب', 'الأدوار', 'ملاحظات'];

@@ -729,4 +729,6 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 ## Import and export together (Leen, 30-12-2026; Zeina confirms by merging)
 - Every list SET-08 can import shows «استيراد» beside «تصدير»: `<x-list.import kind="items" />` after `<x-list.export />`. It opens SET-08 with the kind chosen (?type=) and shows only to the roles of SET-08 (SA, AD). A new import kind adds it to its list. Neither button is in the prototype on these screens.
 - SET-08 has «تصدير» too: the records of the chosen kind in the template's columns (ImportKind::rows(), written by ImportFile::template()), so the file can be uploaded again. A new kind writes rows() in the order of columns().
+- After an import, step 5 has a button to the kind's list (ImportKind::screen()), and for bookings a table with a link to each one made (import_jobs.record_ids, filled from ImportKind::$created).
+- The import reads what people really type (Leen, 30-12-2026): «السوق» for «فرع السوق», «800دينار», «لا يوجد» for an empty cell, and the booking type and event type written in each other's column (BookingsImport::tidy()). A wrong value of a fixed list says which values fit (IMP-ONEOF, our text until approved). A new kind uses ImportKind::byName(), amount() and notOneOf().
 - Lists with no import kind (finance, messages, suppliers, services …) keep «تصدير» alone.

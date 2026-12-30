@@ -23,6 +23,11 @@ class ProductsImport extends StockImport
         return 'المنتجات';
     }
 
+    public function screen(): string
+    {
+        return 'INV-03';
+    }
+
     public function columns(): array
     {
         return ['الاسم بالعربية', 'الاسم بالإنجليزية', 'النوع', 'الموقع', 'الكمية', 'التكلفة الافتتاحية', ...$this->priceColumns()];
@@ -65,6 +70,7 @@ class ProductsImport extends StockImport
     {
         [$name, $nameEn, $kind, $location, $qty, $cost] = $row;
         $qty = Digits::latin($qty);
+        $cost = self::amount($cost);
         $errors = [];
 
         if ($e = $this->nameError($name, $seen, fn ($n) => Product::nameTaken($n))) {
@@ -75,10 +81,10 @@ class ProductsImport extends StockImport
         }
         $k = self::kind($kind);
         if (! $k) {
-            $errors[] = [2, msg('E-001')];
+            $errors[] = [2, self::notOneOf($kind, ['جاهز', 'حسب الطلب'])];
         }
         if (! self::locationId($location)) {
-            $errors[] = [3, msg('E-001')];
+            $errors[] = [3, self::notOneOf($location, StockLocation::choices())];
         }
         if ($k === ProductKind::Ready) {
             if (! preg_match('/^\d{1,9}$/', $qty)) {
@@ -96,6 +102,7 @@ class ProductsImport extends StockImport
     {
         [$name, $nameEn, $kind, $location, $qty, $cost] = $row;
         $qty = Digits::latin($qty);
+        $cost = self::amount($cost);
         $ready = self::kind($kind) === ProductKind::Ready;
         $opening = $ready && $cost !== '' ? (int) Money::parse($cost) : null;
         $quantity = $ready ? (int) $qty : 0;

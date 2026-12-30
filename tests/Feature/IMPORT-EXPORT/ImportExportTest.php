@@ -16,6 +16,7 @@ use App\Models\Customer;
 use App\Models\EventType;
 use App\Models\Freelancer;
 use App\Models\FreelancerRole;
+use App\Models\ImportJob;
 use App\Models\InventoryItem;
 use App\Models\Product;
 use App\Models\Service;
@@ -26,6 +27,8 @@ use App\Support\Imports\ImportFile;
 use App\Support\Imports\Imports;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 
 uses(RefreshDatabase::class);
@@ -126,4 +129,52 @@ test('IMPORT-EXPORT upcoming bookings: confirmed, from today on, with their cata
         ->and($file[1])->toBe(['مناسبة', 'عرس', $branch->name, 'رهف', '', $day->format('d/m/Y'), '7:00 م', '11:00 م', 'قاعة', '650.5', '0', 'زفة نسائية × 2', $this->manager->name]);
     $seen = [];
     expect(Imports::make('bookings')->check($file[1], $seen))->toBe([]);
+});
+
+test('IMPORT-EXPORT a booking row typed the way people type it is understood', function () {
+    $a = Branch::create(['name' => 'فرع السوق', 'sort' => 1]);
+    Branch::create(['name' => 'فرع المول', 'sort' => 2]);
+    $wedding = EventType::firstOrCreate(['name' => 'عرس'], ['sort' => 1, 'is_active' => true]);
+    EventType::firstOrCreate(['name' => 'تخرج'], ['sort' => 2, 'is_active' => true]);
+    $date = CarbonImmutable::today('Asia/Amman')->addMonth()->format('d/m/Y');
+    $kind = Imports::make('bookings');
+    $kind->user = $this->manager;
+    $row = ['عرس', 'مناسبة', 'السوق', 'لانا احمد', '795236418', $date, '7:00م', '10:00م', 'القناطر', '800دينار', '50 د.أ', 'لا يوجد', '-'];
+    $seen = [];
+    expect($kind->check($row, $seen))->toBe([]);
+
+    $kind->commit($row);
+    $b = Booking::sole();
+    expect([$b->type, $b->event_type_id, $b->branch_id, $b->final_price_fils, $b->paid_fils, $b->responsible_user_id, $b->items()->count()])
+        ->toBe([BookingType::Event, $wedding->id, $a->id, 800000, 50000, $this->manager->id, 0]);
+
+    // the event type written twice is an event; two different ones, or one alone, are asked about
+    expect($kind->check(array_replace($row, [1 => 'عرس']), $seen))->toBe([])
+        ->and($kind->check(array_replace($row, [1 => 'تخرج']), $seen))->toBe([[0, msg('IMP-ONEOF', ['القيمة' => 'عرس', 'الخيارات' => 'مناسبة، تأجير'])]])
+        ->and($kind->check(array_replace($row, [1 => '']), $seen))->toHaveCount(1)
+        ->and($kind->check(array_replace($row, [2 => 'الشرق']), $seen))->toBe([[2, msg('IMP-ONEOF', ['القيمة' => 'الشرق', 'الخيارات' => 'فرع السوق، فرع المول'])]])
+        ->and($kind->check(array_replace($row, [2 => '']), $seen))->toBe([[2, msg('E-001')]]);
+});
+
+test('IMPORT-EXPORT after the import the page links to the bookings made, and to the list of any other kind', function () {
+    Storage::fake('imports');
+    Branch::create(['name' => 'فرع السوق', 'sort' => 1]);
+    EventType::firstOrCreate(['name' => 'عرس'], ['sort' => 1, 'is_active' => true]);
+    $date = CarbonImmutable::today('Asia/Amman')->addMonth()->format('d/m/Y');
+    $upload = function (string $kind, array $rows) {
+        $path = tempnam(sys_get_temp_dir(), 'imp');
+        ImportFile::template(Imports::make($kind), $path, $rows);
+        $file = UploadedFile::fake()->createWithContent('ملف.xlsx', file_get_contents($path));
+
+        return Livewire::actingAs($this->manager)->test(ImportPage::class)->call('pick', $kind)->call('next')->call('next')->set('file', $file)->call('import')->assertSet('step', 5);
+    };
+
+    $row = fn (string $branch) => ['مناسبة', 'عرس', $branch, 'لانا', '0795236418', $date, '19:00', '22:00', 'القناطر', '800', '50', '', ''];
+    $page = $upload('bookings', [$row('السوق'), $row('الشرق')]);
+    $b = Booking::sole();
+    expect(ImportJob::sole()->record_ids)->toBe([$b->id]);
+    $page->assertSee($b->number)->assertSeeHtml('href="'.route('bkg07', $b).'"')->assertSeeHtml('quick=up')->assertSee('عرض الحجوزات');
+
+    $upload('customers', [['هبة', '0791111111', '', '', '', '']])
+        ->assertDontSeeHtml('data-made')->assertSeeHtml('href="'.url('/customers').'"')->assertSee('عرض العملاء');
 });

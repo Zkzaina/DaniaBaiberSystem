@@ -33,12 +33,7 @@ abstract class StockImport extends ImportKind
     /** The active stock location with this name, or null. */
     protected static function locationId(string $name): ?int
     {
-        if ($name === '') {
-            return null;
-        }
-        $id = array_search(ArabicText::normalize($name), array_map(fn ($n) => ArabicText::normalize($n), StockLocation::choices()), true);
-
-        return $id === false ? null : (int) $id;
+        return self::byName(StockLocation::choices(), $name);
     }
 
     /**
@@ -50,7 +45,7 @@ abstract class StockImport extends ImportKind
     {
         $errors = [];
         foreach (array_values($this->branches()) as $i => $name) {
-            $cell = $row[$from + $i] ?? '';
+            $cell = self::amount($row[$from + $i] ?? '');
             if ($cell === '') {
                 $errors[] = [$from + $i, msg('E-001')];
             } elseif (($fils = Money::parse($cell)) === null || $fils < 0) {
@@ -74,7 +69,7 @@ abstract class StockImport extends ImportKind
     {
         $out = [];
         foreach (array_keys($this->branches()) as $i => $branchId) {
-            $out[$branchId] = (int) Money::parse($row[$from + $i]);
+            $out[$branchId] = (int) Money::parse(self::amount($row[$from + $i]));
         }
 
         return $out;
