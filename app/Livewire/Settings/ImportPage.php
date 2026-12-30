@@ -4,16 +4,14 @@ namespace App\Livewire\Settings;
 
 use App\Jobs\CheckImport;
 use App\Jobs\RunImport;
+use App\Livewire\Concerns\ExportsImportKind;
 use App\Livewire\Concerns\WithFormFeedback;
 use App\Models\Booking;
 use App\Models\ImportJob;
-use App\Support\AmmanTime;
-use App\Support\Audit;
 use App\Support\AuditHistory;
 use App\Support\Imports\Importer;
-use App\Support\Imports\ImportFile;
 use App\Support\Imports\Imports;
-use Carbon\CarbonImmutable;
+use App\Support\Navigation;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Locked;
@@ -32,7 +30,7 @@ use Throwable;
  */
 class ImportPage extends Component
 {
-    use WithFileUploads, WithFormFeedback;
+    use ExportsImportKind, WithFileUploads, WithFormFeedback;
 
     public const STEPS = ['نوع البيانات', 'تنزيل القالب', 'رفع الملف', 'المعاينة والتحقق', 'الاستيراد'];
 
@@ -45,6 +43,13 @@ class ImportPage extends Component
 
     #[Locked]
     public ?int $importId = null;
+
+    /** Opened by «استيراد» of a list: its kind, and the address «رجوع» goes back to (Leen, 30-12-2026). */
+    #[Locked]
+    public string $listKind = '';
+
+    #[Locked]
+    public string $listUrl = '';
 
     public function boot(): void
     {
@@ -59,9 +64,19 @@ class ImportPage extends Component
     {
         $type = request()->query('type');
         if (is_string($type) && Imports::has($type)) {
-            $this->type = $type;
+            $this->type = $this->listKind = $type;
             $this->step = 2;
+            // the address she came from keeps the tab and the page of the list; any other address is not used
+            $list = route(Navigation::routeName(Imports::make($type)->screen()));
+            $from = url()->previous();
+            $this->listUrl = Str::before($from, '?') === $list ? $from : $list;
         }
+    }
+
+    /** Whether «رجوع» leaves SET-08 for the list: from the step the list opened, step 1, or the end. */
+    public function backLeaves(): bool
+    {
+        return $this->listUrl !== '' && ($this->step === 1 || $this->step === 5 || ($this->step === 2 && $this->type === $this->listKind));
     }
 
     /** «تصدير»: the records of the chosen kind in the template's columns (S-003); E-019 when there are none. */
@@ -73,23 +88,7 @@ class ImportPage extends Component
             return null;
         }
 
-        $kind = Imports::make($this->type);
-        $rows = collect($kind->rows());
-        if ($rows->isEmpty()) {
-            $this->toast(msg('E-019'), 'e');
-
-            return null;
-        }
-
-        $path = tempnam(sys_get_temp_dir(), 'dania-xlsx');
-        ImportFile::template($kind, $path, $rows);
-        Audit::log(Audit::EXPORT, null, ['list' => $kind->label(), 'search' => '', 'filters' => [], 'rows' => $rows->count()]);
-        $this->toast(msg('S-003'));
-
-        return response()->streamDownload(function () use ($path) {
-            readfile($path);
-            @unlink($path);
-        }, $kind->label().'_'.CarbonImmutable::now(AmmanTime::ZONE)->format('Y-m-d').'.xlsx', ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']);
+        return $this->exportKind(Imports::make($this->type));
     }
 
     public function pick(string $type): void
@@ -191,7 +190,15 @@ class ImportPage extends Component
     /** #5 «رجوع» (C-001 is asked in the page once a file is uploaded). */
     public function back(): void
     {
-        if ($this->job()?->running() || $this->step === 1 || $this->step === 5) {
+        if ($this->job()?->running()) {
+            return;
+        }
+        if ($this->backLeaves()) {
+            $this->redirect($this->listUrl);
+
+            return;
+        }
+        if ($this->step === 1 || $this->step === 5) {
             return;
         }
         if ($this->step === 4) {

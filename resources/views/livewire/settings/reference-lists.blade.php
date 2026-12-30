@@ -9,7 +9,7 @@
         <script src="{{ asset('js/dania-sortable.js') }}?v={{ filemtime(public_path('js/dania-sortable.js')) }}"></script>
     @endassets
 
-    <div class="ph"><h2>القوائم المرجعية</h2></div>
+    <div class="ph"><h2>القوائم المرجعية</h2><div class="bar"><x-list.export /><x-list.import kind="lists" /></div></div>
 
     <div class="tabs" role="tablist">
         @foreach (Page::TABS as $key => [, $label])

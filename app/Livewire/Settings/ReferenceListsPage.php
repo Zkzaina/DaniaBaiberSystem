@@ -4,6 +4,7 @@ namespace App\Livewire\Settings;
 
 use App\Enums\AutoFill;
 use App\Exceptions\VersionConflict;
+use App\Livewire\Concerns\ExportsImportKind;
 use App\Livewire\Concerns\WithFormFeedback;
 use App\Models\ContractElement;
 use App\Models\CostumeColor;
@@ -13,6 +14,7 @@ use App\Models\OrganizationCategory;
 use App\Models\ViolationType;
 use App\Rules\Amount;
 use App\Support\Audit;
+use App\Support\Imports\ReferenceListsImport;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -31,7 +33,7 @@ use Livewire\Component;
  */
 class ReferenceListsPage extends Component
 {
-    use WithFormFeedback;
+    use ExportsImportKind, WithFormFeedback;
 
     /** tab => [model, tab name], in the prototype's order. */
     public const TABS = [
@@ -80,6 +82,12 @@ class ReferenceListsPage extends Component
             $this->tab = 'event-types';
         }
         $this->load();
+    }
+
+    /** «تصدير»: the six lists in one file, in the columns of their import (Leen, 30-12-2026). */
+    public function export()
+    {
+        return $this->exportKind(new ReferenceListsImport);
     }
 
     /* ---------- #1 tabs ---------- */

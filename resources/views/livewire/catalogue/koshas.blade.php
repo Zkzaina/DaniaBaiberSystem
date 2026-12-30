@@ -10,6 +10,7 @@
         <div class="bar">
             <a class="btn" href="{{ route('cat04.new') }}" data-new><x-icon name="plus" /> كوشة</a>
             <x-list.export />
+            <x-list.import kind="koshas" />
         </div>
     </div>
 

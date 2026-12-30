@@ -1,5 +1,6 @@
 {{-- SET-08 · استيراد البيانات (US-015-a), as the prototype: the steps, one card per step, «رجوع» / «البدء من جديد» /
-     «التالي» below. While the check or the import runs: a progress bar, polling, and the browser asks before the tab closes. --}}
+     «التالي» below. While the check or the import runs: a progress bar, polling, and the browser asks before the tab closes.
+     «رجوع» is data-step-back: data-back belongs to the header's button and leaves the page (dania.js). --}}
 @php
     use App\Livewire\Settings\ImportPage as Page;
     use App\Models\ImportJob;
@@ -86,8 +87,8 @@
     </section>
 
     <div class="row" style="gap:8px">
-        @if ($step > 1 && $step < 5)
-            <button type="button" class="btn o" data-back @disabled($running)
+        @if (($step > 1 && $step < 5) || $this->backLeaves())
+            <button type="button" class="btn o" data-step-back @disabled($running)
                     x-on:click="@if ($hasFile) Dania.confirm({ code: 'C-001', title: 'رجوع', then: () => $wire.back() }) @else $wire.back() @endif">رجوع</button>
         @endif
         @if ($step > 1)

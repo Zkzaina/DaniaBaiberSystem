@@ -4,7 +4,6 @@ namespace App\Support\Imports;
 
 use App\Models\Branch;
 use App\Models\StockLocation;
-use App\Support\ArabicText;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\Model;
 
@@ -73,21 +72,5 @@ abstract class StockImport extends ImportKind
         }
 
         return $out;
-    }
-
-    /** A name already in the catalogue, or repeated from an earlier row of the file, is E-014. */
-    protected function nameError(string $name, array &$seen, callable $taken): ?string
-    {
-        if ($name === '') {
-            return msg('E-001');
-        }
-        if (mb_strlen($name) > 100) {
-            return msg('E-009', ['الحد' => 100]);
-        }
-        $key = 'name:'.ArabicText::normalize($name);
-        $error = isset($seen[$key]) || $taken($name) ? msg('E-014') : null;
-        $seen[$key] = true;
-
-        return $error;
     }
 }
