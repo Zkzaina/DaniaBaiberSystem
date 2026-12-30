@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>يوم في محل المناسبات</title>
+<meta name="claude:search" content="Second Arabic landing page design for an events and weddings management system. Opens with a role switcher that shows the manager's, the employee's and the warehouse keeper's phone screens, then a wedding day hour by hour and a comparison with notebooks and chat groups. Bright saffron, plum and fuchsia with a cross-stitch pattern. Also: product page, صفحة تعريف بالنظام.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@600;700&family=Tajawal:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1d0b22);--ink:light-dark(#2d0f36,#fbeefc);--soft:light-dark(#69506f,#ceb4d3);--line:light-dark(#e8dcea,#47294e);--pink:light-dark(#c4124f,#ff86ab);--sun:#ffc83f;--plum:#2d0f36}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.75 Tajawal,Tahoma,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"El Messiri",Tahoma,sans-serif;margin:0;text-wrap:balance}
+h1{font-size:clamp(37px,5.2vw,52px);line-height:1.3;font-weight:700}h2{font-size:clamp(30px,3.8vw,44px);line-height:1.35;font-weight:700}h3{font-size:22px;line-height:1.5;font-weight:600}
+p{margin:0;max-width:60ch}ul,ol{list-style:none;margin:0;padding:0}img{display:block;max-width:100%;height:auto}
+.in{max-width:1240px;margin-inline:auto}.band{padding:clamp(48px,7vw,96px) max(5vw,16px)}
+.sun{background:var(--sun);color:var(--plum);position:relative;overflow:hidden}
+#stitch{position:absolute;inset-block:0;inset-inline-end:0;width:58%;height:100%;color:#f0a91a}
+.sun .in{position:relative}.top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-weight:600;padding-block:18px}
+.sun.band{padding-top:0;padding-bottom:0}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,5vw,80px);align-items:center;padding-block:12px 0}
+.hero p{font-size:19px;margin-top:18px}
+fieldset{border:0;margin:28px 0 0;padding:0}legend{font-weight:600;margin-bottom:10px;padding:0}
+.who{display:flex;flex-wrap:wrap;gap:8px}.who label{position:relative;display:flex;align-items:center;min-height:48px;padding-inline:22px;border:2px solid var(--plum);border-radius:8px;font-weight:600;cursor:pointer}
+.who input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}.who label:has(:checked){background:var(--plum);color:#fff}.who label:has(:focus-visible){outline:3px solid #fff;outline-offset:2px}
+.say{min-height:5.4em;margin-top:16px}.say p{display:none;font-size:17px;margin:0}
+.phone{width:min(330px,82%);margin-inline:auto;height:clamp(430px,48vw,570px);overflow:hidden;border:9px solid var(--plum);border-bottom:0;border-radius:36px 36px 0 0;background:#fffaf0}
+.phone img{display:none;width:100%}
+.sun:has(#r1:checked) .v1,.sun:has(#r2:checked) .v2,.sun:has(#r3:checked) .v3{display:block}
+.day{margin-top:40px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0 28px}
+.day time{display:block;font:700 34px/1.2 "El Messiri",Tahoma,sans-serif;color:var(--pink);padding-bottom:12px;border-bottom:4px solid var(--sun);margin-bottom:14px}
+.day p,.more p{color:var(--soft);font-size:16px;margin-top:4px}
+.plum{background:var(--plum);color:#fff}.vs{margin-top:36px}
+.vs li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(16px,4vw,56px);padding-block:20px;border-top:1px solid #ffffff33;align-items:center}
+.vs s{text-decoration:none;color:#d3b9d9}.vs b{font-weight:500;font-size:19px;background:var(--sun);color:var(--plum);padding:12px 18px;border-radius:8px}
+.vs .cap{padding-block:0 12px;border:0;font-weight:600}
+.kinds{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:clamp(24px,5vw,72px)}
+.more{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 44px}.more li{border-top:1px solid var(--line);padding-top:16px}
+.end{background:#c4124f;color:#fff;text-align:center}.end p{margin:14px auto 0;font-size:19px}
+.btn{display:inline-flex;align-items:center;min-height:50px;margin-top:26px;padding-inline:26px;border-radius:8px;background:#fff;color:var(--plum);font-weight:600;text-decoration:none}[hidden]{display:none!important}
+footer{background:var(--plum);color:#e6d3ea;padding:22px max(5vw,16px);font-size:15px}
+@media(max-width:900px){.day{grid-template-columns:minmax(0,1fr);gap:26px}.day li{display:grid;grid-template-columns:86px minmax(0,1fr);gap:16px}.day time{font-size:26px;border-bottom:0;border-inline-end:4px solid var(--sun);margin:0;padding:0}.kinds{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:680px){.hero{grid-template-columns:minmax(0,1fr)}#stitch{width:100%;inset-block:auto 0;height:400px}.phone{height:430px}.say{min-height:0}.vs li{grid-template-columns:minmax(0,1fr);gap:10px}.vs .cap{display:none}.more{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header class="band sun"><svg id="stitch" aria-hidden="true"></svg><div class="in">
+<div class="top"><span>نظام إدارة المناسبات</span><span>Baianati</span></div>
+<div class="hero"><div><h1>اليوم عندك ست مناسبات. من جاهز، ومن ناقص؟</h1><p>نظام عربي لمحلات الأعراس والمناسبات يجيبك من هاتفك، ويعطي كل شخص في الفريق شاشته.</p>
+<fieldset><legend>افتح شاشة</legend><div class="who"><label><input type="radio" name="r" id="r1" checked>المديرة</label><label><input type="radio" name="r" id="r2">الموظفة</label><label><input type="radio" name="r" id="r3">المستودع</label></div></fieldset>
+<div class="say" aria-live="polite"><p class="v1">مناسبات اليوم والأسبوع، والحجوزات التي بلا فريق، والمبالغ المتبقية.</p><p class="v2">مواعيد يومها بالترتيب، وما يحتاج متابعة منها.</p><p class="v3">ماذا يجهّز وكم قطعة، مع صورة قبل التأكيد. بلا أسعار ولا أسماء عملاء.</p></div></div>
+<div class="phone"><img class="v1" src="img/m-dash.webp" width="780" height="1600" alt="لوحة التحكم على هاتف المديرة: ست مناسبات اليوم"><img class="v2" src="img/m-today.webp" width="780" height="1600" alt="شاشة يومي على هاتف الموظفة"><img class="v3" src="img/m-prep.webp" width="780" height="1600" alt="مهمة تجهيز على هاتف المستودع"></div></div>
+</div></header>
+
+<main>
+<section class="band"><div class="in"><h2>يوم عرس واحد، ساعة بساعة</h2><ol class="day">
+<li><time>8:00</time><div><h3>ملخص الصباح</h3><p>يصل المديرة عدد حجوزات اليوم وما يحتاج متابعة منها.</p></div></li>
+<li><time>10:30</time><div><h3>الأغراض جاهزة</h3><p>المستودع يصوّر الكوشة والكراسي ويؤكد، فيصل الخبر للموظفة.</p></div></li>
+<li><time>13:00</time><div><h3>آخر دفعة</h3><p>العميلة تدفع المتبقي، ويطبع لها وصل في لحظتها.</p></div></li>
+<li><time>19:00</time><div><h3>الحفلة</h3><p>العنوان والفريق وعناصر الحفل في صفحة حجز واحدة.</p></div></li>
+<li><time>22:00</time><div><h3>تسكير الصندوق</h3><p>المقبوض والمدفوع والصافي، ثم يُقفل اليوم.</p></div></li>
+</ol></div></section>
+
+<section class="band plum"><div class="in"><h2>ما الذي يتغير في محلك</h2><ul class="vs">
+<li class="cap"><span>دفتر ومجموعات واتساب</span><span>مع النظام</span></li>
+<li><s>الكوشة نفسها محجوزة لعرسين، وتكتشفون يوم الحفلة.</s><b>تنبيه عند إضافة الكوشة إذا كان وقتها مشغولًا.</b></li>
+<li><s>كم دفعت العميلة؟ نبحث في الرسائل.</s><b>الإجمالي والمدفوع والمتبقي أعلى كل حجز.</b></li>
+<li><s>رجعت الأغراض ناقصة، ولا أحد يعرف متى.</s><b>صور عند الخروج وصور عند الرجوع.</b></li>
+<li><s>تأجّل العرس، ونسينا أن نخبر المصوّر.</s><b>التأجيل يجهّز رسالة لكل فري لانسر ومورد في الحجز.</b></li>
+</ul></div></section>
+
+<section class="band"><div class="in kinds"><h2>أعراس وحنة وتأجير وبيع، في نظام واحد</h2><ul class="more">
+<li><h3>عقد ووصل PDF</h3><p>بشعار المحل وشروطه، للطباعة أو الإرسال.</p></li>
+<li><h3>موقع للعملاء</h3><p>بالعربية والإنجليزية، والطلب منه عبر واتساب.</p></li>
+<li><h3>عمولات ومستحقات</h3><p>للموظفات والفري لانسرز والموردين.</p></li>
+<li><h3>نقاط ولاء</h3><p>تجمعها العميلة وتدفع بها لاحقًا.</p></li>
+<li><h3>تقارير إكسل</h3><p>لكل فرع أو للفروع معًا.</p></li>
+<li><h3>نقل بياناتك</h3><p>العملاء والحجوزات القادمة من ملف إكسل.</p></li>
+</ul></div></section>
+
+<section class="band end"><div class="in"><h2>جرّبه على يوم من أيام محلك</h2><p>يعرضه لك فريق Baianati مباشرة على حجوزات تشبه حجوزاتك.</p><a class="btn" id="wa" hidden>تواصل عبر واتساب</a></div></section>
+</main>
+<footer><div class="in">Baianati · الشاشات من النظام نفسه، والأسماء والمواعيد فيها للعرض. رسائل واتساب التلقائية تحتاج ربطًا بحساب Meta باسم المحل.</div></footer>
+<script>
+{
+  // The WhatsApp number for enquiries, digits only with the country code. Empty: no button is shown.
+  const PHONE = '';
+  const wa = document.getElementById('wa');
+  if (PHONE) { wa.href = 'https://wa.me/' + PHONE; wa.hidden = false; }
+
+  // The cross-stitch star, repeated: each 1 is one stitch (a quarter of the star, mirrored twice).
+  const Q = ['0000001', '0001001', '0011101', '0111011', '0011110', '0001101', '1101011'];
+  const half = Q.map(r => r + [...r].reverse().join('').slice(1)), star = [...half, ...half.slice(0, -1).reverse()];
+  const cells = star.flatMap((r, y) => [...r].map((c, x) => c === '1' ? `<path d="M${x * 14 + 2} ${y * 14 + 2}l10 10m0-10l-10 10"/>` : '')).join('');
+  document.getElementById('stitch').innerHTML = `<defs><pattern id="s" width="210" height="210" patternUnits="userSpaceOnUse"><g stroke="currentColor" stroke-width="4.5" stroke-linecap="square" fill="none">${cells}</g></pattern></defs><rect width="100%" height="100%" fill="url(#s)"/>`;
+}
+</script>
+</body>
+</html>
