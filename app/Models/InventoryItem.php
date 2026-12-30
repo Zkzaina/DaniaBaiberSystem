@@ -6,6 +6,7 @@ use App\Enums\LineType;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\AuditsExtraRows;
 use App\Models\Concerns\HasBranchPrices;
+use App\Models\Concerns\MarksDemo;
 use App\Models\Concerns\Versioned;
 use App\Support\ArabicText;
 use Illuminate\Database\Eloquent\Builder;
@@ -28,6 +29,7 @@ class InventoryItem extends Model
         AuditsExtraRows::auditChangedRows insteadof Audited;
     }
     use HasBranchPrices, HasFactory, SoftDeletes, Versioned;
+    use MarksDemo;
 
     /** The media collection of its photos (the first is the thumbnail). */
     public const PHOTOS = 'photos';

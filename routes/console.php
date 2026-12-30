@@ -160,6 +160,19 @@ Artisan::command('push:keys', function () {
 
 // The shared demo data of docs/demo-data/demo-data.xlsx (App\Support\DemoData): the same customers, catalogue and bookings on
 // every development machine. Adds only what is missing; never on a real server, never with a real WhatsApp provider.
+Artisan::command('demo:mark {file? : Another workbook with the same sheets}', function () {
+    if (! app()->environment('local', 'testing')) {
+        $this->error('Only on a development machine.');
+
+        return 1;
+    }
+    $path = $this->argument('file') ?? base_path('docs/demo-data/demo-data.xlsx');
+    foreach (DemoData::markExisting($path) as $sheet => $count) {
+        $this->line($sheet.': '.$count);
+    }
+    $this->info('Done. The demo records are marked.');
+})->purpose('Mark the demo records already in the database with the «تجريبي» badge (no rows created or changed)');
+
 Artisan::command('demo:load {file? : Another workbook with the same sheets}', function () {
     if (! app()->environment('local', 'testing') || config('services.whatsapp.driver') !== 'log') {
         $this->error('Only on a development machine with the «log» WhatsApp driver.');

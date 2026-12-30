@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\BookingStatus;
 use App\Models\Concerns\Audited;
+use App\Models\Concerns\MarksDemo;
 use App\Models\Concerns\Versioned;
 use App\Support\AmmanTime;
 use App\Support\Audit;
@@ -27,6 +28,7 @@ class Freelancer extends Model
     use Audited { auditValue as auditValueOf;
         auditChangedRows as auditFieldRows; }
     use HasFactory, SoftDeletes, Versioned;
+    use MarksDemo;
 
     protected $fillable = ['name', 'whatsapp', 'notes', 'is_active'];
 

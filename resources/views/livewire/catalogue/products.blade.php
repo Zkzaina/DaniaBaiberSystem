@@ -44,7 +44,7 @@
                     @foreach ($this->listRows as $p)
                         <tr data-row="{{ $p->id }}" wire:key="r{{ $p->id }}" @class(['clk', 'dim' => ! $p->is_active]) x-data x-on:click="location.href = @js(route('inv04', $p->id))">
                             <td>@include('livewire.catalogue.partials.thumb', ['row' => $p])</td>
-                            <td><b>{{ $p->name }}</b>@if ($p->name_en)<div class="small muted" dir="ltr" style="text-align:right">{{ $p->name_en }}</div>@endif</td>
+                            <td><b>{{ $p->name }}</b>@if ($p->is_demo)<x-demo-tag />@endif@if ($p->name_en)<div class="small muted" dir="ltr" style="text-align:right">{{ $p->name_en }}</div>@endif</td>
                             <td>{{ $p->kind->label() }}</td>
                             <td>{{ $p->location?->name }}</td>
                             <td class="num">@if ($p->isReady())<span @class(['err-t' => $p->quantity <= 0])>{{ $p->quantity }}</span>@else<span class="muted">—</span>@endif</td>
@@ -65,7 +65,7 @@
                 <article @class(['card bcard clk', 'dim' => ! $p->is_active]) data-card="{{ $p->id }}" wire:key="c{{ $p->id }}" x-data x-on:click="location.href = @js(route('inv04', $p->id))">
                     <div class="row" style="padding-inline-end:40px;gap:10px">
                         @include('livewire.catalogue.partials.thumb', ['row' => $p, 'big' => true])
-                        <span class="grow"><b>{{ $p->name }}</b><br>
+                        <span class="grow"><b>{{ $p->name }}</b>@if ($p->is_demo)<x-demo-tag />@endif<br>
                             <span class="small muted">{{ $p->location?->name }} · {{ $p->isReady() ? 'جاهز · الكمية '.$p->quantity : 'حسب الطلب' }}</span><br>
                             <span class="small num">{{ $branches->map(fn ($b) => str_replace('فرع ', '', $b->name).' '.money((int) $p->{'price_'.$b->id}))->implode(' · ') }}</span></span>
                         @unless ($p->is_active)<span class="bd st-draft">معطّل</span>@endunless

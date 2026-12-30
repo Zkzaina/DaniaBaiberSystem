@@ -63,7 +63,7 @@
                 <tbody>
                     @foreach ($this->listRows as $b)
                         <tr data-row="{{ $b->id }}" wire:key="r{{ $b->id }}" class="clk" x-data x-on:click="location.href = @js(route('bkg07', $b->id))">
-                            <td class="num" dir="ltr" style="text-align:right"><b>{{ $b->number }}</b></td>
+                            <td class="num" dir="ltr" style="text-align:right"><b>{{ $b->number }}</b>@if ($b->is_demo)<x-demo-tag />@endif</td>
                             <td>@include('livewire.bookings.partials.type-tag', ['b' => $b])</td>
                             <td>{{ $b->eventType?->name ?? '—' }}</td>
                             <td class="num">@foreach (BookingsPage::whenLines($b) as $line){{ $line }}@unless ($loop->last)<br>@endunless @endforeach</td>
@@ -87,7 +87,7 @@
                 <article class="card bcard clk" data-card="{{ $b->id }}" wire:key="c{{ $b->id }}" tabindex="0"
                          x-data x-on:click="location.href = @js(route('bkg07', $b->id))" x-on:keydown.enter.self="location.href = @js(route('bkg07', $b->id))">
                     <div class="row" style="padding-inline-end:40px;flex-wrap:wrap">
-                        <b class="num" dir="ltr">{{ $b->number }}</b>@include('livewire.bookings.partials.type-tag', ['b' => $b])
+                        <b class="num" dir="ltr">{{ $b->number }}</b>@if ($b->is_demo)<x-demo-tag />@endif@include('livewire.bookings.partials.type-tag', ['b' => $b])
                         @if ($b->eventType)<span class="muted">· {{ $b->eventType->name }}</span>@endif
                     </div>
                     <div class="num"><b>{{ BookingsPage::when($b) }}</b></div>

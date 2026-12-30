@@ -37,7 +37,7 @@
                 <tbody>
                     @foreach ($this->listRows as $c)
                         <tr data-row="{{ $c->id }}" wire:key="r{{ $c->id }}" class="clk" x-data x-on:click="location.href = @js(route('cus03', $c->id))">
-                            <td><b>{{ $c->displayName() }}</b></td>
+                            <td><b>{{ $c->displayName() }}</b>@if ($c->is_demo)<x-demo-tag />@endif</td>
                             <td class="num">@if ($c->phone)<span dir="ltr">{{ Phone::format($c->phone) }}</span>@else<span class="muted">—</span>@endif</td>
                             <td>{{ $c->area ?: '—' }}</td>
                             <td>{{ $c->source?->label() ?? '—' }}</td>

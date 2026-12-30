@@ -59,6 +59,7 @@ const FOUNDATION_DEPENDENTS = [
     '2026_12_31_100027_add_event_day_to_messages',   // US-061-b with US-040 (messages.event_day, reminder_key with the day)
     '2026_12_31_100028_add_handover_times_to_bookings',   // US-046 (bookings.delivered_at/by, collected_at/by)
     '2026_12_31_100029_add_provider_template_to_messages',   // US-090 (messages.provider_template, beside the keys above)
+    '2026_12_31_100030_add_is_demo_to_records',   // demo badge (is_demo on the records of the demo data, team approval 30-12-2026)
 ];
 
 const FOUNDATION_TABLES = [

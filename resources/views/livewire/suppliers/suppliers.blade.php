@@ -32,7 +32,7 @@
                 <tbody>
                     @foreach ($this->listRows as $s)
                         <tr data-row="{{ $s->id }}" wire:key="r{{ $s->id }}" @class(['clk', 'dim' => ! $s->is_active]) x-data x-on:click="location.href = @js(route('sup03', $s->id))">
-                            <td><b>{{ $s->name }}</b></td>
+                            <td><b>{{ $s->name }}</b>@if ($s->is_demo)<x-demo-tag />@endif</td>
                             <td>{{ $s->supplies ?: '—' }}</td>
                             <td class="num">@if ($s->phone)<span dir="ltr">{{ Phone::format($s->phone) }}</span>@else<span class="muted">—</span>@endif</td>
                             <td class="num">@if ($remaining($s) > 0)<b class="warn-t">{{ money($remaining($s)) }}</b>@else<span class="muted">{{ money(0) }}</span>@endif</td>
@@ -46,7 +46,7 @@
         <div class="only-mob">
             @foreach ($this->listCards as $s)
                 <article @class(['card', 'bcard', 'clk', 'dim' => ! $s->is_active]) data-card="{{ $s->id }}" wire:key="c{{ $s->id }}" x-data x-on:click="location.href = @js(route('sup03', $s->id))">
-                    <div class="row" style="padding-inline-end:40px"><b>{{ $s->name }}</b><span class="grow"></span>@unless ($s->is_active)<span class="bd st-draft">معطّل</span>@endunless</div>
+                    <div class="row" style="padding-inline-end:40px"><b>{{ $s->name }}</b>@if ($s->is_demo)<x-demo-tag />@endif<span class="grow"></span>@unless ($s->is_active)<span class="bd st-draft">معطّل</span>@endunless</div>
                     <div class="small muted">{{ $s->supplies ?: '—' }}</div>
                     <div class="small"><span class="num" dir="ltr">{{ $s->phone ? Phone::format($s->phone) : 'بدون رقم' }}</span> · المتبقي <b class="num">{{ money($remaining($s)) }}</b></div>
                     <div class="card-acts" x-on:click.stop>@include('livewire.suppliers.suppliers-menu', ['s' => $s])</div>

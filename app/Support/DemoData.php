@@ -83,11 +83,50 @@ final class DemoData
         $this->now = CarbonImmutable::now(AmmanTime::ZONE);
     }
 
+    /** True while the loader creates rows: MarksDemo then flags each new record as demo (is_demo). */
+    public static bool $marking = false;
+
+    /**
+     * Flags the demo records that are already in the database (from an earlier load), by the same keys the loader uses:
+     * phone, name or booking number. Creates nothing and changes no other field. Returns the count per sheet.
+     *
+     * @return array<string, int>
+     */
+    public static function markExisting(string $path): array
+    {
+        $self = new self($path, '');
+        $counts = [];
+        $keys = [
+            'العملاء' => [Customer::class, fn ($r) => Phone::parse($r['رقم الهاتف']) ? ['phone' => Phone::parse($r['رقم الهاتف'])] : ['name' => $r['الاسم']]],
+            'الفري لانسرز' => [Freelancer::class, fn ($r) => ['whatsapp' => Phone::parse($r['رقم واتساب'])]],
+            'الموردون' => [Supplier::class, fn ($r) => ['name' => $r['الاسم']]],
+            'الأغراض' => [InventoryItem::class, fn ($r) => ['name' => $r['الاسم بالعربية']]],
+            'المنتجات' => [Product::class, fn ($r) => ['name' => $r['الاسم بالعربية']]],
+            'الخدمات' => [Service::class, fn ($r) => ['name' => $r['الاسم بالعربية']]],
+            'الكوشات' => [Kosha::class, fn ($r) => ['name' => $r['الاسم بالعربية']]],
+            'الباقات' => [Package::class, fn ($r) => ['name' => $r['الاسم بالعربية']]],
+            'الحجوزات' => [Booking::class, fn ($r) => ['number' => $r['الرقم']]],
+        ];
+        foreach ($keys as $sheet => [$class, $where]) {
+            $counts[$sheet] = 0;
+            foreach ($self->rows($sheet) as $row) {
+                $key = $where($row);
+                if (in_array('', $key, true) || in_array(null, $key, true)) {
+                    continue;
+                }
+                $counts[$sheet] += $class::query()->where($key)->where('is_demo', false)->update(['is_demo' => true]);
+            }
+        }
+
+        return $counts;
+    }
+
     /** @return array<string, int> sheet name => rows added */
     public static function load(string $path, string $password, ?Closure $progress = null): array
     {
         $self = new self($path, $password);
         $user = auth()->user();
+        self::$marking = true;
         try {
             foreach (['المستخدمون' => 'users', 'العملاء' => 'customers', 'الفري لانسرز' => 'freelancers', 'الموردون' => 'suppliers',
                 'الأغراض' => 'items', 'المنتجات' => 'products', 'الخدمات' => 'services', 'الكوشات' => 'koshas', 'الباقات' => 'packages',
@@ -101,6 +140,7 @@ final class DemoData
                 $progress && $progress($sheet, $self->added[$sheet]);
             }
         } finally {
+            self::$marking = false;
             self::clock(null);
             $user ? auth()->setUser($user) : auth()->forgetUser();
         }

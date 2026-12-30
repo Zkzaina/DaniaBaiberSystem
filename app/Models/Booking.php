@@ -8,6 +8,7 @@ use App\Enums\BookingType;
 use App\Enums\TransportType;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\AuditsExtraRows;
+use App\Models\Concerns\MarksDemo;
 use App\Models\Concerns\Versioned;
 use App\Support\Audit;
 use Illuminate\Database\Eloquent\Builder;
@@ -31,6 +32,7 @@ class Booking extends Model
         AuditsExtraRows::auditChangedRows insteadof Audited;
     }
     use HasFactory, SoftDeletes, Versioned;
+    use MarksDemo;
 
     /** BKG-03 field 11 «صور مرفقة» (CMP-06, up to 10). */
     public const PHOTOS = 'attachments';
