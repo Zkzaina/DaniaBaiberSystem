@@ -23,6 +23,11 @@ class FreelancersImport extends ImportKind
         return 'الفري لانسرز';
     }
 
+    public function screen(): string
+    {
+        return 'FRL-01';
+    }
+
     public function columns(): array
     {
         return ['الاسم', 'رقم واتساب', 'الأدوار', 'ملاحظات'];
@@ -35,6 +40,14 @@ class FreelancersImport extends ImportKind
             ['رقم واتساب', 'إلزامي؛ الرقم الموجود يُتخطى كمكرر'],
             ['الأدوار', 'مفصولة بفاصلة، مثل: طبالة، عضو فرقة'],
         ];
+    }
+
+    /** The active freelancers: a disabled one would come back active. */
+    public function rows(): iterable
+    {
+        foreach (Freelancer::query()->where('is_active', true)->with('roles')->orderBy('id')->lazy(500) as $f) {
+            yield [(string) $f->name, Phone::format($f->whatsapp), $f->roles->pluck('name')->implode('، '), (string) $f->notes];
+        }
     }
 
     public function check(array $row, array &$seen): array

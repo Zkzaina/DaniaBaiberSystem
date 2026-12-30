@@ -23,6 +23,11 @@ class ProductsImport extends StockImport
         return 'المنتجات';
     }
 
+    public function screen(): string
+    {
+        return 'INV-03';
+    }
+
     public function columns(): array
     {
         return ['الاسم بالعربية', 'الاسم بالإنجليزية', 'النوع', 'الموقع', 'الكمية', 'التكلفة الافتتاحية', ...$this->priceColumns()];
@@ -49,10 +54,23 @@ class ProductsImport extends StockImport
         };
     }
 
+    /** The active products with the quantity they have now; the cost is today's average cost, which an opening cost starts (A-71). */
+    public function rows(): iterable
+    {
+        foreach (Product::query()->where('is_active', true)->with(['prices', 'location'])->orderBy('id')->lazy(500) as $p) {
+            $ready = $p->kind === ProductKind::Ready;
+            yield [
+                (string) $p->name, (string) $p->name_en, $ready ? 'جاهز' : 'حسب الطلب', (string) $p->location?->name,
+                $ready ? (int) $p->quantity : '', $ready ? Money::forInput((int) $p->avg_cost_fils) : '', ...$this->priceCells($p),
+            ];
+        }
+    }
+
     public function check(array $row, array &$seen): array
     {
         [$name, $nameEn, $kind, $location, $qty, $cost] = $row;
         $qty = Digits::latin($qty);
+        $cost = self::amount($cost);
         $errors = [];
 
         if ($e = $this->nameError($name, $seen, fn ($n) => Product::nameTaken($n))) {
@@ -63,10 +81,10 @@ class ProductsImport extends StockImport
         }
         $k = self::kind($kind);
         if (! $k) {
-            $errors[] = [2, msg('E-001')];
+            $errors[] = [2, self::notOneOf($kind, ['جاهز', 'حسب الطلب'])];
         }
         if (! self::locationId($location)) {
-            $errors[] = [3, msg('E-001')];
+            $errors[] = [3, self::notOneOf($location, StockLocation::choices())];
         }
         if ($k === ProductKind::Ready) {
             if (! preg_match('/^\d{1,9}$/', $qty)) {
@@ -84,6 +102,7 @@ class ProductsImport extends StockImport
     {
         [$name, $nameEn, $kind, $location, $qty, $cost] = $row;
         $qty = Digits::latin($qty);
+        $cost = self::amount($cost);
         $ready = self::kind($kind) === ProductKind::Ready;
         $opening = $ready && $cost !== '' ? (int) Money::parse($cost) : null;
         $quantity = $ready ? (int) $qty : 0;

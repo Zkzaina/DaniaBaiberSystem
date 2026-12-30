@@ -153,6 +153,7 @@ return [
     'IMP-DUP' => 'مكرر',
     'IMP-PAST' => 'التاريخ قبل اليوم',                       // US-015-b, prototype temporary text
     'IMP-NOCAT' => 'عنصر غير موجود في الكتالوج: {الاسم}',   // US-015-b, prototype temporary text
+    'IMP-ONEOF' => 'القيمة «{القيمة}» غير معروفة. اكتب واحدة من: {الخيارات}.',   // Leen, 30-12-2026, to be approved
     'IMP-NOUSER' => 'مستخدمة غير موجودة',                    // US-015-b, prototype temporary text
 
     // Recycle bin (US-016)

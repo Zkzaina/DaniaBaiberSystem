@@ -13,6 +13,7 @@
             <a class="btn" href="{{ route(Navigation::routeName('BKG-02')) }}" data-new><x-icon name="plus" /> حجز جديد</a>
             <a class="btn o" href="{{ route(Navigation::routeName('ORG-02')) }}" data-org><x-icon name="doc" /> إصدار التنظيمات</a>
             <x-list.export />
+            <x-list.import kind="bookings" />
         </div>
     </div>
 

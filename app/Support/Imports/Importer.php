@@ -79,6 +79,7 @@ final class Importer
         $job->forceFill([
             'status' => $commit ? ImportJob::DONE : ImportJob::CHECKED,
             'progress' => 100, 'total_rows' => count($data), 'ok_count' => $ok, 'skipped_count' => count($errors), 'errors' => $errors,
+            'record_ids' => $kind->created ?: null,
         ])->save();
 
         if ($commit) {

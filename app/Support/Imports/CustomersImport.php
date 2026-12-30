@@ -19,6 +19,11 @@ class CustomersImport extends ImportKind
         return 'العملاء';
     }
 
+    public function screen(): string
+    {
+        return 'CUS-01';
+    }
+
     public function columns(): array
     {
         return ['الاسم', 'رقم الهاتف', 'رقم واتساب', 'المنطقة', 'مصدر العميل', 'ملاحظات'];
@@ -32,6 +37,16 @@ class CustomersImport extends ImportKind
             ['رقم واتساب', 'اختياري؛ إذا كان فارغاً يُستخدم رقم الهاتف'],
             ['مصدر العميل', implode('، ', CustomerSource::options())],
         ];
+    }
+
+    public function rows(): iterable
+    {
+        foreach (Customer::query()->orderBy('id')->lazy(500) as $c) {
+            yield [
+                (string) $c->name, Phone::format($c->phone), Phone::format($c->whatsapp), (string) $c->area,
+                (string) $c->source?->label(), (string) $c->notes,
+            ];
+        }
     }
 
     public function check(array $row, array &$seen): array

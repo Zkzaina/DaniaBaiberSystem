@@ -168,9 +168,9 @@ test('US-015-b rows with a past date, an unknown line or responsible user, and o
         eventRow([11 => 'ستاند ورد؛ كرسي طائر × 3']),        // IMP-NOCAT
         eventRow([12 => 'موظفة غائبة']),                     // IMP-NOUSER
         eventRow([12 => 'المستودع']),                        // a warehouse user cannot be responsible
-        eventRow([0 => 'حنة']),                              // E-001 type
-        eventRow([1 => 'تخرج']),                             // E-001 event type
-        eventRow([2 => 'فرع الشرق']),                        // E-001 branch
+        eventRow([0 => 'حنة']),                              // IMP-ONEOF type
+        eventRow([1 => 'تخرج']),                             // IMP-ONEOF event type
+        eventRow([2 => 'فرع الشرق']),                        // IMP-ONEOF branch
         eventRow([3 => '', 4 => '']),                        // E-001 customer
         eventRow([4 => '07999']),                            // E-002
         eventRow([5 => '31/02/2027', 6 => '25:00']),         // E-005, E-006
@@ -185,9 +185,9 @@ test('US-015-b rows with a past date, an unknown line or responsible user, and o
         3 => [[11, msg('IMP-NOCAT', ['الاسم' => 'كرسي طائر'])]],
         4 => [[12, msg('IMP-NOUSER')]],
         5 => [[12, msg('IMP-NOUSER')]],
-        6 => [[0, msg('E-001')]],
-        7 => [[1, msg('E-001')]],
-        8 => [[2, msg('E-001')]],
+        6 => [[0, msg('IMP-ONEOF', ['القيمة' => 'حنة', 'الخيارات' => 'مناسبة، تأجير'])]],
+        7 => [[1, msg('IMP-ONEOF', ['القيمة' => 'تخرج', 'الخيارات' => 'عرس'])]],
+        8 => [[2, msg('IMP-ONEOF', ['القيمة' => 'فرع الشرق', 'الخيارات' => 'فرع السوق'])]],
         9 => [[3, msg('E-001')]],
         10 => [[4, msg('E-002')]],
         11 => [[5, msg('E-005')], [6, msg('E-006')]],
