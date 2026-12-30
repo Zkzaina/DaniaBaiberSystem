@@ -44,7 +44,7 @@ class DayReportPage extends Component
     public function mount(): void
     {
         $q = request()->query();
-        $ymd = fn ($v) => is_string($v) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $v) ? $v : null;
+        $ymd = fn ($v) => AmmanTime::ymd($v);
 
         $day = CarbonImmutable::parse($ymd($q['date'] ?? null) ?? CarbonImmutable::now(AmmanTime::ZONE)->toDateString(), AmmanTime::ZONE);
         $this->date = AmmanTime::date($day);

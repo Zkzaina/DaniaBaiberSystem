@@ -14,6 +14,7 @@ use App\Models\Product;
 use App\Models\StockLocation;
 use App\Rules\Amount;
 use App\Support\Audit;
+use App\Support\Digits;
 use App\Support\Money;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -168,6 +169,8 @@ class ProductForm extends Component
         foreach (['name', 'name_en', 'quantity', 'lead_days', 'opening_cost'] as $f) {
             $this->{$f} = trim($this->{$f});
         }
+        $this->quantity = Digits::latin($this->quantity);
+        $this->lead_days = Digits::latin($this->lead_days);
         $web = $this->show_on_website;
         $ready = $this->ready();
         $creating = ! $this->productId;

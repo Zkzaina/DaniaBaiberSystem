@@ -152,6 +152,28 @@ final class BookingTeam
     }
 
     /**
+     * The booking row locked, and its status now: a window opened before someone cancelled or completed the booking on
+     * another device changes nothing (BookingPage::can 'team').
+     *
+     * @throws Refusal E-118
+     */
+    private static function lockOpen(Booking $b): ?BookingStatus
+    {
+        $status = Booking::query()->whereKey($b->id)->lockForUpdate()->first(['id', 'status'])?->status;
+        self::refuseClosed($status);
+
+        return $status;
+    }
+
+    /** @throws Refusal E-118 on a completed or cancelled booking (A-27) */
+    public static function refuseClosed(?BookingStatus $status): void
+    {
+        if (in_array($status, [BookingStatus::Completed, BookingStatus::Cancelled], true)) {
+            throw new Refusal(['E-118', []]);
+        }
+    }
+
+    /**
      * Assigns a person, or saves the changes of one assignment (BKG-09 «تعيين» and «حفظ»). The role is taken from SET-04
      * by its name, or added to the list when it is new (BR-054); a freelancer gets it in his file with this amount.
      * A payable is made for the amount on a confirmed or postponed booking (A-39); the message goes out once, when the
@@ -165,9 +187,9 @@ final class BookingTeam
     {
         $row = self::check($raw, $current, self::othersOf($b, $current?->id));
         $isNew = $current === null;
-        $announce = $announce && in_array($b->status, self::ANNOUNCED, true);
 
-        $a = DB::transaction(function () use ($b, $current, $row, $actor, $announce) {
+        $a = DB::transaction(function () use ($b, $current, $row, $actor, &$announce) {
+            $announce = $announce && in_array(self::lockOpen($b), self::ANNOUNCED, true);
             $role = self::roleNamed($row['role']);
 
             if ($row['kind'] === PersonType::Freelancer->value) {
@@ -219,6 +241,7 @@ final class BookingTeam
         $label = self::label($a);
 
         DB::transaction(function () use ($b, $a, $actor, $label) {
+            self::lockOpen($b);
             $p = $a->payable;
             if ($p && $p->status !== PayableStatus::Cancelled && (int) $p->paid_fils === 0) {
                 self::cancelPayable($p, $actor);
@@ -251,6 +274,7 @@ final class BookingTeam
         $label = self::label($a);
 
         DB::transaction(function () use ($b, $a, $actor, $label) {
+            self::lockOpen($b);
             $a->update([
                 'confirmation_status' => ConfirmationStatus::Confirmed,
                 'confirmed_by' => $actor->id,
@@ -283,6 +307,7 @@ final class BookingTeam
 
         $changed = 0;
         DB::transaction(function () use ($b, $ids, $color, $actor, &$changed) {
+            self::lockOpen($b);
             $rows = [];
             $members = $b->assignments()->with(['freelancer', 'user', 'costumeColor'])->whereIn('id', $ids)->get();
             foreach ($members as $a) {

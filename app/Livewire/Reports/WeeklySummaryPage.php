@@ -45,7 +45,7 @@ class WeeklySummaryPage extends Component
     public function mount(): void
     {
         $q = request()->query();
-        $ymd = fn ($v) => is_string($v) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $v) ? $v : null;
+        $ymd = fn ($v) => AmmanTime::ymd($v);
 
         $this->type = ($q['type'] ?? null) === WeeklySummary::WEEK ? WeeklySummary::WEEK : WeeklySummary::MONTH;
         $this->anchor = $ymd($q['date'] ?? null) ?? CarbonImmutable::now(AmmanTime::ZONE)->toDateString();

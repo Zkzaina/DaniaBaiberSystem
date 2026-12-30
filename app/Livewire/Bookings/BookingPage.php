@@ -42,6 +42,7 @@ use App\Support\BookingDeletion;
 use App\Support\BookingProfit;
 use App\Support\BookingTeam;
 use App\Support\BookingTransport;
+use App\Support\Refusal;
 use App\Support\SecurityDeposits;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
@@ -394,11 +395,12 @@ class BookingPage extends Component
         $b = Booking::find($this->bookingId);
         $this->colouring = false;
         if (! $b || ! self::can($b, 'team')) {
+            $this->toast(msg('E-118'), 'e');
+
             return;
         }
         try {
-            BookingTeam::setGroupColour($b, $ids, $colorId, auth()->user());
-            $this->toast(msg('S-001'));
+            $this->changeTeam(fn () => BookingTeam::setGroupColour($b, $ids, $colorId, auth()->user()), 'S-001');
         } catch (ValidationException) {
             $this->toast(msg('E-001'), 'e');
         }
@@ -441,14 +443,26 @@ class BookingPage extends Component
         return 'S-001';
     }
 
+    /** A change of the team with its message, or E-118 when the booking was cancelled or completed at the same moment. */
+    private function changeTeam(\Closure $change, string $done): void
+    {
+        try {
+            $change();
+            $this->toast(msg($done));
+        } catch (Refusal $e) {
+            $this->toast(msg($e->refusal[0]), 'e');
+        }
+    }
+
     /** «تأشير كمؤكد» (BKG-07 #30) on a team row: S-119. */
     public function confirmAssignment(int $id): void
     {
         $b = Booking::find($this->bookingId);
         $a = BookingAssignment::query()->where('booking_id', $this->bookingId)->find($id);
         if ($b && $a && self::can($b, 'team')) {
-            BookingTeam::confirm($b, $a, auth()->user());
-            $this->toast(msg('S-119'));
+            $this->changeTeam(fn () => BookingTeam::confirm($b, $a, auth()->user()), 'S-119');
+        } elseif ($b && $a) {
+            $this->toast(msg('E-118'), 'e');
         }
     }
 
@@ -480,8 +494,9 @@ class BookingPage extends Component
         $b = Booking::find($this->bookingId);
         $a = BookingAssignment::query()->where('booking_id', $this->bookingId)->find($id);
         if ($b && $a && self::can($b, 'team')) {
-            BookingTeam::remove($b, $a, auth()->user());
-            $this->toast(msg('S-108'));
+            $this->changeTeam(fn () => BookingTeam::remove($b, $a, auth()->user()), 'S-108');
+        } elseif ($b && $a) {
+            $this->toast(msg('E-118'), 'e');
         }
     }
 

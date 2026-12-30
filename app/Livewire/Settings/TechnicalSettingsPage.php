@@ -16,6 +16,7 @@ use App\Rules\TimeField;
 use App\Support\AmmanTime;
 use App\Support\Audit;
 use App\Support\Backups\BackupRunner;
+use App\Support\Digits;
 use App\Support\Phone;
 use App\Support\Settings;
 use Illuminate\Support\Facades\Crypt;
@@ -200,6 +201,7 @@ class TechnicalSettingsPage extends Component
     /** #2 «حفظ» on «النسخ الاحتياطي». */
     public function saveBackup(): void
     {
+        $this->backup_retention = trim(Digits::latin((string) $this->backup_retention));
         $this->validateForm([
             'backup_time' => ['required', new TimeField],
             'backup_retention' => ['required', function ($a, $v, $fail) {

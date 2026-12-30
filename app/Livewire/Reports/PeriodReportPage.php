@@ -55,7 +55,7 @@ class PeriodReportPage extends Component
     public function mount(): void
     {
         $q = request()->query();
-        $ymd = fn ($v) => is_string($v) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $v) ? $v : null;
+        $ymd = fn ($v) => AmmanTime::ymd($v);
         $today = CarbonImmutable::now(AmmanTime::ZONE);
 
         // BKG-01 «تقرير لفترة» passes the period of its filter; without it: today to today + 6.

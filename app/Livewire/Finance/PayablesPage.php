@@ -54,7 +54,7 @@ class PayablesPage extends Component
 
         // RPT-04 opens the payments of its period and box; the address wins over the remembered filters, as in FIN-01
         $q = request()->query();
-        $ymd = fn ($v) => is_string($v) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $v) ? $v : '';
+        $ymd = fn ($v) => AmmanTime::ymd($v) ?? '';
         if (array_intersect_key($q, array_flip(['from', 'to', 'branch']))) {
             $this->filters = array_filter([
                 'paid' => ($ymd($q['from'] ?? null) || $ymd($q['to'] ?? null)) ? ['from' => $ymd($q['from'] ?? null), 'to' => $ymd($q['to'] ?? null)] : null,

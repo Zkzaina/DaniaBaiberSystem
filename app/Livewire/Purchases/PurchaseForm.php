@@ -13,6 +13,7 @@ use App\Rules\Amount;
 use App\Rules\DateField;
 use App\Support\AmmanTime;
 use App\Support\Audit;
+use App\Support\Digits;
 use App\Support\Money;
 use App\Support\PurchaseNumbers;
 use App\Support\PurchaseOrders;
@@ -175,7 +176,9 @@ class PurchaseForm extends Component
     {
         $unit = Money::parse(trim($line['unit']));
 
-        return preg_match('/^[1-9]\d{0,8}$/', trim($line['qty'])) && $unit !== null ? (int) trim($line['qty']) * $unit : null;
+        $qty = Digits::quantity($line['qty']);
+
+        return $qty !== null && $unit !== null ? $qty * $unit : null;
     }
 
     /** Field 5 «الإجمالي العام»: the sum of the valid lines, integer fils. */
@@ -221,12 +224,11 @@ class PurchaseForm extends Component
         $products = array_map('strval', array_keys($this->products()));
         foreach (array_keys($this->lines) as $k) {
             $rules["lines.$k.product_id"] = ['required', Rule::in($products)];
-            $rules["lines.$k.qty"] = ['required', 'regex:/^\s*[1-9]\d{0,8}\s*$/'];
+            $rules["lines.$k.qty"] = ['required', fn ($a, $v, $fail) => Digits::quantity((string) $v) === null ? $fail(msg('E-008')) : null];
             $rules["lines.$k.unit"] = ['required', Amount::zeroOrMore()];
             $messages["lines.$k.product_id.required"] = msg('E-001');
             $messages["lines.$k.product_id.in"] = msg('E-001');
             $messages["lines.$k.qty.required"] = msg('E-001');
-            $messages["lines.$k.qty.regex"] = msg('E-008');
             $messages["lines.$k.unit.required"] = msg('E-001');
         }
 
@@ -281,7 +283,7 @@ class PurchaseForm extends Component
     private function lineValues(): array
     {
         return array_values(array_map(fn ($l) => [
-            'product_id' => (int) $l['product_id'], 'qty' => (int) trim($l['qty']),
+            'product_id' => (int) $l['product_id'], 'qty' => (int) Digits::quantity($l['qty']),
             'unit_cost_fils' => Money::parse(trim($l['unit'])), 'total_fils' => $this->lineTotal($l),
         ], $this->orderedLines()));
     }
