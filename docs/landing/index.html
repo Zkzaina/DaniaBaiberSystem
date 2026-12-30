@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>نظام إدارة المناسبات</title>
+<meta name="claude:search" content="Arabic landing page that presents an events and weddings management system for event shops: bookings, team, warehouse, cash box, customer website and WhatsApp messages. Shows real screens of the system with sample data on a deep mulberry and white design. Also: product page, marketing site, صفحة تعريف بالنظام.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1b0a12);--ink:light-dark(#2a0f1b,#f8e9ee);--soft:light-dark(#6d4f5b,#cfaebb);--line:light-dark(#ecd9df,#43202e);--mul:#6a1532;--deep:#4a0c22;--blush:light-dark(#fbe6ea,#2c121d);--mark:light-dark(#a01f4a,#ff9db8);--teal:#0f5f6e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.75 "IBM Plex Sans Arabic",Tahoma,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Alexandria,Tahoma,sans-serif;font-weight:600;margin:0;text-wrap:balance}
+h1{font-size:clamp(33px,4.6vw,52px);line-height:1.3}h2{font-size:clamp(27px,3.4vw,40px);line-height:1.35}h3{font-size:20px;line-height:1.5}
+p{margin:0;max-width:62ch}img{display:block;max-width:100%;height:auto}ul,ol{margin:0;padding:0;list-style:none}
+.in{max-width:1240px;margin-inline:auto}
+.band{padding:clamp(48px,7vw,96px) max(5vw,16px)}
+.dark{background:var(--mul);color:#fff}.dark p{color:#f7d5de}
+a{color:inherit}a:focus-visible,summary:focus-visible{outline:3px solid #ffb9cb;outline-offset:3px}
+nav{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-block:18px}
+nav b{font:600 18px Alexandria,Tahoma,sans-serif}nav ul{display:flex;gap:4px}nav li a{display:flex;align-items:center;min-height:44px;padding-inline:12px;text-decoration:none}nav li a:hover{text-decoration:underline}
+.hero{padding-top:0;padding-bottom:0;overflow:hidden}
+.hero .in>div{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(28px,4vw,64px);align-items:center;padding-block:clamp(20px,3vw,48px) 0}
+.hero p{font-size:19px;margin-block:20px 28px}
+.hero section{padding-bottom:clamp(28px,4vw,56px)}
+.btn{display:inline-flex;align-items:center;min-height:50px;padding-inline:26px;border-radius:8px;background:#fff;color:var(--deep);font-weight:600;text-decoration:none}.btn:hover{background:#fbe6ea}
+.shot{position:relative;align-self:end;padding-inline-end:12%}
+.frame{border-radius:12px 12px 0 0;box-shadow:0 24px 60px #2b0412aa;width:100%}
+.shot .phone{position:absolute;inset-inline-end:0;bottom:-40px;width:31%}
+.phone{border:7px solid #1d0610;border-radius:28px;box-shadow:0 20px 44px #2b041288}
+.steps{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));margin-top:44px;border-top:3px solid var(--mark)}
+.steps li{padding:22px 0 0 18px;position:relative}.steps li::before{content:"";position:absolute;top:-10px;inset-inline-start:0;width:17px;height:17px;border-radius:50%;background:var(--mark);border:3px solid var(--bg)}
+.steps p,.all p{color:var(--soft);font-size:16px;margin-top:6px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:clamp(28px,5vw,72px);align-items:center}.two.flip{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+.two .pic{border-radius:12px;border:1px solid var(--line);width:100%}
+.pts{margin-top:22px;border-top:1px solid var(--line)}.pts li{padding:13px 0;border-bottom:1px solid var(--line)}
+.blush{background:var(--blush)}
+.teal{background:var(--teal);color:#fff}.teal p{color:#d5eef2}.teal .pts,.teal .pts li{border-color:#ffffff40}
+.teal .phone{width:min(300px,78%);margin-inline:auto}
+.all{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:34px 48px;margin-top:40px}
+details{border-top:1px solid var(--line)}details:last-of-type{border-bottom:1px solid var(--line)}summary{min-height:44px;padding:16px 0;font-weight:600;font-size:18px;cursor:pointer}details p{color:var(--soft);padding-bottom:20px}
+.end{text-align:center}.end p{margin:16px auto 0;font-size:19px}.end .btn{margin-top:26px}
+footer{background:var(--deep);color:#f7d5de;padding:22px max(5vw,16px);font-size:15px}
+.note{font-size:14px;color:var(--soft);margin-top:12px}
+[hidden]{display:none!important}
+@media(max-width:900px){.hero .in>div,.two,.two.flip{grid-template-columns:minmax(0,1fr)}.steps{grid-template-columns:minmax(0,1fr);border-top:0;border-inline-start:3px solid var(--mark);margin-inline-start:8px}.steps li{padding:0 26px 26px 0}.steps li::before{top:6px;inset-inline-start:-10px}.two.flip>.words{order:-1}.all{grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}}
+@media(max-width:560px){nav li:not(:last-child){display:none}.all{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header class="band dark hero"><div class="in">
+<nav aria-label="أقسام الصفحة"><b>نظام إدارة المناسبات</b><ul><li><a href="#how">كيف يعمل</a></li><li><a href="#roles">لكل دور شاشته</a></li><li><a href="#all">المزايا</a></li><li><a href="#contact">تواصل</a></li></ul></nav>
+<div><section><h1>حجوزات محلك من أول عربون إلى آخر غرض رجع للمستودع</h1><p>نظام عربي لمحلات تنظيم الأعراس والمناسبات: الحجز والفريق والمستودع والصندوق في مكان واحد، على الهاتف والكمبيوتر.</p><a class="btn" href="#how">شاهد كيف يعمل</a></section>
+<div class="shot"><img class="frame" src="img/dash.webp" width="1600" height="1000" alt="لوحة التحكم: مناسبات اليوم، والقادمة خلال 7 أيام، والحجوزات بدون فريق"><img class="phone" src="img/m-book.webp" width="780" height="1600" alt="صفحة حجز على الهاتف مع المدفوع والمتبقي"></div></div>
+</div></header>
+
+<main>
+<section class="band" id="how"><div class="in"><h2>رحلة الحجز كاملة، خطوة تسلّم الثانية</h2>
+<ol class="steps">
+<li><h3>الحجز</h3><p>العميلة والموعد والخدمات والسعر، مع تنبيه إذا كانت الكوشة محجوزة في الوقت نفسه.</p></li>
+<li><h3>العربون</h3><p>دفعة مسجّلة بوصل للطباعة، والمتبقي محسوب دائمًا.</p></li>
+<li><h3>الفريق</h3><p>من يعمل في المناسبة ودوره وأجره، ومن لم يؤكد بعد.</p></li>
+<li><h3>التجهيز</h3><p>قائمة الأغراض تصل المستودع، ولا تُقفل بدون صورة.</p></li>
+<li><h3>يوم المناسبة</h3><p>المواعيد والعناوين أمام الموظفة في شاشة يومها.</p></li>
+<li><h3>الإرجاع</h3><p>صور الأغراض الراجعة، ثم رابط تقييم للعميلة.</p></li>
+</ol></div></section>
+
+<section class="band blush" id="roles"><div class="in two flip">
+<img class="pic" src="img/cal.webp" width="1600" height="1000" loading="lazy" alt="تقويم الشهر مع عدد الحجوزات في كل يوم">
+<div class="words"><h2>المديرة ترى الشهر كله في نظرة</h2><ul class="pts"><li>عدد حجوزات كل يوم وأنواعها، لكل فرع أو للفروع معًا.</li><li>نقطة حمراء على اليوم الذي فيه مناسبة بلا فريق.</li><li>تأجيل الحجز أو إلغاؤه يعدّل المهام والمستحقات المرتبطة به.</li><li>سجل يبيّن من غيّر ماذا ومتى.</li></ul></div>
+</div></section>
+
+<section class="band teal"><div class="in two">
+<div class="words"><h2>المستودع يعرف ما عليه، ولا يرى الأسعار</h2><p style="margin-top:16px">موظف المستودع يفتح هاتفه فيجد مهام اليوم: ماذا يجهّز وماذا يستلم.</p><ul class="pts"><li>لا تصله أسماء العملاء ولا أرقامهم ولا المبالغ.</li><li>صورة واحدة على الأقل قبل تأكيد أي تجهيز أو إرجاع.</li><li>المهام المتأخرة معلّمة، ويصله تنبيه عند أي تغيير.</li></ul></div>
+<img class="phone" src="img/m-prep.webp" width="780" height="1600" loading="lazy" alt="مهمة تجهيز على الهاتف: كوشة وصينية بخور وكراسي ذهبية">
+</div></section>
+
+<section class="band"><div class="in two flip">
+<img class="pic" src="img/box.webp" width="1600" height="1000" loading="lazy" alt="الصندوق اليومي: نقدًا وكليك وتحويل بنكي مع الصافي">
+<div class="words"><h2>آخر اليوم، الصندوق مطابق</h2><ul class="pts"><li>المقبوض والمدفوع لكل طريقة: نقدًا أو كليك أو تحويل بنكي.</li><li>تسكير اليوم يمنع أي حركة عليه بعدها، وإعادة فتحه بصلاحية المديرة.</li><li>مستحقات الفري لانسرز والموردين، وعمولات الموظفات.</li><li>ربح كل حجز بعد طرح تكاليفه.</li></ul></div>
+</div></section>
+
+<section class="band blush" id="all"><div class="in"><h2>ومعه في النظام نفسه</h2><div class="all">
+<div><h3>عقد ووصل جاهزان</h3><p>طباعة أو ملف PDF بشعار المحل وشروطه.</p></div>
+<div><h3>موقع للعملاء</h3><p>الخدمات والكوشات والباقات بالعربية والإنجليزية، والطلب عبر واتساب.</p></div>
+<div><h3>تأجير وبيع ورسم حنة</h3><p>نموذج مناسب لكل نوع، لا للأعراس فقط.</p></div>
+<div><h3>نقاط ولاء ورصيد</h3><p>العميلة تجمع نقاطًا وتدفع بها من حجزها القادم.</p></div>
+<div><h3>الموردون والمشتريات</h3><p>أوامر الشراء والشحنات وما يعود للمورد بعد المناسبة.</p></div>
+<div><h3>تقارير بملفات إكسل</h3><p>يومية وشهرية وللإيرادات، لكل فرع.</p></div>
+<div><h3>رسائل واتساب</h3><p>تأكيد وتذكير وتعديل، بعد ربط النظام بحساب Meta باسم المحل.</p></div>
+<div><h3>أكثر من فرع</h3><p>أسعار وصندوق لكل فرع، وعملاء مشتركون.</p></div>
+<div><h3>نسخ احتياطي يومي</h3><p>نسخة مشفّرة من البيانات كل يوم.</p></div>
+</div></div></section>
+
+<section class="band"><div class="in two"><h2>أسئلة تتكرر</h2><div>
+<details open><summary>هل يعمل على الهاتف؟</summary><p>نعم. كل الشاشات مصمّمة للهاتف أولًا، ويفتح من المتصفح بلا تنزيل.</p></details>
+<details><summary>عندنا بيانات في إكسل، هل تضيع؟</summary><p>لا. يستورد النظام العملاء والفري لانسرز والأغراض والمنتجات والحجوزات القادمة من ملف إكسل، ويعرض الأخطاء قبل الحفظ.</p></details>
+<details><summary>هل ترى كل موظفة كل شيء؟</summary><p>لا. لكل دور صلاحياته، والتحقق منها يتم على الخادم في كل طلب.</p></details>
+</div></div></section>
+
+<section class="band dark end" id="contact"><div class="in"><h2>شاهده على حجوزات تشبه حجوزاتك</h2><p>يعرض لك فريق Baianati النظام مباشرة، من تسجيل الحجز حتى تسكير الصندوق.</p><a class="btn" id="wa" hidden>تواصل عبر واتساب</a></div></section>
+</main>
+<footer><div class="in">Baianati · الشاشات في هذه الصفحة من النظام نفسه، والأسماء والأرقام فيها للعرض فقط.</div></footer>
+<script>
+{
+  // The WhatsApp number for enquiries, digits only with the country code (9627XXXXXXXX). Empty: no button is shown.
+  const PHONE = '';
+  const wa = document.getElementById('wa');
+  if (PHONE) { wa.href = 'https://wa.me/' + PHONE; wa.hidden = false; }
+}
+</script>
+</body>
+</html>
