@@ -11,6 +11,7 @@ use App\Models\Supplier;
 use App\Support\AmmanTime;
 use App\Support\BookingConflicts;
 use App\Support\BookingLines;
+use App\Support\Digits;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
@@ -201,10 +202,10 @@ class LineEditor extends Component
             if (trim($this->qty) === '') {
                 $this->failField('qty', msg('E-001'));
             }
-            if (! ctype_digit(trim($this->qty)) || (int) $this->qty < 1) {
+            $qty = Digits::quantity($this->qty);
+            if ($qty === null) {
                 $this->failField('qty', msg('E-008'));
             }
-            $qty = (int) $this->qty;
         }
 
         if ($item instanceof Product && $item->isReady()) {
@@ -343,7 +344,7 @@ class LineEditor extends Component
         if (trim($this->qty) === '') {
             $this->failField('qty', msg('E-001'));
         }
-        if (! ctype_digit(trim($this->qty)) || (int) $this->qty < 1) {
+        if (Digits::quantity($this->qty) === null) {
             $this->failField('qty', msg('E-008'));
         }
 
@@ -380,7 +381,7 @@ class LineEditor extends Component
             'type' => LineType::ExternalItem->value,
             'ref_id' => null,
             'name' => $name,
-            'qty' => (int) $this->qty,
+            'qty' => Digits::quantity($this->qty),
             'unit' => $unit,
             'edited' => false,
             'options' => null,
@@ -501,7 +502,7 @@ class LineEditor extends Component
                 $this->kind,
                 (int) $item->id,
                 (string) $item->name,
-                $this->kind === LineType::Kosha->value ? 1 : max(1, (int) $this->qty),
+                $this->kind === LineType::Kosha->value ? 1 : Digits::quantity($this->qty) ?? 1,
                 $this->timing,
                 $this->held,
                 $this->bookingId,

@@ -83,7 +83,7 @@
 
                 @unless ($isKosha || $isAmount)
                     <x-field name="qty" label="الكمية" required>
-                        <input id="qty" class="in num" type="number" min="1" step="1" inputmode="numeric" wire:model="qty" data-qty>
+                        <input id="qty" class="in num" type="text" dir="ltr" inputmode="numeric" wire:model="qty" data-qty>
                     </x-field>
                 @endunless
 

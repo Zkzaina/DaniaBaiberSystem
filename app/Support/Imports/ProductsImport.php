@@ -6,6 +6,7 @@ use App\Enums\ProductKind;
 use App\Models\InventoryMovement;
 use App\Models\Product;
 use App\Models\StockLocation;
+use App\Support\Digits;
 use App\Support\Money;
 use Illuminate\Support\Facades\DB;
 
@@ -51,6 +52,7 @@ class ProductsImport extends StockImport
     public function check(array $row, array &$seen): array
     {
         [$name, $nameEn, $kind, $location, $qty, $cost] = $row;
+        $qty = Digits::latin($qty);
         $errors = [];
 
         if ($e = $this->nameError($name, $seen, fn ($n) => Product::nameTaken($n))) {
@@ -81,6 +83,7 @@ class ProductsImport extends StockImport
     public function commit(array $row): void
     {
         [$name, $nameEn, $kind, $location, $qty, $cost] = $row;
+        $qty = Digits::latin($qty);
         $ready = self::kind($kind) === ProductKind::Ready;
         $opening = $ready && $cost !== '' ? (int) Money::parse($cost) : null;
         $quantity = $ready ? (int) $qty : 0;

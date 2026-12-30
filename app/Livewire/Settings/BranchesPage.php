@@ -9,6 +9,7 @@ use App\Models\CashClosing;
 use App\Rules\PhoneNumber;
 use App\Support\AmmanTime;
 use App\Support\BranchDeactivationGuard;
+use App\Support\Digits;
 use App\Support\Phone;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -105,6 +106,7 @@ class BranchesPage extends Component
         foreach (['name', 'name_en', 'address_ar', 'address_en', 'phone', 'whatsapp', 'map_url', 'sort', 'hours_ar', 'hours_en'] as $field) {
             $this->{$field} = trim($this->{$field});
         }
+        $this->sort = Digits::latin($this->sort);
 
         $tooLong = fn (int $max) => msg('E-009', ['الحد' => $max]);
         $this->validateForm([

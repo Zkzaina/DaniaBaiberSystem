@@ -13,6 +13,7 @@ use App\Models\Media;
 use App\Models\StockLocation;
 use App\Rules\Amount;
 use App\Support\Audit;
+use App\Support\Digits;
 use App\Support\Money;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -102,7 +103,7 @@ class ItemForm extends Component
     {
         $this->name = trim($this->name);
         $this->name_en = trim($this->name_en);
-        $this->quantity = trim($this->quantity);
+        $this->quantity = trim(Digits::latin($this->quantity));
 
         $rules = [
             'name' => ['required', 'string', 'max:100'],

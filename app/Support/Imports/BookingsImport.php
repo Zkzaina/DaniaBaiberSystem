@@ -27,6 +27,7 @@ use App\Support\Audit;
 use App\Support\BookingBalance;
 use App\Support\BookingNumbers;
 use App\Support\ConfirmationEffects;
+use App\Support\Digits;
 use App\Support\Money;
 use App\Support\Phone;
 use App\Support\TransactionNumbers;
@@ -264,7 +265,7 @@ class BookingsImport extends ImportKind
                 continue;
             }
             $bits = array_map('trim', preg_split('/[×x]/u', $part, 2));
-            $qty = isset($bits[1]) ? (preg_match('/^\d{1,6}$/', $bits[1]) ? (int) $bits[1] : 0) : 1;
+            $qty = isset($bits[1]) ? (Digits::quantity($bits[1]) ?? 0) : 1;
             $out[] = [$bits[0], $qty];
         }
 

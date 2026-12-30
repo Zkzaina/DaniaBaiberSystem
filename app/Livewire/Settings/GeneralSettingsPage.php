@@ -200,6 +200,7 @@ class GeneralSettingsPage extends Component
     /** #1 «حفظ». C-806 first when field 3, 4, 5, 10, 11 or 12 changed ($confirmed after «حفظ» in it). */
     public function save(bool $confirmed = false): void
     {
+        $this->alert_hours = trim(Digits::latin((string) $this->alert_hours));
         $this->validateForm([
             'business_name' => ['required', 'string', 'max:100'],
             'commission_rate' => ['required', $this->percentRule()],

@@ -720,3 +720,8 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - A yearly number comes only from App\Support\YearCounter::next(): never insertOrIgnore a row before locking it (deadlock).
 - HennaShare::lock($creator) is the first statement of a transaction that saves or cancels a henna booking.
 - Text goes into an Excel file through App\Support\Xlsx::cell(): Cell::fromValue() makes a formula of a text that starts with «=».
+
+## Typed numbers, link dates and closed bookings (29-12-2026)
+- A quantity field is read with App\Support\Digits::quantity() (Arabic digits too, 1 to 999999, else E-008); a whole number that may be 0 goes through Digits::latin() before its rule. Never use type="number": it drops Arabic digits.
+- A date in a page address is read with App\Support\AmmanTime::ymd(): an impossible day falls back to the page's default.
+- BookingTeam and BookingTransport lock the booking and refuse a completed or cancelled one with a Refusal (E-118), also when the window was opened before. A screen that calls them catches it.

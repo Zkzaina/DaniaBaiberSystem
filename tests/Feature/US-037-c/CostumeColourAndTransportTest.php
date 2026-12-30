@@ -126,9 +126,10 @@ it('US-037-c AC-1 the colour button needs two assignments, and a completed booki
     transTeam($b, 'freelancer', $this->hiba->id, 'طبالة', '25.000');
     transPage($b)->call('openColour')->assertSet('colouring', false);
 
-    $done = transEvent(['status' => BookingStatus::Completed]);
+    $done = transEvent();
     $one = transTeam($done, 'freelancer', $this->hiba->id, 'طبالة', '25.000');
     $two = transTeam($done, 'freelancer', $this->tarek->id, 'سائق', '15.000');
+    $done->update(['status' => BookingStatus::Completed]); // a closed booking takes no new assignment (E-118)
     transPage($done)->call('applyColour', [$one->id, $two->id], $this->red->id);
 
     expect($one->fresh()->costume_color_id)->toBeNull()->and($two->fresh()->costume_color_id)->toBeNull();

@@ -17,6 +17,7 @@ use App\Support\ArabicSearch;
 use App\Support\BookingTeam;
 use App\Support\BookingTransport;
 use App\Support\Money;
+use App\Support\Refusal;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
@@ -180,6 +181,9 @@ class TeamAssignment extends Component
 
             $b = Booking::query()->findOrFail($this->bookingId);
             $current = $this->assignmentId ? BookingAssignment::query()->find($this->assignmentId) : null;
+            if ($this->assignmentId && $current === null) {
+                throw new Refusal(['E-905', []]);   // removed on another device: «حفظ» must not add the person again
+            }
             $isNew = $current === null;
             BookingTeam::save($b, $current, $raw, auth()->user());
             if ($this->driverKey !== null) {
@@ -190,6 +194,12 @@ class TeamAssignment extends Component
                 $this->addError($field, $messages[0]);
             }
             $this->dispatch('dania-invalid');
+
+            return;
+        } catch (Refusal $e) {
+            // cancelled or completed on another device since the window opened: the page shows its new status
+            $this->toast(msg($e->refusal[0]), 'e');
+            $this->dispatch('team-closed');
 
             return;
         }
@@ -213,8 +223,12 @@ class TeamAssignment extends Component
         }
         $a = $this->assignmentId ? BookingAssignment::query()->with('booking')->find($this->assignmentId) : null;
         if ($a) {
-            BookingTeam::remove($a->booking, $a, auth()->user());
-            $this->toast(msg('S-108'));
+            try {
+                BookingTeam::remove($a->booking, $a, auth()->user());
+                $this->toast(msg('S-108'));
+            } catch (Refusal $e) {
+                $this->toast(msg($e->refusal[0]), 'e');
+            }
         }
         $this->dispatch('team-closed');
     }

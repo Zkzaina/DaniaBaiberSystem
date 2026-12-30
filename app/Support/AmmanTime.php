@@ -15,6 +15,12 @@ final class AmmanTime
 
     public const MONTHS = ['كانون الثاني', 'شباط', 'آذار', 'نيسان', 'أيار', 'حزيران', 'تموز', 'آب', 'أيلول', 'تشرين الأول', 'تشرين الثاني', 'كانون الأول'];
 
+    /** A day from a page address («2026-12-29») when it is a real day, else null: «2026-13-45» opens the page with its default. */
+    public static function ymd(mixed $v): ?string
+    {
+        return is_string($v) && preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $v, $m) && checkdate((int) $m[2], (int) $m[3], (int) $m[1]) ? $v : null;
+    }
+
     /** Indexed by PHP's day of week (0 = Sunday). */
     public const DAYS = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 

@@ -11,6 +11,7 @@ use App\Models\Media;
 use App\Models\Package;
 use App\Rules\Amount;
 use App\Support\Audit;
+use App\Support\Digits;
 use App\Support\Money;
 use App\Support\Photos;
 use Illuminate\Support\Facades\DB;
@@ -188,8 +189,8 @@ class PackageForm extends Component
     {
         $out = [];
         foreach ($this->orderedLines() as $l) {
-            if ($l['id'] !== '' && preg_match('/^[1-9]\d{0,5}$/', trim($l['qty']))) {
-                $out[] = [$l['type'], (int) $l['id'], (int) trim($l['qty'])];
+            if ($l['id'] !== '' && Digits::quantity($l['qty']) !== null) {
+                $out[] = [$l['type'], (int) $l['id'], Digits::quantity($l['qty'])];
             }
         }
 
@@ -261,7 +262,7 @@ class PackageForm extends Component
             $pair = $l['type'].':'.$l['id'];
             $msg = match (true) {
                 ! $ok => msg('E-001'),
-                ! preg_match('/^\s*[1-9]\d{0,5}\s*$/', $l['qty']) => msg('E-008'),
+                Digits::quantity($l['qty']) === null => msg('E-008'),
                 in_array($pair, $seen, true) => msg('E-655'),
                 default => null,
             };

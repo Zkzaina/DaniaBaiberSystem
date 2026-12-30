@@ -48,6 +48,9 @@ class TransportWindow extends Component
         $this->resetErrorBag();
         $b = Booking::query()->findOrFail($this->bookingId);
         if (! BookingPage::can($b, 'team')) {
+            $this->toast(msg('E-118'), 'e');
+            $this->dispatch('transport-closed');
+
             return;
         }
         $type = TransportType::from($this->type);

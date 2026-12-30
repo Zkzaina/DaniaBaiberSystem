@@ -113,6 +113,7 @@ final class BookingTransport
 
         DB::transaction(function () use ($b, $type, $key, $actor) {
             $fresh = Booking::query()->lockForUpdate()->findOrFail($b->id);
+            BookingTeam::refuseClosed($fresh->status);
             $old = self::driverOf($fresh);
             $oldText = self::text($fresh->transport_type ?? TransportType::None, $old);
 

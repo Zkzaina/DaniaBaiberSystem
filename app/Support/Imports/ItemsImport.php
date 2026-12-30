@@ -5,6 +5,7 @@ namespace App\Support\Imports;
 use App\Models\InventoryItem;
 use App\Models\InventoryMovement;
 use App\Models\StockLocation;
+use App\Support\Digits;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -38,6 +39,7 @@ class ItemsImport extends StockImport
     public function check(array $row, array &$seen): array
     {
         [$name, $nameEn, $location, $qty] = $row;
+        $qty = Digits::latin($qty);
         $rentCol = 4 + count($this->branches());
         $errors = [];
 
@@ -64,6 +66,7 @@ class ItemsImport extends StockImport
     public function commit(array $row): void
     {
         [$name, $nameEn, $location, $qty] = $row;
+        $qty = Digits::latin($qty);
 
         DB::transaction(function () use ($row, $name, $nameEn, $location, $qty) {
             $item = InventoryItem::create([

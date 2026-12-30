@@ -56,7 +56,7 @@ class RevenuePage extends Component
 
         // FIN-04 «مراجعة المعلّق» (US-068): the filters read from the address
         $q = request()->query();
-        $ymd = fn ($v) => is_string($v) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $v) ? $v : '';
+        $ymd = fn ($v) => AmmanTime::ymd($v) ?? '';
         if (array_intersect_key($q, array_flip(['from', 'to', 'branch', 'status']))) {
             $this->filters = array_filter([
                 'per' => ($ymd($q['from'] ?? null) || $ymd($q['to'] ?? null)) ? ['from' => $ymd($q['from'] ?? null), 'to' => $ymd($q['to'] ?? null)] : null,

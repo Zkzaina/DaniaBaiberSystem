@@ -439,8 +439,8 @@ trait WithList
             'multi', 'one' => array_values(array_filter(array_map('strval', (array) ($v ?? [])),
                 fn ($x) => array_key_exists($x, $f->options))),
             'period' => [
-                'from' => preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) ($v['from'] ?? '')) ? $v['from'] : '',
-                'to' => preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) ($v['to'] ?? '')) ? $v['to'] : '',
+                'from' => AmmanTime::ymd($v['from'] ?? null) ?? '',
+                'to' => AmmanTime::ymd($v['to'] ?? null) ?? '',
             ],
             'flag' => (bool) $v,
             default => is_scalar($v) ? (string) $v : '',
