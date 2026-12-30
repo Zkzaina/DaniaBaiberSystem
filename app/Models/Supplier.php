@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\PayableStatus;
 use App\Enums\PayableType;
 use App\Models\Concerns\Audited;
+use App\Models\Concerns\MarksDemo;
 use App\Models\Concerns\Versioned;
 use App\Support\ArabicText;
 use App\Support\Audit;
@@ -26,6 +27,7 @@ class Supplier extends Model
 {
     use Audited { auditValue as auditValueOf; }
     use HasFactory, SoftDeletes, Versioned;
+    use MarksDemo;
 
     /** The payable types that make up a supplier's balance (BR-160): external stock and purchases. */
     public const BALANCE_TYPES = [PayableType::ExternalStock, PayableType::Purchase];

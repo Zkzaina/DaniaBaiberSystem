@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\CustomerSource;
 use App\Models\Concerns\Audited;
+use App\Models\Concerns\MarksDemo;
 use App\Models\Concerns\Versioned;
 use App\Support\Phone;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -20,6 +21,7 @@ class Customer extends Model
 {
     use Audited { auditValue as auditValueOf; }
     use HasFactory, SoftDeletes, Versioned;
+    use MarksDemo;
 
     /** A customer known by number only (A-60), as the prototype names her. */
     public const NO_NAME = 'بدون اسم';

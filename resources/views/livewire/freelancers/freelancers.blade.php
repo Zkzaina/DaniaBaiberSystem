@@ -33,7 +33,7 @@
                 <tbody>
                     @foreach ($this->listRows as $f)
                         <tr data-row="{{ $f->id }}" wire:key="r{{ $f->id }}" class="clk" x-data x-on:click="location.href = @js(route('frl03', $f->id))">
-                            <td><b>{{ $f->name }}</b></td>
+                            <td><b>{{ $f->name }}</b>@if ($f->is_demo)<x-demo-tag />@endif</td>
                             <td class="num"><span dir="ltr">{{ Phone::format($f->whatsapp) }}</span></td>
                             <td class="wrap">{!! $chips($f) !!}</td>
                             <td>@if ($f->is_active)<span class="bd st-ok">نشط</span>@else<span class="bd st-draft">غير نشط</span>@endif</td>
@@ -48,7 +48,7 @@
         <div class="only-mob">
             @foreach ($this->listCards as $f)
                 <article class="card bcard clk" data-card="{{ $f->id }}" wire:key="c{{ $f->id }}" x-data x-on:click="location.href = @js(route('frl03', $f->id))">
-                    <div class="row" style="padding-inline-end:40px"><b>{{ $f->name }}</b>@unless ($f->is_active) <span class="bd st-draft">غير نشط</span>@endunless</div>
+                    <div class="row" style="padding-inline-end:40px"><b>{{ $f->name }}</b>@if ($f->is_demo)<x-demo-tag />@endif@unless ($f->is_active) <span class="bd st-draft">غير نشط</span>@endunless</div>
                     <div class="small"><span class="num" dir="ltr">{{ Phone::format($f->whatsapp) }}</span></div>
                     <div>{!! $chips($f) !!}</div>
                     <div class="small">هذا الشهر {{ $f->monthCount() }} تعيينات · مستحق <b class="num">{{ money((int) $f->unpaid_fils) }}</b></div>

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\Role;
 use App\Models\Concerns\Audited;
+use App\Models\Concerns\MarksDemo;
 use App\Models\Concerns\Versioned;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -19,7 +20,7 @@ use Illuminate\Notifications\Notifiable;
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use Audited, HasFactory, Notifiable, Versioned;
+    use Audited, HasFactory, MarksDemo, Notifiable, Versioned;
 
     protected $fillable = [
         'name', 'phone', 'password', 'role', 'branch_id', 'base_salary_fils',

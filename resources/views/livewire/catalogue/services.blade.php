@@ -39,7 +39,7 @@
                     @foreach ($this->listRows as $s)
                         <tr data-row="{{ $s->id }}" wire:key="r{{ $s->id }}" @class(['clk', 'dim' => ! $s->is_active]) x-data x-on:click="location.href = @js(route('cat02', $s->id))">
                             <td>@include('livewire.catalogue.partials.thumb', ['row' => $s])</td>
-                            <td><b>{{ $s->name }}</b>@if ($s->name_en)<div class="small muted" dir="ltr" style="text-align:right">{{ $s->name_en }}</div>@endif</td>
+                            <td><b>{{ $s->name }}</b>@if ($s->is_demo)<x-demo-tag />@endif@if ($s->name_en)<div class="small muted" dir="ltr" style="text-align:right">{{ $s->name_en }}</div>@endif</td>
                             @foreach ($branches as $b)
                                 <td class="num">{{ money((int) $s->{'price_'.$b->id}) }}</td>
                             @endforeach
@@ -56,7 +56,7 @@
                 <article @class(['card bcard clk', 'dim' => ! $s->is_active]) data-card="{{ $s->id }}" wire:key="c{{ $s->id }}" x-data x-on:click="location.href = @js(route('cat02', $s->id))">
                     <div class="row" style="padding-inline-end:40px;gap:10px">
                         @include('livewire.catalogue.partials.thumb', ['row' => $s, 'big' => true])
-                        <span class="grow"><b>{{ $s->name }}</b><br>
+                        <span class="grow"><b>{{ $s->name }}</b>@if ($s->is_demo)<x-demo-tag />@endif<br>
                             <span class="small num">{{ $branches->map(fn ($b) => str_replace('فرع ', '', $b->name).' '.money((int) $s->{'price_'.$b->id}))->implode(' · ') }}</span></span>
                         @if (! $s->is_active)<span class="bd st-draft">معطّل</span>@elseif ($s->show_on_website)<span class="bd tg-pkg">على الموقع</span>@endif
                     </div>
