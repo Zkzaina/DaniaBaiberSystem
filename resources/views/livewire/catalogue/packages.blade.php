@@ -10,6 +10,7 @@
         <div class="bar">
             <a class="btn" href="{{ route('cat06.new') }}" data-new><x-icon name="plus" /> باقة</a>
             <x-list.export />
+            <x-list.import kind="packages" />
         </div>
     </div>
 

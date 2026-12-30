@@ -18,6 +18,7 @@
         <div class="bar">
             <a class="btn" href="{{ route('fin03', ['dir' => 'out']) }}" data-new><x-icon name="plus" /> مصروف مستقل</a>
             <x-list.export />
+            <x-list.import kind="expenses" />
             @if ($selected)
                 <button type="button" class="btn" data-bulk wire:click="openBulk"><x-icon name="money" /> دفع المحدد</button>
             @endif

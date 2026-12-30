@@ -4,7 +4,8 @@ namespace App\Support\Imports;
 
 /**
  * The SET-08 kinds that can be imported now, in the prototype's order. Only built kinds are offered (review change):
- * customers, freelancers, items (US-026), products (US-027) and upcoming bookings (US-015-b).
+ * customers, freelancers, items (US-026), products (US-027) and upcoming bookings (US-015-b). The others are Leen's
+ * request of 30-12-2026: every list whose records a person types in a form.
  */
 final class Imports
 {
@@ -15,6 +16,14 @@ final class Imports
         'items' => ItemsImport::class,
         'products' => ProductsImport::class,
         'bookings' => BookingsImport::class,
+        'suppliers' => SuppliersImport::class,
+        'services' => ServicesImport::class,
+        'koshas' => KoshasImport::class,
+        'packages' => PackagesImport::class,
+        'purchases' => PurchasesImport::class,
+        'income' => IncomeImport::class,
+        'expenses' => ExpensesImport::class,
+        'lists' => ReferenceListsImport::class,
     ];
 
     public const MAX_ROWS = 5000;

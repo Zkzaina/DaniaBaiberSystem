@@ -2,8 +2,11 @@
 
 namespace App\Support\Imports;
 
+use App\Enums\LineType;
 use App\Models\User;
 use App\Support\ArabicText;
+use App\Support\Digits;
+use Illuminate\Database\Eloquent\Model;
 
 /**
  * One kind of SET-08 import (US-015-a): the template columns and instructions, the check of one row and the
@@ -67,6 +70,70 @@ abstract class ImportKind
         }
 
         return null;
+    }
+
+    /**
+     * «الاسم × الكمية» parts separated by «؛» (no quantity = 1; a wrong one = 0). An «x» counts only before a number, so
+     * a name may hold one.
+     *
+     * @return list<array{0: string, 1: int}>
+     */
+    protected static function lines(string $cell): array
+    {
+        $out = [];
+        foreach (self::parts($cell) as $part) {
+            $bits = array_map('trim', preg_split('/×|(?<=\s|\p{Arabic})[xX*](?=\s*[\d٠-٩]+\s*$)/u', $part, 2));
+            $out[] = [$bits[0], isset($bits[1]) ? (Digits::quantity($bits[1]) ?? 0) : 1];
+        }
+
+        return $out;
+    }
+
+    /** @return list<string> the parts of a cell, separated by «؛», «;» or a new line */
+    protected static function parts(string $cell): array
+    {
+        return array_values(array_filter(array_map('trim', preg_split('/[؛;\n]/u', $cell)), fn ($p) => $p !== ''));
+    }
+
+    /** @return array{0: LineType, 1: Model}|null the first active catalogue row with this name */
+    protected static function find(string $name): ?array
+    {
+        $folded = ArabicText::normalize($name);
+        foreach (BookingsImport::CATALOGUE as $type => $class) {
+            $row = $class::query()->where('is_active', true)->where('name_search', $folded)->first();
+            if ($row) {
+                return [LineType::from($type), $row];
+            }
+        }
+
+        return null;
+    }
+
+    /** A name already in the catalogue, or repeated from an earlier row of the file, is E-014. */
+    protected function nameError(string $name, array &$seen, callable $taken): ?string
+    {
+        if ($name === '') {
+            return msg('E-001');
+        }
+        if (mb_strlen($name) > 100) {
+            return msg('E-009', ['الحد' => 100]);
+        }
+        $key = 'name:'.ArabicText::normalize($name);
+        $error = isset($seen[$key]) || $taken($name) ? msg('E-014') : null;
+        $seen[$key] = true;
+
+        return $error;
+    }
+
+    protected static function orNull(string $text): ?string
+    {
+        return $text !== '' ? $text : null;
+    }
+
+    /** Too long a text is E-009. */
+    protected static function tooLong(string $text, int $max): ?string
+    {
+        return mb_strlen($text) > $max ? msg('E-009', ['الحد' => $max]) : null;
     }
 
     /** An amount without its currency: «800دينار» and «800 د.أ» are 800. */

@@ -27,12 +27,10 @@ use App\Support\Audit;
 use App\Support\BookingBalance;
 use App\Support\BookingNumbers;
 use App\Support\ConfirmationEffects;
-use App\Support\Digits;
 use App\Support\Money;
 use App\Support\Phone;
 use App\Support\TransactionNumbers;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -315,37 +313,6 @@ class BookingsImport extends ImportKind
 
         return ($parsed ? Customer::query()->where('phone', $parsed)->first() : null)
             ?? Customer::query()->create(['name' => $name !== '' ? $name : null, 'phone' => $parsed, 'whatsapp' => $parsed]);
-    }
-
-    /** @return list<array{0: string, 1: int}> «الاسم × الكمية» parts separated by «؛» (no quantity = 1) */
-    private static function lines(string $cell): array
-    {
-        $out = [];
-        foreach (preg_split('/[؛;]/u', $cell) as $part) {
-            $part = trim($part);
-            if ($part === '') {
-                continue;
-            }
-            $bits = array_map('trim', preg_split('/[×x]/u', $part, 2));
-            $qty = isset($bits[1]) ? (Digits::quantity($bits[1]) ?? 0) : 1;
-            $out[] = [$bits[0], $qty];
-        }
-
-        return $out;
-    }
-
-    /** @return array{0: LineType, 1: Model}|null the first active catalogue row with this name */
-    private static function find(string $name): ?array
-    {
-        $folded = ArabicText::normalize($name);
-        foreach (self::CATALOGUE as $type => $class) {
-            $row = $class::query()->where('is_active', true)->where('name_search', $folded)->first();
-            if ($row) {
-                return [LineType::from($type), $row];
-            }
-        }
-
-        return null;
     }
 
     private static function branchId(string $name): ?int
