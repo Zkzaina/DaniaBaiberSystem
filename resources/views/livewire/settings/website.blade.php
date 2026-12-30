@@ -1,5 +1,7 @@
 {{-- SET-12 · محتوى الموقع (US-018), as in the prototype: «معاينة الموقع», the tabs, «عربي» / «English» inside the
-     card (they only switch which fields show), and «حفظ ونشر» in the bar. A tab switch with unsaved changes asks C-001. --}}
+     card (they only switch which fields show), and «حفظ ونشر» in the bar. A tab switch with unsaved changes asks C-001.
+     «صفحة الهبوط», «مشاهد الحكاية» and «أفكار الديكور» (30-12-2026) are the landing front of WEB-01: the first holds its
+     switch, and each part with its own switch and texts; the two others are lists of photos, drawn as «المعرض» is. --}}
 @php
     use App\Livewire\Settings\WebsiteContentPage as Page;
     use App\Support\WebsiteContent;
@@ -67,33 +69,65 @@
             @elseif ($tab === 'about')
                 @include('livewire.settings.website-field', ['path' => 'text', 'label' => 'النص', 'max' => $L['about'], 'rows' => 8, 'required' => false])
                 <x-photos field="photo" label="صورة (اختيارية)" :items="$this->photoItems('photo')" :max="1" />
-            @elseif ($tab === 'gallery')
-                @php $galleryItems = $this->photoItems('gallery'); @endphp
-                <x-photos field="gallery" label="صور المعرض" hint="حتى 60، اسحبي للترتيب" :items="[]" :max="WebsiteContent::PHOTOS['gallery'][1]" :taken="count($galleryItems)" />
-                <div class="glist" x-data="daniaSortable(ids => $wire.reorderGallery(ids))">
-                    @foreach ($galleryItems as $i => $p)
-                        <div class="grow-row" data-row="{{ $i }}" data-gallery-row wire:key="g-{{ $photos['gallery'][$i]['id'] ?? $photos['gallery'][$i]['tmp'] }}">
+            @elseif (in_array($tab, Page::LISTS, true))
+                {{-- a list of photos, one row each: «المعرض» (with a category), «مشاهد الحكاية» and «أفكار الديكور» --}}
+                @php
+                    $field = $this->photoField();
+                    $listItems = $this->photoItems($field);
+                    $limit = WebsiteContent::PHOTOS[$tab][1];
+                    $listLabel = ['gallery' => 'صور المعرض', 'story' => 'صور مشاهد الحكاية', 'ideas' => 'صور أفكار الديكور'][$tab];
+                @endphp
+                @if ($tab !== 'gallery')
+                    <p class="small muted" style="margin-bottom:10px">عناوين هذا القسم وإظهاره في تبويب «صفحة الهبوط».@if ($tab === 'ideas') أول صورتين تظهران كبيرتين، والباقي في شريط.@endif</p>
+                @endif
+                <x-photos :field="$field" :label="$listLabel" hint="حتى {{ $limit }}، اسحبي للترتيب" :items="[]" :max="$limit" :taken="count($listItems)" />
+                <div class="glist" x-data="daniaSortable(ids => $wire.reorderList(ids))">
+                    @foreach ($listItems as $i => $p)
+                        {{-- a photo delivered with the landing page has neither an id nor an upload yet: its file names it --}}
+                        <div class="grow-row" data-row="{{ $i }}" data-list-row @if ($tab === 'gallery') data-gallery-row @endif wire:key="g-{{ $photos[$field][$i]['id'] ?? $photos[$field][$i]['tmp'] ?? $photos[$field][$i]['file'] }}">
                             <button type="button" class="drag" data-handle title="اسحب لإعادة الترتيب" aria-label="ترتيب الصورة {{ $i + 1 }}">⋮⋮</button>
                             @if ($p['url'])
                                 <img src="{{ $p['url'] }}" alt="صورة {{ $i + 1 }}" class="gthumb" loading="lazy">
                             @else
                                 <div class="gthumb">{{ $p['label'] }}</div>
                             @endif
-                            <select class="in" aria-label="التصنيف" wire:model.live="form.items.{{ $i }}.cat">
-                                @foreach (WebsiteContent::GALLERY_CATEGORIES as $cat => [$catName])
-                                    <option value="{{ $cat }}">{{ $catName }}</option>
-                                @endforeach
-                            </select>
+                            @if ($tab === 'gallery')
+                                <select class="in" aria-label="التصنيف" wire:model.live="form.items.{{ $i }}.cat">
+                                    @foreach (WebsiteContent::GALLERY_CATEGORIES as $cat => [$catName])
+                                        <option value="{{ $cat }}">{{ $catName }}</option>
+                                    @endforeach
+                                </select>
+                            @endif
                             @foreach (['ar' => 'عربي', 'en' => 'English'] as $code => $name)
                                 <input id="form.items.{{ $i }}.cap.{{ $code }}" class="in grow" maxlength="{{ WebsiteContent::CAPTION_MAX }}" placeholder="وصف قصير ({{ $name }})" aria-label="وصف قصير ({{ $name }})"
                                        wire:model.live.debounce.400ms="form.items.{{ $i }}.cap.{{ $code }}" x-show="lang === '{{ $code }}'" @if ($code === 'en') dir="ltr" x-cloak @endif>
                             @endforeach
-                            <button type="button" class="ib" data-gallery-del aria-label="حذف الصورة {{ $i + 1 }}"
-                                    x-on:click="Dania.confirm({ code: 'C-003', title: 'حذف صورة', danger: true, then: () => $wire.removePhoto('gallery', {{ $i }}) })"><x-icon name="trash" /></button>
+                            <button type="button" class="ib" data-list-del aria-label="حذف الصورة {{ $i + 1 }}"
+                                    x-on:click="Dania.confirm({ code: 'C-003', title: 'حذف صورة', danger: true, then: () => $wire.removePhoto(@js($field), {{ $i }}) })"><x-icon name="trash" /></button>
                             <div class="ferr" role="alert">{{ $errors->first("form.items.$i.cap.ar") ?: $errors->first("form.items.$i.cap.en") }}</div>
                         </div>
                     @endforeach
                 </div>
+            @elseif ($tab === 'landing')
+                {{-- off: the website keeps its classic front. Each part has a card: its switch, its texts, and where the rest of it comes from --}}
+                <label class="check"><input type="checkbox" id="form.enabled" role="switch" wire:model.live="form.enabled" data-landing-switch> عرض صفحة الهبوط واجهةً للموقع</label>
+                <p class="small muted" style="margin-bottom:10px">عند إيقافها يبقى الموقع بواجهته المعتادة. «معاينة الموقع» من هذا التبويب تعرض صفحة الهبوط قبل تفعيلها.</p>
+                @foreach (Page::LANDING as $group)
+                    <section class="card fsec" style="background:#fffdf8" data-landing-part="{{ $group['part'] ?? 'always' }}">
+                        <h3>{{ $group['title'] }}</h3>
+                        <p class="small muted">{{ $group['hint'] }}</p>
+                        @if ($group['part'])
+                            <label class="check"><input type="checkbox" role="switch" wire:model.live="form.show.{{ $group['part'] }}" data-show="{{ $group['part'] }}"> إظهار هذا القسم</label>
+                        @endif
+                        @foreach ($group['fields'] as $path => [$label, $max, $rows, $required])
+                            @include('livewire.settings.website-field', ['path' => $path, 'label' => $label, 'max' => $max, 'rows' => $rows, 'required' => $required])
+                        @endforeach
+                        @if ($group['part'] === 'packages')
+                            <label class="check"><input type="checkbox" role="switch" wire:model.live="form.tones" data-tones> تجربة «لون الديكور» على صور الباقات</label>
+                            <p class="small muted">تغيّر لون الديكور العنابي في الصور إلى اللون الذي تختاره الزائرة، والألوان تقريبية.</p>
+                        @endif
+                    </section>
+                @endforeach
             @elseif ($tab === 'contact')
                 <div class="g2">
                     @foreach (['instagram' => 'إنستغرام', 'facebook' => 'فيسبوك', 'tiktok' => 'تيك توك'] as $k => $label)

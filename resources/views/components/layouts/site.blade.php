@@ -12,34 +12,11 @@
 <!DOCTYPE html>
 <html lang="{{ $page->lang }}" dir="{{ $page->direction() }}">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ $page->title() }}</title>
-    <meta name="description" content="{{ $page->metaDescription() }}">
-    @if ($page->indexed)
-        <link rel="canonical" href="{{ $page->address() }}">
-        @foreach (\App\Support\WebsitePage::LANGUAGES as $l)
-            <link rel="alternate" hreflang="{{ $l }}" href="{{ $page->address($l) }}">
-        @endforeach
-        <link rel="alternate" hreflang="x-default" href="{{ $page->address('ar') }}">
-    @else
-        <meta name="robots" content="noindex">
-    @endif
-    <meta property="og:type" content="website">
-    <meta property="og:site_name" content="{{ $page->brand() }}">
-    <meta property="og:title" content="{{ $page->title() }}">
-    <meta property="og:description" content="{{ $page->metaDescription() }}">
-    <meta property="og:url" content="{{ $page->address() }}">
-    <meta property="og:image" content="{{ $page->image() }}">
-    <meta property="og:locale" content="{{ $page->lang === 'ar' ? 'ar_JO' : 'en_US' }}">
-    @include('site.fonts')
+    @include('site.head')
     <link rel="stylesheet" href="{{ asset('css/dania-site.css') }}?v={{ filemtime(public_path('css/dania-site.css')) }}">
 </head>
 <body class="site" data-screen="{{ $page->screen }}" @if ($toggle) x-data="{ lang: '{{ $page->lang }}' }" @endif>
-    @if ($page->preview !== null)
-        {{-- SET-12 opened this page in a tab of its own: closing it goes back to the changes still open there --}}
-        <div class="pvbar">{{ $page->t('preview') }} · <a href="{{ route('set12') }}" onclick="if (window.opener) { window.close(); return false; }">{{ $page->t('back_to_content') }}</a></div>
-    @endif
+    @include('site.preview-bar')
 
     <header class="whd" x-data="{ open: false }" x-on:keydown.escape="if (open) { open = false; $refs.menu.focus(); }" x-on:click.outside="open = false">
         <a href="{{ $page->url('WEB-01') }}" class="wlogo" data-home><img src="{{ \App\Support\WebsitePhotos::logo() }}" alt="" width="58" height="58"><b>{{ $page->brand() }}</b></a>

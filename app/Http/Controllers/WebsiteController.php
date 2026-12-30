@@ -7,9 +7,9 @@ use App\Models\Media;
 use App\Models\Package;
 use App\Support\WebsiteCatalogue;
 use App\Support\WebsiteContent;
+use App\Support\WebsiteLanding;
 use App\Support\WebsitePage;
 use App\Support\WebsitePhotos;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
@@ -17,7 +17,8 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * The public website (US-071), drawn on the server for everyone, with no session: WEB-01 الرئيسية, the four lists WEB-02 to
- * WEB-05, an item's page WEB-06 (US-072), WEB-07 المعرض (US-073) and WEB-08 الفروع وتواصل معنا (US-074).
+ * WEB-05, an item's page WEB-06 (US-072), WEB-07 المعرض (US-073) and WEB-08 الفروع وتواصل معنا (US-074). WEB-01 has two
+ * fronts: the classic one of the FSD, and the landing page while SET-12 «صفحة الهبوط» has it switched on (30-12-2026).
  */
 class WebsiteController extends Controller
 {
@@ -35,7 +36,15 @@ class WebsiteController extends Controller
     /** WEB-01 · الرئيسية */
     public function home(string $lang): View
     {
-        return $this->homePage(new WebsitePage('WEB-01', $lang));
+        $page = new WebsitePage('WEB-01', $lang);
+
+        return WebsiteLanding::isOn($page) ? $this->landingPage($page) : $this->homePage($page);
+    }
+
+    /** WEB-01 with the landing front (WebsiteLanding). */
+    private function landingPage(WebsitePage $page): View
+    {
+        return view('site.landing', WebsiteLanding::for($page));
     }
 
     private function homePage(WebsitePage $page): View
@@ -97,18 +106,10 @@ class WebsiteController extends Controller
         return view('site.item', [
             'page' => new WebsitePage('WEB-06', $lang, $kind, $row),
             'photos' => WebsitePhotos::of($row),
-            'contents' => $row instanceof Package ? $this->contents($row) : [],
+            'contents' => $row instanceof Package ? WebsiteCatalogue::contents($row)[$row->id] : [],
             'options' => $row instanceof Kosha ? array_filter($row->optionLists()) : [],
             'similar' => WebsiteCatalogue::query($kind)->whereKeyNot($row->getKey())->limit(self::SIMILAR)->get(),
         ]);
-    }
-
-    /** «تشمل»: what a booking would take from the package, so without its disabled lines (W-651). @return list<array{0: Model, 1: int}> */
-    private function contents(Package $package): array
-    {
-        return collect(Package::resolve($package->itemList()))
-            ->filter(fn (array $line) => $line[3]?->is_active && ! $line[3]->trashed())
-            ->map(fn (array $line) => [$line[3], $line[2]])->values()->all();
     }
 
     /** WEB-08 · الفروع وتواصل معنا (US-074). The page itself reads its branches (SET-03) and its social accounts (SET-12). */
@@ -154,7 +155,10 @@ class WebsiteController extends Controller
         return is_string($category) && isset(WebsiteContent::GALLERY_CATEGORIES[$category]) ? ['cat' => $category] : [];
     }
 
-    /** SET-12 «معاينة الموقع»: the pages with its unsaved content, for SA and AD (US-018 AC-3); an item's page is the public one. */
+    /**
+     * SET-12 «معاينة الموقع»: the pages with its unsaved content, for SA and AD (US-018 AC-3); an item's page is the public one.
+     * WEB-01 shows its landing front when that is switched on, or when one of its own tabs asked for the preview.
+     */
     public function preview(Request $request, string $token): View
     {
         $content = WebsiteContent::preview($token);
@@ -165,7 +169,7 @@ class WebsiteController extends Controller
             indexed: false, query: ($screen === 'WEB-07' ? $this->category($request) : []) + $this->shown($request), preview: $content, token: $token);
 
         return match ($screen) {
-            'WEB-01' => $this->homePage($page),
+            'WEB-01' => WebsiteLanding::isOn($page) || WebsiteLanding::previews($content) ? $this->landingPage($page) : $this->homePage($page),
             'WEB-07' => $this->galleryPage($page),
             'WEB-08' => view('site.branches', ['page' => $page]),
             default => $this->itemsPage($page),

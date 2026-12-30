@@ -8,6 +8,7 @@ use App\Models\Package;
 use App\Models\Product;
 use App\Models\Service;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection as Rows;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 
@@ -66,6 +67,27 @@ final class WebsiteCatalogue
                 ->where('collection', 'photos')->orderBy('sort')->orderBy('id')->limit(1), 'photo_id')
             ->when($model instanceof Package, fn (Builder $q) => $q->withCount('items'))
             ->orderBy("$table.name")->orderBy("$table.id");
+    }
+
+    /**
+     * «تشمل» of packages (WEB-06, and the landing front of WEB-01): what a booking would take from each, so without its
+     * disabled or deleted lines (W-651), in the package's order. The lines of all the packages are read together.
+     *
+     * @return array<int, list<array{0: Model, 1: int}>> package id => [row, quantity]
+     */
+    public static function contents(Package ...$packages): array
+    {
+        Rows::make($packages)->loadMissing('items');
+        $lists = array_map(fn (Package $package) => $package->itemList(), $packages);
+        $lines = Package::resolve(array_merge(...array_values($lists)));
+        $contents = [];
+        foreach (array_values($packages) as $i => $package) {
+            $contents[$package->getKey()] = collect(array_splice($lines, 0, count($lists[$i])))
+                ->filter(fn (array $line) => $line[3]?->is_active && ! $line[3]->trashed())
+                ->map(fn (array $line) => [$line[3], $line[2]])->values()->all();
+        }
+
+        return $contents;
     }
 
     /** The chosen keys («service:5») that are still visible, as rows of query(), in their order. */
