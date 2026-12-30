@@ -20,6 +20,11 @@ class ItemsImport extends StockImport
         return 'الأغراض';
     }
 
+    public function screen(): string
+    {
+        return 'INV-01';
+    }
+
     public function columns(): array
     {
         return ['الاسم بالعربية', 'الاسم بالإنجليزية', 'الموقع', 'الكمية', ...$this->priceColumns(), 'يُؤجَّر'];
@@ -36,6 +41,14 @@ class ItemsImport extends StockImport
         ];
     }
 
+    /** The active items with the quantity they have now. */
+    public function rows(): iterable
+    {
+        foreach (InventoryItem::query()->where('is_active', true)->with(['prices', 'location'])->orderBy('id')->lazy(500) as $i) {
+            yield [(string) $i->name, (string) $i->name_en, (string) $i->location?->name, (int) $i->quantity, ...$this->priceCells($i), $i->is_rentable ? 'نعم' : 'لا'];
+        }
+    }
+
     public function check(array $row, array &$seen): array
     {
         [$name, $nameEn, $location, $qty] = $row;
@@ -50,14 +63,14 @@ class ItemsImport extends StockImport
             $errors[] = [1, msg('E-009', ['الحد' => 100])];
         }
         if (! self::locationId($location)) {
-            $errors[] = [2, msg('E-001')];
+            $errors[] = [2, self::notOneOf($location, StockLocation::choices())];
         }
         if (! preg_match('/^\d{1,9}$/', $qty)) {
             $errors[] = [3, msg($qty === '' ? 'E-001' : 'E-008')];
         }
         $errors = [...$errors, ...$this->checkPrices($row, 4)];
         if (! in_array($row[$rentCol] ?? '', ['', 'نعم', 'لا'], true)) {
-            $errors[] = [$rentCol, msg('E-001')];
+            $errors[] = [$rentCol, self::notOneOf($row[$rentCol], ['نعم', 'لا'])];
         }
 
         return $errors;

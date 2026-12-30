@@ -27,12 +27,10 @@ use App\Support\Audit;
 use App\Support\BookingBalance;
 use App\Support\BookingNumbers;
 use App\Support\ConfirmationEffects;
-use App\Support\Digits;
 use App\Support\Money;
 use App\Support\Phone;
 use App\Support\TransactionNumbers;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -62,6 +60,11 @@ class BookingsImport extends ImportKind
         return 'الحجوزات القادمة';
     }
 
+    public function screen(): string
+    {
+        return 'BKG-01';
+    }
+
     public function columns(): array
     {
         return ['نوع الحجز', 'نوع المناسبة', 'الفرع', 'اسم العميل', 'رقم العميل', 'التاريخ', 'من', 'إلى', 'المكان', 'السعر النهائي', 'المدفوع', 'البنود', 'الموظفة المسؤولة'];
@@ -71,26 +74,81 @@ class BookingsImport extends ImportKind
     {
         return [
             ['نوع الحجز', 'مناسبة أو تأجير'],
+            ['نوع المناسبة', 'للمناسبة: '.EventType::choices()->pluck('name')->implode('، ')],
+            ['الفرع', Branch::choices()->pluck('name')->implode('، ')],
             ['التاريخ', 'dd/mm/yyyy، اليوم أو بعده'],
             ['البنود', 'بأسماء الكتالوج: «الاسم × الكمية» مفصولة بـ ؛'],
+            ['السعر النهائي', 'مبلغ أكبر من صفر'],
             ['المدفوع', 'يُسجَّل دفعة «رصيد افتتاحي» مؤكدة خارج الصناديق'],
+            ['الموظفة المسؤولة', 'اختياري؛ اسمها كما في «المستخدمون»'],
         ];
+    }
+
+    /**
+     * The confirmed event and rental bookings from today on. A line with no catalogue row (a supplier item, another
+     * request) and the package's own line are left out: the template takes catalogue names, and a package's contents
+     * are lines of their own.
+     */
+    public function rows(): iterable
+    {
+        $bookings = Booking::query()
+            ->whereIn('type', array_values(self::TYPES))->where('status', BookingStatus::Confirmed)
+            ->where('list_at', '>=', CarbonImmutable::today(AmmanTime::ZONE))
+            ->with(['branch', 'customer', 'eventType', 'responsible', 'items'])->orderBy('list_at')->orderBy('id');
+        $time = fn ($at) => $at ? AmmanTime::time($at->format('H:i')) : '';
+
+        foreach ($bookings->lazy(500) as $b) {
+            $rental = $b->type === BookingType::Rental;
+            yield [
+                array_search($b->type, self::TYPES, true), (string) $b->eventType?->name, (string) $b->branch?->name,
+                (string) $b->customer?->name, Phone::format($b->customer?->phone), AmmanTime::date($b->list_at),
+                $time($rental ? $b->delivery_at : $b->starts_at), $time($rental ? $b->return_at : $b->ends_at), (string) $b->venue,
+                Money::forInput((int) $b->final_price_fils), Money::forInput((int) $b->paid_fils),
+                $b->items->filter(fn ($i) => isset(self::CATALOGUE[$i->line_type->value]))->sortBy('sort_order')
+                    ->map(fn ($i) => $i->name_snapshot.' × '.$i->qty)->implode('؛ '),
+                (string) $b->responsible?->name,
+            ];
+        }
+    }
+
+    /**
+     * The row as the template means it: the booking type and the event type written in each other's column are put
+     * back, the amounts lose their currency, and «لا يوجد» or «-» is an empty cell.
+     */
+    private static function tidy(array $row): array
+    {
+        $type = fn (string $cell) => array_find_key(self::TYPES, fn ($t, $name) => ArabicText::normalize($name) === ArabicText::normalize($cell));
+
+        if (! $type($row[0]) && self::eventTypeId($row[0]) && $type($row[1]) === 'مناسبة') {
+            [$row[0], $row[1]] = [$row[1], $row[0]];
+        } elseif (! $type($row[0]) && self::eventTypeId($row[0]) && self::eventTypeId($row[0]) === self::eventTypeId($row[1])) {
+            $row[0] = 'مناسبة';
+        }
+        $row[0] = $type($row[0]) ?? $row[0];
+        foreach ([9, 10] as $i) {
+            $row[$i] = self::amount($row[$i]);
+        }
+        foreach ([10, 11, 12] as $i) {
+            $row[$i] = in_array(ArabicText::normalize($row[$i]), array_map(ArabicText::normalize(...), ['لا يوجد', 'لا شيء', '-', '—']), true) ? '' : $row[$i];
+        }
+
+        return $row;
     }
 
     public function check(array $row, array &$seen): array
     {
-        [$type, $eventType, $branch, $name, $phone, $date, $from, $to, , $price, $paid, $lines, $user] = $row;
+        [$type, $eventType, $branch, $name, $phone, $date, $from, $to, , $price, $paid, $lines, $user] = self::tidy($row);
         $errors = [];
 
         $t = self::TYPES[$type] ?? null;
         if (! $t) {
-            $errors[] = [0, msg('E-001')];
+            $errors[] = [0, self::notOneOf($type, array_keys(self::TYPES))];
         }
         if ($t === BookingType::Event && ! self::eventTypeId($eventType)) {
-            $errors[] = [1, msg('E-001')];
+            $errors[] = [1, self::notOneOf($eventType, EventType::choices()->pluck('name')->all())];
         }
         if (! self::branchId($branch)) {
-            $errors[] = [2, msg('E-001')];
+            $errors[] = [2, self::notOneOf($branch, Branch::choices()->pluck('name')->all())];
         }
         if ($name === '' && $phone === '') {
             $errors[] = [3, msg('E-001')];
@@ -147,7 +205,7 @@ class BookingsImport extends ImportKind
 
     public function commit(array $row): void
     {
-        [$type, $eventType, $branch, $name, $phone, $date, $from, $to, $venue, $price, $paid, $lines, $user] = $row;
+        [$type, $eventType, $branch, $name, $phone, $date, $from, $to, $venue, $price, $paid, $lines, $user] = self::tidy($row);
         $by = $this->user;
         $t = self::TYPES[$type];
         $branchId = self::branchId($branch);
@@ -155,7 +213,7 @@ class BookingsImport extends ImportKind
         $at = fn (string $cell, string $default) => $day->setTimeFromTimeString(AmmanTime::parseTime($cell) ?? $default);
         $responsible = $user !== '' ? self::userId($user) : $by?->id;
 
-        DB::transaction(function () use ($t, $eventType, $branchId, $name, $phone, $day, $from, $to, $at, $venue, $price, $paid, $lines, $responsible, $by) {
+        $this->created[] = DB::transaction(function () use ($t, $eventType, $branchId, $name, $phone, $day, $from, $to, $at, $venue, $price, $paid, $lines, $responsible, $by) {
             $times = $t === BookingType::Event
                 ? self::eventTimes($day, $from, $to)
                 : ['delivery_at' => $at($from, '12:00'), 'return_at' => $at($to, '12:00')];
@@ -192,6 +250,8 @@ class BookingsImport extends ImportKind
             }
 
             ConfirmationEffects::apply($b, $by);
+
+            return $b->id;
         });
     }
 
@@ -255,37 +315,6 @@ class BookingsImport extends ImportKind
             ?? Customer::query()->create(['name' => $name !== '' ? $name : null, 'phone' => $parsed, 'whatsapp' => $parsed]);
     }
 
-    /** @return list<array{0: string, 1: int}> «الاسم × الكمية» parts separated by «؛» (no quantity = 1) */
-    private static function lines(string $cell): array
-    {
-        $out = [];
-        foreach (preg_split('/[؛;]/u', $cell) as $part) {
-            $part = trim($part);
-            if ($part === '') {
-                continue;
-            }
-            $bits = array_map('trim', preg_split('/[×x]/u', $part, 2));
-            $qty = isset($bits[1]) ? (Digits::quantity($bits[1]) ?? 0) : 1;
-            $out[] = [$bits[0], $qty];
-        }
-
-        return $out;
-    }
-
-    /** @return array{0: LineType, 1: Model}|null the first active catalogue row with this name */
-    private static function find(string $name): ?array
-    {
-        $folded = ArabicText::normalize($name);
-        foreach (self::CATALOGUE as $type => $class) {
-            $row = $class::query()->where('is_active', true)->where('name_search', $folded)->first();
-            if ($row) {
-                return [LineType::from($type), $row];
-            }
-        }
-
-        return null;
-    }
-
     private static function branchId(string $name): ?int
     {
         return self::byName(Branch::choices()->pluck('name', 'id')->all(), $name);
@@ -299,16 +328,5 @@ class BookingsImport extends ImportKind
     private static function userId(string $name): ?int
     {
         return self::byName(User::query()->where('is_active', true)->where('role', '!=', Role::WH->value)->pluck('name', 'id')->all(), $name);
-    }
-
-    /** @param  array<int, string>  $names  id => name */
-    private static function byName(array $names, string $name): ?int
-    {
-        if ($name === '') {
-            return null;
-        }
-        $id = array_search(ArabicText::normalize($name), array_map(fn ($n) => ArabicText::normalize($n), $names), true);
-
-        return $id === false ? null : (int) $id;
     }
 }

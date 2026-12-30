@@ -97,9 +97,9 @@ test('US-015-a items: name, location, quantity and prices are checked; valid row
         ['', '', 'المستودع', '3', '1', '1', ''],                                 // E-001 name
         ['كرسى ذهبي', '', 'المستودع', '3', '1', '1', ''],                        // E-014: in the catalogue (letters folded)
         ['ستاند ورد', '', 'المستودع', '3', '1', '1', ''],                        // E-014: repeats row 2
-        ['مرآة', '', 'السطح', '3', '1', '1', ''],                                // E-001: unknown location
+        ['مرآة', '', 'السطح', '3', '1', '1', ''],                                // IMP-ONEOF: unknown location
         ['شمعدان', '', 'المستودع', '2.5', '1', '1', ''],                         // E-008 quantity
-        ['فانوس', '', 'المستودع', '4', '', 'abc', 'ربما'],                       // E-001 price, E-004 price, E-001 «يُؤجَّر»
+        ['فانوس', '', 'المستودع', '4', '', 'abc', 'ربما'],                       // E-001 price, E-004 price, IMP-ONEOF «يُؤجَّر»
     ]))->assertSet('step', 4)->assertSeeHtml('data-ok>2<')
         ->call('import')->assertDispatched('dania-toast', $toast('S-807', ['العدد' => 2, 'المتخطى' => 6]));
 
@@ -107,9 +107,9 @@ test('US-015-a items: name, location, quantity and prices are checked; valid row
         4 => [[0, msg('E-001')]],
         5 => [[0, msg('E-014')]],
         6 => [[0, msg('E-014')]],
-        7 => [[2, msg('E-001')]],
+        7 => [[2, msg('IMP-ONEOF', ['القيمة' => 'السطح', 'الخيارات' => 'فرع السوق، فرع المول، المستودع'])]],
         8 => [[3, msg('E-008')]],
-        9 => [[4, msg('E-001')], [5, msg('E-004')], [6, msg('E-001')]],
+        9 => [[4, msg('E-001')], [5, msg('E-004')], [6, msg('IMP-ONEOF', ['القيمة' => 'ربما', 'الخيارات' => 'نعم، لا'])]],
     ]);
 
     $stand = InventoryItem::where('name', 'ستاند ورد')->sole();
@@ -135,14 +135,14 @@ test('US-015-a products: a ready product keeps its quantity and opening cost (A-
         ['علبة ملبس', 'Candy box', 'جاهز', 'المستودع', '40', '1.250', '3.5', '3.75'],   // valid ready
         ['كيكة', '', 'حسب الطلب', 'فرع السوق', '', '', '35', '35'],                     // valid made to order
         ['شوكولا', '', 'جاهز', 'المستودع', '10', '', '2', '2'],                          // valid ready, no opening cost
-        ['ورد', '', 'جملة', 'المستودع', '1', '', '1', '1'],                              // E-001 kind
+        ['ورد', '', 'جملة', 'المستودع', '1', '', '1', '1'],                              // IMP-ONEOF kind
         ['بالون', '', 'جاهز', 'المستودع', '', '', '1', '1'],                             // E-001 quantity of a ready product
         ['هدية', '', 'جاهز', 'المستودع', '-1', '-2', '1', '1'],                          // E-008 quantity, E-004 cost
     ]))->assertSeeHtml('data-ok>3<')
         ->call('import')->assertDispatched('dania-toast', $toast('S-807', ['العدد' => 3, 'المتخطى' => 3]));
 
     expect(stockErrors())->toBe([
-        5 => [[2, msg('E-001')]],
+        5 => [[2, msg('IMP-ONEOF', ['القيمة' => 'جملة', 'الخيارات' => 'جاهز، حسب الطلب'])]],
         6 => [[4, msg('E-001')]],
         7 => [[4, msg('E-008')], [5, msg('E-004')]],
     ]);

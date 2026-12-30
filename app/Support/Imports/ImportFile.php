@@ -55,12 +55,18 @@ final class ImportFile
         };
     }
 
-    /** SET-08 #1: the kind's columns on sheet 1, the instructions on sheet 2. */
-    public static function template(ImportKind $kind, string $path): void
+    /**
+     * SET-08 #1: the kind's columns on sheet 1, the instructions on sheet 2. «تصدير» gives the records too: the same
+     * file, already filled in.
+     */
+    public static function template(ImportKind $kind, string $path, iterable $rows = []): void
     {
         $bold = (new Style)->setFontBold();
         $writer = self::open($path, 'البيانات');
         $writer->addRow(Row::fromValues($kind->columns(), $bold));
+        foreach ($rows as $values) {
+            $writer->addRow(new Row(array_map(fn ($v) => Xlsx::cell($v), $values)));
+        }
 
         $writer->addNewSheetAndMakeItCurrent();
         $writer->getCurrentSheet()->setName('التعليمات');

@@ -96,7 +96,7 @@ test('US-015-a AC-1 «تنزيل القالب» downloads the kind\'s Excel temp
         ->and($sheets['البيانات'][0])->toBe(['الاسم', 'رقم الهاتف', 'رقم واتساب', 'المنطقة', 'مصدر العميل', 'ملاحظات'])
         ->and($sheets['التعليمات'][0])->toBe(['العمود', 'التعليمات'])
         ->and(end($sheets['التعليمات']))->toBe(['الحد الأقصى', '5000 صف و10 ميغابايت']);
-    $this->actingAs($this->manager)->get('/settings/import/template/suppliers')->assertNotFound();   // not a kind of SET-08
+    $this->actingAs($this->manager)->get('/settings/import/template/users')->assertNotFound();   // not a kind of SET-08
 });
 
 test('US-015-a AC-2 100 rows with 3 duplicate numbers and 1 row with neither name nor phone: 96 valid, 4 in the errors table with their reasons', function () {
@@ -174,9 +174,9 @@ test('US-015-a cells as Excel keeps them: a phone typed as a number, extra colum
 
 test('US-015-a the steps: a kind is required, «رجوع» and «البدء من جديد» ask C-001 after a file and drop it', function () {
     Livewire::actingAs($this->manager)->test(ImportPage::class)
-        ->assertSeeHtml('data-kind="customers"')->assertDontSeeHtml('data-kind="suppliers"')
+        ->assertSeeHtml('data-kind="customers"')->assertDontSeeHtml('data-kind="users"')
         ->call('next')->assertHasErrors(['type'])->assertSet('step', 1)
-        ->call('pick', 'suppliers')->assertSet('type', '');
+        ->call('pick', 'users')->assertSet('type', '');
 
     $page = importPage()->set('file', customersFile([['أ', '0791234567', '', '', '', '']]))->assertSet('step', 4)
         ->assertSeeHtml("code: 'C-001'");

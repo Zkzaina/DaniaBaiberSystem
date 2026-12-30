@@ -12,6 +12,7 @@
     'filter' => 'M4 5h16l-6 8v6l-4-2v-4z',
     'close' => 'M6 6l12 12M18 6L6 18',
     'dl' => 'M12 4v11M7 10l5 5 5-5M4 20h16',
+    'up' => 'M12 15V4M7 9l5-5 5 5M4 20h16',
     'dash' => 'M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z',
     'list' => 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01',
     'plus' => 'M12 5v14M5 12h14',

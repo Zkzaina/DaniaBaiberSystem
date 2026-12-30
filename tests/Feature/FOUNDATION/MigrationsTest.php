@@ -60,6 +60,7 @@ const FOUNDATION_DEPENDENTS = [
     '2026_12_31_100028_add_handover_times_to_bookings',   // US-046 (bookings.delivered_at/by, collected_at/by)
     '2026_12_31_100029_add_provider_template_to_messages',   // US-090 (messages.provider_template, beside the keys above)
     '2026_12_31_100030_add_is_demo_to_records',   // demo badge (is_demo on the records of the demo data, team approval 30-12-2026)
+    '2026_12_31_100031_add_record_ids_to_import_jobs',   // SET-08 step 5 opens the bookings made (import_jobs.record_ids)
 ];
 
 const FOUNDATION_TABLES = [

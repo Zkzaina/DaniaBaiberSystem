@@ -15,6 +15,7 @@
         <div class="bar">
             <a class="btn" href="{{ route('fin03', ['dir' => 'in']) }}" data-new><x-icon name="plus" /> إيراد مستقل</a>
             <x-list.export />
+            <x-list.import kind="income" />
             <a class="btn o" href="{{ route('rpt04', array_filter(['from' => $filters['per']['from'] ?? null, 'to' => $filters['per']['to'] ?? null, 'branch' => $filters['br'][0] ?? null])) }}" data-rpt><x-icon name="chart" /> تقرير الفترة</a>
         </div>
     </div>

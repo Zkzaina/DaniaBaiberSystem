@@ -9,6 +9,7 @@
         <div class="bar">
             <a class="btn" href="{{ route('sup05.new') }}" data-new><x-icon name="plus" /> أمر شراء</a>
             <x-list.export />
+            <x-list.import kind="purchases" />
         </div>
     </div>
 

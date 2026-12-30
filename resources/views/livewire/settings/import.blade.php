@@ -1,5 +1,6 @@
 {{-- SET-08 · استيراد البيانات (US-015-a), as the prototype: the steps, one card per step, «رجوع» / «البدء من جديد» /
-     «التالي» below. While the check or the import runs: a progress bar, polling, and the browser asks before the tab closes. --}}
+     «التالي» below. While the check or the import runs: a progress bar, polling, and the browser asks before the tab closes.
+     «رجوع» is data-step-back: data-back belongs to the header's button and leaves the page (dania.js). --}}
 @php
     use App\Livewire\Settings\ImportPage as Page;
     use App\Models\ImportJob;
@@ -7,7 +8,7 @@
     $hasFile = $step === 4 || $running;
 @endphp
 <div>
-    <div class="ph"><h2>استيراد البيانات</h2></div>
+    <div class="ph"><h2>استيراد البيانات</h2><div class="bar"><x-list.export :disabled="! $type" /></div></div>
 
     <ol class="stepper">
         @foreach (Page::STEPS as $i => $name)
@@ -56,7 +57,22 @@
                         x-on:click="Dania.confirm({ code: 'C-807', title: 'استيراد', vars: { 'العدد': {{ $job->ok_count }}, 'الملف': @js($job->file_name) }, then: () => $wire.import() })">استيراد {{ $job->ok_count }} صفاً سليماً</button>
             </div>
         @elseif ($step === 5)
-            <div class="banner i" data-done><x-icon name="check" /><span>{{ msg('S-807', ['العدد' => $job->ok_count, 'المتخطى' => $job->skipped_count]) }}</span></div>
+            <div class="banner info" data-done><x-icon name="check" /><span>{{ msg('S-807', ['العدد' => $job->ok_count, 'المتخطى' => $job->skipped_count]) }}</span></div>
+            @if ($made->isNotEmpty())
+                <div class="scroll" style="max-height:320px;position:relative">
+                    <table class="tbl" data-made>
+                        <thead><tr><th>رقم الحجز</th><th>العميل</th><th>التاريخ</th></tr></thead>
+                        <tbody>
+                            @foreach ($made as $b)
+                                <tr wire:key="made-{{ $b->id }}"><td><a href="{{ route('bkg07', $b) }}"><bdi>{{ $b->number }}</bdi></a></td><td>{{ $b->customer?->name ?? '—' }}</td><td class="num">{{ $b->event_date ? App\Support\AmmanTime::date($b->event_date) : '—' }}</td></tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @endif
+            @if ($job->ok_count)
+                <a class="btn" href="{{ route(App\Support\Navigation::routeName($kind->screen())) }}{{ $type === 'bookings' ? '?quick=up' : '' }}" data-show-list style="margin-top:12px"><x-icon name="list" /> عرض {{ $type === 'bookings' ? 'الحجوزات' : $kind->label() }}</a>
+            @endif
             @if ($job->skipped_count)
                 <a class="btn sm o" href="{{ route('set08errors', $job) }}" data-errors download><x-icon name="dl" /> تنزيل الأخطاء</a>
             @endif
@@ -71,8 +87,8 @@
     </section>
 
     <div class="row" style="gap:8px">
-        @if ($step > 1 && $step < 5)
-            <button type="button" class="btn o" data-back @disabled($running)
+        @if (($step > 1 && $step < 5) || $this->backLeaves())
+            <button type="button" class="btn o" data-step-back @disabled($running)
                     x-on:click="@if ($hasFile) Dania.confirm({ code: 'C-001', title: 'رجوع', then: () => $wire.back() }) @else $wire.back() @endif">رجوع</button>
         @endif
         @if ($step > 1)

@@ -11,6 +11,7 @@
         <div class="bar">
             <a class="btn" href="{{ route('inv04.new') }}" data-new><x-icon name="plus" /> منتج</a>
             <x-list.export />
+            <x-list.import kind="products" />
         </div>
     </div>
 

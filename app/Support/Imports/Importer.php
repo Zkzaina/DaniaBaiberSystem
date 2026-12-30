@@ -4,6 +4,7 @@ namespace App\Support\Imports;
 
 use App\Models\ImportJob;
 use App\Support\Audit;
+use App\Support\Refusal;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Storage;
 use Throwable;
@@ -65,6 +66,8 @@ final class Importer
             if (! $found && $commit) {
                 try {
                     $kind->commit($row);
+                } catch (Refusal $e) {   // refused by the service that writes it, as a box closed meanwhile (E-401)
+                    $found = [[0, msg(...$e->refusal)]];
                 } catch (QueryException) {   // taken by someone else meanwhile (unique number)
                     $found = [[1, msg('IMP-DUP')]];
                 }
@@ -79,6 +82,7 @@ final class Importer
         $job->forceFill([
             'status' => $commit ? ImportJob::DONE : ImportJob::CHECKED,
             'progress' => 100, 'total_rows' => count($data), 'ok_count' => $ok, 'skipped_count' => count($errors), 'errors' => $errors,
+            'record_ids' => $kind->created ?: null,
         ])->save();
 
         if ($commit) {
