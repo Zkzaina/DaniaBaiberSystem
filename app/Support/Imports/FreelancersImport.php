@@ -37,6 +37,14 @@ class FreelancersImport extends ImportKind
         ];
     }
 
+    /** The active freelancers: a disabled one would come back active. */
+    public function rows(): iterable
+    {
+        foreach (Freelancer::query()->where('is_active', true)->with('roles')->orderBy('id')->lazy(500) as $f) {
+            yield [(string) $f->name, Phone::format($f->whatsapp), $f->roles->pluck('name')->implode('، '), (string) $f->notes];
+        }
+    }
+
     public function check(array $row, array &$seen): array
     {
         [$name, $whatsapp, $roles, $notes] = $row;

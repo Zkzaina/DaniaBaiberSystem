@@ -49,6 +49,18 @@ class ProductsImport extends StockImport
         };
     }
 
+    /** The active products with the quantity they have now; the cost is today's average cost, which an opening cost starts (A-71). */
+    public function rows(): iterable
+    {
+        foreach (Product::query()->where('is_active', true)->with(['prices', 'location'])->orderBy('id')->lazy(500) as $p) {
+            $ready = $p->kind === ProductKind::Ready;
+            yield [
+                (string) $p->name, (string) $p->name_en, $ready ? 'جاهز' : 'حسب الطلب', (string) $p->location?->name,
+                $ready ? (int) $p->quantity : '', $ready ? Money::forInput((int) $p->avg_cost_fils) : '', ...$this->priceCells($p),
+            ];
+        }
+    }
+
     public function check(array $row, array &$seen): array
     {
         [$name, $nameEn, $kind, $location, $qty, $cost] = $row;

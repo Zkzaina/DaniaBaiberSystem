@@ -30,6 +30,14 @@ abstract class ImportKind
      */
     abstract public function check(array $row, array &$seen): array;
 
+    /**
+     * The records of this kind that exist now, in the template's columns, for «تصدير» of SET-08: the file can be
+     * filled in and uploaded again.
+     *
+     * @return iterable<list<string|int>>
+     */
+    abstract public function rows(): iterable;
+
     /** Creates the record of a row that passed the check. */
     abstract public function commit(array $row): void;
 }

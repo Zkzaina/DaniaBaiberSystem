@@ -77,6 +77,33 @@ class BookingsImport extends ImportKind
         ];
     }
 
+    /**
+     * The confirmed event and rental bookings from today on. A line with no catalogue row (a supplier item, another
+     * request) and the package's own line are left out: the template takes catalogue names, and a package's contents
+     * are lines of their own.
+     */
+    public function rows(): iterable
+    {
+        $bookings = Booking::query()
+            ->whereIn('type', array_values(self::TYPES))->where('status', BookingStatus::Confirmed)
+            ->where('list_at', '>=', CarbonImmutable::today(AmmanTime::ZONE))
+            ->with(['branch', 'customer', 'eventType', 'responsible', 'items'])->orderBy('list_at')->orderBy('id');
+        $time = fn ($at) => $at ? AmmanTime::time($at->format('H:i')) : '';
+
+        foreach ($bookings->lazy(500) as $b) {
+            $rental = $b->type === BookingType::Rental;
+            yield [
+                array_search($b->type, self::TYPES, true), (string) $b->eventType?->name, (string) $b->branch?->name,
+                (string) $b->customer?->name, Phone::format($b->customer?->phone), AmmanTime::date($b->list_at),
+                $time($rental ? $b->delivery_at : $b->starts_at), $time($rental ? $b->return_at : $b->ends_at), (string) $b->venue,
+                Money::forInput((int) $b->final_price_fils), Money::forInput((int) $b->paid_fils),
+                $b->items->filter(fn ($i) => isset(self::CATALOGUE[$i->line_type->value]))->sortBy('sort_order')
+                    ->map(fn ($i) => $i->name_snapshot.' × '.$i->qty)->implode('؛ '),
+                (string) $b->responsible?->name,
+            ];
+        }
+    }
+
     public function check(array $row, array &$seen): array
     {
         [$type, $eventType, $branch, $name, $phone, $date, $from, $to, , $price, $paid, $lines, $user] = $row;

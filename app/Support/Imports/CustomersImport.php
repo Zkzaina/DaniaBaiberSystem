@@ -34,6 +34,16 @@ class CustomersImport extends ImportKind
         ];
     }
 
+    public function rows(): iterable
+    {
+        foreach (Customer::query()->orderBy('id')->lazy(500) as $c) {
+            yield [
+                (string) $c->name, Phone::format($c->phone), Phone::format($c->whatsapp), (string) $c->area,
+                (string) $c->source?->label(), (string) $c->notes,
+            ];
+        }
+    }
+
     public function check(array $row, array &$seen): array
     {
         [$name, $phone, $whatsapp, $area, , $notes] = $row;

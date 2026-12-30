@@ -6,6 +6,7 @@ use App\Models\Branch;
 use App\Models\StockLocation;
 use App\Support\ArabicText;
 use App\Support\Money;
+use Illuminate\Database\Eloquent\Model;
 
 /**
  * What items and products share (US-015-a part 3, prototype SET-08): «الموقع» is a stock location name (each active
@@ -58,6 +59,14 @@ abstract class StockImport extends ImportKind
         }
 
         return $errors;
+    }
+
+    /** @return list<string> the price of each active branch as text, empty when it has none */
+    protected function priceCells(Model $record): array
+    {
+        $prices = $record->priceMap();
+
+        return array_map(fn (int $id) => Money::forInput($prices[$id] ?? null), array_keys($this->branches()));
     }
 
     /** @return array<int, int> branch id => fils, for HasBranchPrices::savePrices() */

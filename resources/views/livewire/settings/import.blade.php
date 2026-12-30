@@ -7,7 +7,7 @@
     $hasFile = $step === 4 || $running;
 @endphp
 <div>
-    <div class="ph"><h2>استيراد البيانات</h2></div>
+    <div class="ph"><h2>استيراد البيانات</h2><div class="bar"><x-list.export :disabled="! $type" /></div></div>
 
     <ol class="stepper">
         @foreach (Page::STEPS as $i => $name)

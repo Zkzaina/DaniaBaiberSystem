@@ -36,6 +36,14 @@ class ItemsImport extends StockImport
         ];
     }
 
+    /** The active items with the quantity they have now. */
+    public function rows(): iterable
+    {
+        foreach (InventoryItem::query()->where('is_active', true)->with(['prices', 'location'])->orderBy('id')->lazy(500) as $i) {
+            yield [(string) $i->name, (string) $i->name_en, (string) $i->location?->name, (int) $i->quantity, ...$this->priceCells($i), $i->is_rentable ? 'نعم' : 'لا'];
+        }
+    }
+
     public function check(array $row, array &$seen): array
     {
         [$name, $nameEn, $location, $qty] = $row;

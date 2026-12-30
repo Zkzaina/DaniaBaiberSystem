@@ -725,3 +725,8 @@ ame_en) and scopeOnWebsite() (active, shown on the website, not deleted).
 - A quantity field is read with App\Support\Digits::quantity() (Arabic digits too, 1 to 999999, else E-008); a whole number that may be 0 goes through Digits::latin() before its rule. Never use type="number": it drops Arabic digits.
 - A date in a page address is read with App\Support\AmmanTime::ymd(): an impossible day falls back to the page's default.
 - BookingTeam and BookingTransport lock the booking and refuse a completed or cancelled one with a Refusal (E-118), also when the window was opened before. A screen that calls them catches it.
+
+## Import and export together (Leen, 30-12-2026; Zeina confirms by merging)
+- Every list SET-08 can import shows «استيراد» beside «تصدير»: `<x-list.import kind="items" />` after `<x-list.export />`. It opens SET-08 with the kind chosen (?type=) and shows only to the roles of SET-08 (SA, AD). A new import kind adds it to its list. Neither button is in the prototype on these screens.
+- SET-08 has «تصدير» too: the records of the chosen kind in the template's columns (ImportKind::rows(), written by ImportFile::template()), so the file can be uploaded again. A new kind writes rows() in the order of columns().
+- Lists with no import kind (finance, messages, suppliers, services …) keep «تصدير» alone.

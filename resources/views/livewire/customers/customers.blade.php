@@ -12,6 +12,7 @@
         <div class="bar">
             <button type="button" class="btn" x-data x-on:click="Livewire.dispatch('open-customer-form', {})" data-new><x-icon name="plus" /> عميل</button>
             <x-list.export />
+            <x-list.import kind="customers" />
         </div>
     </div>
 

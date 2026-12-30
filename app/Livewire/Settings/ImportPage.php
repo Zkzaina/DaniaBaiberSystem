@@ -6,9 +6,13 @@ use App\Jobs\CheckImport;
 use App\Jobs\RunImport;
 use App\Livewire\Concerns\WithFormFeedback;
 use App\Models\ImportJob;
+use App\Support\AmmanTime;
+use App\Support\Audit;
 use App\Support\AuditHistory;
 use App\Support\Imports\Importer;
+use App\Support\Imports\ImportFile;
 use App\Support\Imports\Imports;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Locked;
@@ -44,6 +48,44 @@ class ImportPage extends Component
     public function boot(): void
     {
         abort_unless(Gate::allows(AuditHistory::GATE), 403);
+    }
+
+    /** «استيراد» of a list opens the page with its kind chosen, on «تنزيل القالب». */
+    public function mount(): void
+    {
+        $type = request()->query('type');
+        if (is_string($type) && Imports::has($type)) {
+            $this->type = $type;
+            $this->step = 2;
+        }
+    }
+
+    /** «تصدير»: the records of the chosen kind in the template's columns (S-003); E-019 when there are none. */
+    public function export()
+    {
+        if (! Imports::has($this->type)) {
+            $this->addError('type', msg('E-001'));
+
+            return null;
+        }
+
+        $kind = Imports::make($this->type);
+        $rows = collect($kind->rows());
+        if ($rows->isEmpty()) {
+            $this->toast(msg('E-019'), 'e');
+
+            return null;
+        }
+
+        $path = tempnam(sys_get_temp_dir(), 'dania-xlsx');
+        ImportFile::template($kind, $path, $rows);
+        Audit::log(Audit::EXPORT, null, ['list' => $kind->label(), 'search' => '', 'filters' => [], 'rows' => $rows->count()]);
+        $this->toast(msg('S-003'));
+
+        return response()->streamDownload(function () use ($path) {
+            readfile($path);
+            @unlink($path);
+        }, $kind->label().'_'.CarbonImmutable::now(AmmanTime::ZONE)->format('Y-m-d').'.xlsx', ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']);
     }
 
     public function pick(string $type): void
