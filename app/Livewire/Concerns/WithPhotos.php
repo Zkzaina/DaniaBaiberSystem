@@ -5,6 +5,7 @@ namespace App\Livewire\Concerns;
 use App\Models\Media;
 use App\Support\Photos;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Validator;
 use Livewire\Attributes\Locked;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
@@ -106,19 +107,29 @@ trait WithPhotos
     {
         $media = Media::whereIn('id', array_filter(array_column($this->photos[$field] ?? [], 'id')))->get()->keyBy('id');
 
-        return array_map(function (array $item) use ($media) {
-            if ($item['id']) {
-                $m = $media->get($item['id']);
+        return array_map(fn (array $item) => $this->photoItem($item, $media), $this->photos[$field] ?? []);
+    }
 
-                return ['url' => $m?->url(), 'label' => strtoupper(pathinfo((string) $m?->path, PATHINFO_EXTENSION))];
-            }
+    /**
+     * One thumbnail: a saved photo from its media row, a new one from its upload. A screen that holds photos of another
+     * kind (SET-12: the photos delivered with the landing page) draws them here.
+     *
+     * @param  Collection<int, Media>  $media  the saved photos of the field, by id
+     * @return array{url: ?string, label: string}
+     */
+    protected function photoItem(array $item, Collection $media): array
+    {
+        if ($item['id']) {
+            $m = $media->get($item['id']);
 
-            $file = TemporaryUploadedFile::createFromLivewire($item['tmp']);
+            return ['url' => $m?->url(), 'label' => strtoupper(pathinfo((string) $m?->path, PATHINFO_EXTENSION))];
+        }
 
-            return [
-                'url' => $file->isPreviewable() ? $file->temporaryUrl() : null,
-                'label' => strtoupper($file->getClientOriginalExtension()),
-            ];
-        }, $this->photos[$field] ?? []);
+        $file = TemporaryUploadedFile::createFromLivewire($item['tmp']);
+
+        return [
+            'url' => $file->isPreviewable() ? $file->temporaryUrl() : null,
+            'label' => strtoupper($file->getClientOriginalExtension()),
+        ];
     }
 }
