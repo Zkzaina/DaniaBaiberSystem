@@ -3,24 +3,38 @@
 /* The shared demo data (docs/demo-data/demo-data.xlsx): `php artisan demo:load` fills an empty system with it. */
 
 use App\Enums\BookingStatus;
+use App\Enums\Role;
 use App\Enums\TransactionStatus;
+use App\Livewire\Settings\ImportPage;
 use App\Models\Booking;
 use App\Models\BookingAssignment;
 use App\Models\BookingItem;
 use App\Models\Branch;
 use App\Models\Customer;
+use App\Models\ImportJob;
+use App\Models\InventoryItem;
+use App\Models\Kosha;
+use App\Models\Package;
+use App\Models\Product;
+use App\Models\Service;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Support\AmmanTime;
 use App\Support\BookingBalance;
 use App\Support\BookingNumbers;
 use App\Support\DemoData;
+use App\Support\Imports\ImportFile;
+use App\Support\Imports\Imports;
 use App\Support\SecurityDeposits;
 use App\Support\Settings;
 use App\Support\StandaloneEntries;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Livewire\Livewire;
 
 uses(RefreshDatabase::class);
 
@@ -88,4 +102,69 @@ it('demo data: the command refuses a real server and a real WhatsApp provider', 
     $this->artisan('demo:load')->assertExitCode(1);
 
     expect(Booking::count())->toBe(0);
+});
+
+/* ---------- demo and real (Zeina, 31-12-2026) ---------- */
+
+it('demo data: the load flags the bookings and the people as demo data, and leaves the catalogue and the stock real', function () {
+    DemoData::load(DEMO_FILE, 'Test12345');
+
+    foreach (DemoData::DEMO as $class) {
+        expect($class::query()->where('is_demo', false)->count())->toBe(0, $class);
+    }
+    foreach (DemoData::REAL as $class) {
+        expect($class::query()->where('is_demo', true)->count())->toBe(0, $class);
+    }
+    expect(User::where('is_demo', true)->count())->toBe(8)
+        ->and(DemoData::present())->toBeTrue();
+});
+
+it('demo data: the real lists reach an empty database through SET-08, «تصدير» then «استيراد», the same and unflagged', function () {
+    Storage::fake('imports');
+    $manager = User::factory()->role(Role::AD)->create();
+    $kinds = ['items' => InventoryItem::class, 'products' => Product::class, 'services' => Service::class, 'koshas' => Kosha::class, 'packages' => Package::class];
+    // every field of every record, with its prices, the options of a kosha and the content of a package by name
+    $picture = function () use ($kinds) {
+        $all = [];
+        foreach ($kinds as $kind => $class) {
+            foreach ($class::query()->get() as $record) {
+                $all[$kind][$record->name] = Arr::except($record->getAttributes(), ['id', 'created_at', 'updated_at']) + [
+                    'prices' => $record->priceMap(),
+                    'options' => $record instanceof Kosha ? $record->groupList() : null,
+                    'content' => $record instanceof Package ? array_map(fn ($line) => [$line[0], $line[3]->name, $line[2]], Package::resolve($record->itemList())) : null,
+                ];
+            }
+        }
+
+        return $all;
+    };
+
+    // a development machine: the whole workbook, then the five files «تصدير» writes
+    DB::beginTransaction();
+    DemoData::load(DEMO_FILE, 'Test12345');
+    $before = $picture();
+    $files = [];
+    foreach (array_keys($kinds) as $kind) {
+        $files[$kind] = tempnam(sys_get_temp_dir(), 'exp');
+        ImportFile::template(Imports::make($kind), $files[$kind], Imports::make($kind)->rows());
+    }
+    DB::rollBack();
+    Settings::forget();
+
+    // the real server: the branches and a manager, nothing else; «استيراد» of the five files, a package after its content
+    expect([Booking::count(), Customer::count(), InventoryItem::count(), Kosha::count()])->toBe([0, 0, 0, 0]);
+    foreach ($files as $kind => $path) {
+        Livewire::actingAs($manager)->test(ImportPage::class)->call('pick', $kind)->call('next')->call('next')
+            ->set('file', UploadedFile::fake()->createWithContent('ملف.xlsx', file_get_contents($path)))
+            ->assertSet('step', 4)->call('import');
+        expect(ImportJob::latest('id')->first()->errors)->toBe([], $kind);
+    }
+
+    expect($picture())->toEqual($before)
+        ->and(array_map('count', $before))->toBe(['items' => 8, 'products' => 4, 'services' => 7, 'koshas' => 3, 'packages' => 3])
+        ->and([Booking::count(), Customer::count(), Transaction::count()])->toBe([0, 0, 0])
+        ->and(DemoData::present())->toBeFalse();
+    foreach (DemoData::REAL as $class) {
+        expect($class::query()->where('is_demo', true)->count())->toBe(0, $class);
+    }
 });

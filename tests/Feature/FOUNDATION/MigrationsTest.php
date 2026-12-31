@@ -61,6 +61,7 @@ const FOUNDATION_DEPENDENTS = [
     '2026_12_31_100029_add_provider_template_to_messages',   // US-090 (messages.provider_template, beside the keys above)
     '2026_12_31_100030_add_is_demo_to_records',   // demo badge (is_demo on the records of the demo data, team approval 30-12-2026)
     '2026_12_31_100031_add_record_ids_to_import_jobs',   // SET-08 step 5 opens the bookings made (import_jobs.record_ids)
+    '2026_12_31_100032_index_is_demo_on_bookings',   // the line «بيانات تجريبية» (the index on bookings.is_demo, Zeina 31-12-2026)
 ];
 
 const FOUNDATION_TABLES = [

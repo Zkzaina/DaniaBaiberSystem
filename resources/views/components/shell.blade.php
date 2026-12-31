@@ -45,6 +45,9 @@
         {{-- CMP-04: no connection (W-901) --}}
         <div class="netbar" id="netbar" role="alert" hidden>{{ msg('W-901') }}</div>
 
+        {{-- «بيانات تجريبية», while demo bookings are in the database --}}
+        <x-demo-bar />
+
         <header class="hdr">
             @if ($isRoot)
                 <a href="{{ $home }}" data-home><img class="logo" src="{{ asset('img/logo.jpg') }}" alt="الرئيسية"></a>
