@@ -160,18 +160,21 @@ Artisan::command('push:keys', function () {
 
 // The shared demo data of docs/demo-data/demo-data.xlsx (App\Support\DemoData): the same customers, catalogue and bookings on
 // every development machine. Adds only what is missing; never on a real server, never with a real WhatsApp provider.
-Artisan::command('demo:mark {file? : Another workbook with the same sheets}', function () {
+// Demo and real (Zeina, 31-12-2026): bookings, customers, freelancers and suppliers are demo data; the catalogue and the
+// stock are real, and reach the real server through SET-08 («تصدير» on this machine, «استيراد» on the server).
+Artisan::command('demo:mark', function () {
     if (! app()->environment('local', 'testing')) {
         $this->error('Only on a development machine.');
 
         return 1;
     }
-    $path = $this->argument('file') ?? base_path('docs/demo-data/demo-data.xlsx');
-    foreach (DemoData::markExisting($path) as $sheet => $count) {
-        $this->line($sheet.': '.$count);
+    foreach (DemoData::markExisting() as $table => $count) {
+        $this->line($table.': '.$count);
     }
-    $this->info('Done. The demo records are marked.');
-})->purpose('Mark the demo records already in the database with the «تجريبي» badge (no rows created or changed)');
+    $this->info('Done. Bookings, customers, freelancers and suppliers are demo data; the catalogue and the stock are real.');
+
+    return 0;
+})->purpose('Flag what the development database holds: bookings, customers, freelancers and suppliers as demo data («تجريبي»), the catalogue and the stock as real');
 
 Artisan::command('demo:load {file? : Another workbook with the same sheets}', function () {
     if (! app()->environment('local', 'testing') || config('services.whatsapp.driver') !== 'log') {

@@ -6,7 +6,9 @@ use App\Support\DemoData;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Marks a record the demo loader creates (is_demo), so the screens show the «تجريبي» badge. Only while DemoData::$marking is on.
+ * Marks a new record as demo data (is_demo), so the screens show the «تجريبي» badge. DemoData::marks() holds the rule:
+ * the loader's rows and, on a development machine, every booking, customer, freelancer and supplier; never the catalogue
+ * or the stock, and nothing on the real server.
  */
 trait MarksDemo
 {
@@ -19,7 +21,7 @@ trait MarksDemo
     protected static function bootMarksDemo(): void
     {
         static::creating(function (Model $model) {
-            if (DemoData::$marking) {
+            if (DemoData::marks($model)) {
                 $model->setAttribute('is_demo', true);
             }
         });

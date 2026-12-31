@@ -51,9 +51,19 @@ use RuntimeException;
  * clock set to the day each thing happened, so their tasks, payables, commissions, points and history are real ones. The
  * days are «بعد كم يوم»: 0 is today, whatever the day of the load. What is there already (same name, phone or booking
  * number) is left as it is: a second load adds only what is missing.
+ *
+ * Demo and real (Zeina, 31-12-2026): the bookings, customers, freelancers and suppliers of a development machine, with
+ * their money, are demo data and never reach the real server, which starts empty. The catalogue and the stock are real
+ * from the start: they are never flagged, and they reach the server through SET-08, «تصدير» here and «استيراد» there.
  */
 final class DemoData
 {
+    /** The real lists: never flagged as demo. */
+    public const REAL = [InventoryItem::class, Product::class, Service::class, Kosha::class, Package::class];
+
+    /** The lists whose every row on a development machine is demo data. */
+    public const DEMO = [Booking::class, Customer::class, Freelancer::class, Supplier::class];
+
     /** The workbook's words. */
     private const TYPES = ['مناسبة' => BookingType::Event, 'رسم حنة' => BookingType::Henna, 'تأجير' => BookingType::Rental, 'بيع منتجات' => BookingType::Sale];
 
@@ -87,34 +97,38 @@ final class DemoData
     public static bool $marking = false;
 
     /**
-     * Flags the demo records that are already in the database (from an earlier load), by the same keys the loader uses:
-     * phone, name or booking number. Creates nothing and changes no other field. Returns the count per sheet.
+     * Whether a new record is demo data (MarksDemo asks for every new row): never a row of a real list; a row the loader
+     * makes; and, on a development machine, every row of a demo list, made by hand or imported. Nothing on the real server.
+     */
+    public static function marks(Model $model): bool
+    {
+        if (in_array($model::class, self::REAL, true)) {
+            return false;
+        }
+
+        return self::$marking || (app()->environment('local') && in_array($model::class, self::DEMO, true));
+    }
+
+    /** Whether demo bookings are in the database: every inner screen then says so on top (the demo-bar component). */
+    public static function present(): bool
+    {
+        return Booking::query()->where('is_demo', true)->exists();
+    }
+
+    /**
+     * Applies the rule to what is already in the database (`php artisan demo:mark`): every booking, customer, freelancer
+     * and supplier is flagged as demo data, and the real lists lose the flag an earlier version gave them. Creates nothing
+     * and changes no other field, the time of the last change included. Returns the count of rows changed per table.
      *
      * @return array<string, int>
      */
-    public static function markExisting(string $path): array
+    public static function markExisting(): array
     {
-        $self = new self($path, '');
         $counts = [];
-        $keys = [
-            'العملاء' => [Customer::class, fn ($r) => Phone::parse($r['رقم الهاتف']) ? ['phone' => Phone::parse($r['رقم الهاتف'])] : ['name' => $r['الاسم']]],
-            'الفري لانسرز' => [Freelancer::class, fn ($r) => ['whatsapp' => Phone::parse($r['رقم واتساب'])]],
-            'الموردون' => [Supplier::class, fn ($r) => ['name' => $r['الاسم']]],
-            'الأغراض' => [InventoryItem::class, fn ($r) => ['name' => $r['الاسم بالعربية']]],
-            'المنتجات' => [Product::class, fn ($r) => ['name' => $r['الاسم بالعربية']]],
-            'الخدمات' => [Service::class, fn ($r) => ['name' => $r['الاسم بالعربية']]],
-            'الكوشات' => [Kosha::class, fn ($r) => ['name' => $r['الاسم بالعربية']]],
-            'الباقات' => [Package::class, fn ($r) => ['name' => $r['الاسم بالعربية']]],
-            'الحجوزات' => [Booking::class, fn ($r) => ['number' => $r['الرقم']]],
-        ];
-        foreach ($keys as $sheet => [$class, $where]) {
-            $counts[$sheet] = 0;
-            foreach ($self->rows($sheet) as $row) {
-                $key = $where($row);
-                if (in_array('', $key, true) || in_array(null, $key, true)) {
-                    continue;
-                }
-                $counts[$sheet] += $class::query()->where($key)->where('is_demo', false)->update(['is_demo' => true]);
+        foreach ([[self::DEMO, true], [self::REAL, false]] as [$classes, $demo]) {
+            foreach ($classes as $class) {
+                $table = (new $class)->getTable();
+                $counts[$table] = DB::table($table)->where('is_demo', ! $demo)->update(['is_demo' => $demo]);
             }
         }
 
