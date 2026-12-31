@@ -161,7 +161,8 @@ it('US-003 AC-5 the pages name the app and its icons, and the files are there', 
         ->assertSee('تثبيت التطبيق على الهاتف')->assertSee('manifest.webmanifest');
 
     $app = json_decode(file_get_contents(public_path('manifest.webmanifest')), true, flags: JSON_THROW_ON_ERROR);
-    expect($app['display'])->toBe('standalone')->and($app['start_url'])->toBe('/');
+    // the staff's app starts at AUTH-01, which passes a signed-in user on to the home page; the address by itself opens the website
+    expect($app['display'])->toBe('standalone')->and($app['start_url'])->toBe('/login')->and($app['id'])->toBe('/');
     foreach ($app['icons'] as $icon) {
         [$w, $h] = getimagesize(public_path($icon['src']));
         expect("{$w}x{$h}")->toBe($icon['sizes']);

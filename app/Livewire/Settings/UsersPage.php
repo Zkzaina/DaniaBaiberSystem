@@ -74,6 +74,15 @@ class UsersPage extends Component
 
     public string $handTo = '';
 
+    /**
+     * The sign-in details that no WhatsApp message carried, for the window that shows them once (see afterIssuing).
+     * They live only while that window is open.
+     *
+     * @var ?array{name: string, phone: string, password: string}
+     */
+    #[Locked]
+    public ?array $issued = null;
+
     /** Every request, including Livewire's: SA and AD only (NFR-08). */
     public function boot(): void
     {
@@ -222,14 +231,14 @@ class UsersPage extends Component
     private function create(string $phone): void
     {
         try {
-            DB::transaction(function () use ($phone) {
+            [$user, $password] = DB::transaction(function () use ($phone) {
                 $user = new User($this->formValues($phone));
                 $user->password = Str::random(40); // replaced by the temporary password just below
                 $user->is_active = $this->is_active;
                 $user->must_change_password = true;
                 $user->save();
 
-                Accounts::issueTemporaryPassword($user);
+                return [$user, Accounts::issueTemporaryPassword($user)];
             });
         } catch (Throwable $e) {
             report($e);
@@ -240,7 +249,28 @@ class UsersPage extends Component
 
         $this->formSaved();
         $this->closeForm();
-        $this->toast(msg('S-801'));
+        $this->afterIssuing($user, $password, 'S-801');
+    }
+
+    /**
+     * N-30 went to WhatsApp: its toast. When no message carries the temporary password (WhatsApp is not connected, or N-30
+     * is switched off), the manager sees it once in a window instead and passes it on herself (Zeina, 31-12-2026).
+     */
+    private function afterIssuing(User $user, ?string $password, string $sent): void
+    {
+        if ($password === null) {
+            $this->toast(msg($sent));
+
+            return;
+        }
+
+        $this->issued = ['name' => $user->name, 'phone' => Phone::format($user->phone), 'password' => $password];
+    }
+
+    /** «تم» or «×» in that window: the password is forgotten here. */
+    public function closeIssued(): void
+    {
+        $this->issued = null;
     }
 
     private function update(string $phone): void
@@ -297,7 +327,7 @@ class UsersPage extends Component
         }
 
         try {
-            Accounts::issueTemporaryPassword($user);
+            $password = Accounts::issueTemporaryPassword($user);
         } catch (NoWhatsAppNumber) {
             $this->toast(msg('E-722'), 'e', true);
 
@@ -311,7 +341,7 @@ class UsersPage extends Component
 
         Accounts::endSessions($user);
         Audit::log('resend_login', $user, [Audit::row('كلمة المرور', Audit::NONE, 'مؤقتة جديدة')]);
-        $this->toast(msg('S-802'));
+        $this->afterIssuing($user, $password, 'S-802');
     }
 
     /** SET-01 #6 «تفعيل» (after C-802): the password stays as it was. */

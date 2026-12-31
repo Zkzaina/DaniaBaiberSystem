@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Messaging\Messenger;
+use App\Messaging\MetaTemplates;
 use App\Messaging\NoWhatsAppNumber;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -36,20 +37,26 @@ final class Accounts
     /**
      * A new temporary password, to be changed at the next sign-in (AUTH-03), sent with N-30.
      *
+     * @return ?string null when N-30 went to WhatsApp. The password itself when no message carries it, because WhatsApp is
+     *                 not connected or N-30 is switched off: the screen shows it once to the manager, who passes it on
+     *                 herself (Zeina, 31-12-2026). It is stored nowhere readable.
+     *
      * @throws NoWhatsAppNumber
      */
-    public static function issueTemporaryPassword(User $user): void
+    public static function issueTemporaryPassword(User $user): ?string
     {
         $password = self::temporaryPassword();
 
         $user->forceFill(['password' => $password, 'must_change_password' => true])->saveQuietly();
 
-        app(Messenger::class)->toUser($user, 'N-30', [
+        $message = app(Messenger::class)->toUser($user, 'N-30', [
             'الاسم' => $user->name,
-            'رابط_النظام' => url('/'),
+            'رابط_النظام' => route('login'),   // the address by itself opens the customers' website
             'الرقم' => Phone::format($user->phone),
             'كلمة_المرور' => $password,
         ], secret: ['كلمة_المرور']);
+
+        return $message !== null && MetaTemplates::on() ? null : $password;
     }
 
     /** Ends every session of the user at once, on all devices, «تذكرني» included (§7.1). */

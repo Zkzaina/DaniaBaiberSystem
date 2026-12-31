@@ -45,6 +45,8 @@ return [
     'whatsapp' => [
         'driver' => env('WHATSAPP_DRIVER', 'log'),
         'graph_version' => env('WHATSAPP_GRAPH_VERSION', 'v27.0'),
+        // With «log» every inner screen says «واتساب غير مربوط» on top (Zeina, 31-12-2026). false hides the line; the tests do.
+        'notice' => (bool) env('WHATSAPP_NOTICE', true),
     ],
 
     // Browser notifications (US-003): «log» records the notice and sends nothing, «browser» sends it (docs/SETUP.md step 11). The keys come from

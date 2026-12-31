@@ -48,6 +48,9 @@
         {{-- «بيانات تجريبية», while demo bookings are in the database --}}
         <x-demo-bar />
 
+        {{-- «واتساب غير مربوط», while no provider is connected --}}
+        <x-wa-bar />
+
         <header class="hdr">
             @if ($isRoot)
                 <a href="{{ $home }}" data-home><img class="logo" src="{{ asset('img/logo.jpg') }}" alt="الرئيسية"></a>

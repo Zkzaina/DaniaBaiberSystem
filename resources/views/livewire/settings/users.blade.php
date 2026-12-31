@@ -145,4 +145,48 @@
                 </form>
             </div>
         </div>
+    @endif
+    {{-- No WhatsApp message carried the temporary password (not connected, or N-30 switched off): it shows here once and the
+         manager passes it on herself (Zeina, 31-12-2026). Only «تم» and «×» close it, never a tap beside it. --}}
+    @if ($issued)
+        <div class="ov" data-issued-window>
+            {{-- «نسخ كلمة المرور» says «تم النسخ» only when it was really copied, as «نسخ الرابط» does on the website (dania-site.js) --}}
+            <div class="mdl" role="dialog" aria-modal="true" aria-labelledby="issued-title" x-data="{
+                copied: false,
+                async copy() {
+                    const text = this.$refs.password.textContent.trim();
+                    try {
+                        await navigator.clipboard.writeText(text);
+                    } catch {
+                        // an older browser, a page not opened over https, or a browser that refuses
+                        const field = Object.assign(document.createElement('textarea'), { value: text, readOnly: true });
+                        field.style.cssText = 'position:fixed;top:0;opacity:0';
+                        this.$el.append(field);
+                        field.select();
+                        const done = document.execCommand('copy');
+                        field.remove();
+                        if (! done) return;
+                    }
+                    this.copied = true;
+                    setTimeout(() => { this.copied = false }, 2000);
+                },
+            }">
+                <div class="mdl-h">
+                    <h2 id="issued-title">بيانات الدخول</h2>
+                    <button type="button" class="ib" aria-label="إغلاق" wire:click="closeIssued"><x-icon name="close" /></button>
+                </div>
+                <div class="mdl-b">
+                    <div class="banner w"><x-icon name="alert" /><span>لم تُرسل رسالة واتساب إلى {{ $issued['name'] }}. بيانات الدخول أدناه تُسلَّم يدوياً.</span></div>
+                    <dl class="kv" style="margin:12px 0">
+                        <dt>رقم الهاتف</dt><dd class="num" dir="ltr">{{ $issued['phone'] }}</dd>
+                        <dt>كلمة المرور المؤقتة</dt><dd class="num" dir="ltr"><b x-ref="password" data-issued-password>{{ $issued['password'] }}</b></dd>
+                    </dl>
+                    <p class="small muted">تظهر كلمة المرور هنا مرة واحدة فقط، وسيُطلب تغييرها عند أول دخول.</p>
+                </div>
+                <div class="mdl-f">
+                    <button type="button" class="btn" wire:click="closeIssued" data-done>تم</button>
+                    <button type="button" class="btn o" data-copy x-on:click="copy()" x-text="copied ? 'تم النسخ' : 'نسخ كلمة المرور'">نسخ كلمة المرور</button>
+                </div>
+            </div>
+        </div>
     @endif</div>

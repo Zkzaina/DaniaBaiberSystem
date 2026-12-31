@@ -78,7 +78,7 @@ h1,h2,h3,p{margin:0}
 .netbar{position:sticky;top:0;z-index:60;background:#a6560b;color:#fff;font-size:13.5px;padding:8px 16px;text-align:center}
 
 /* ===== «بيانات تجريبية»: demo bookings are in the database (the demo-bar component) ===== */
-.demobar{background:var(--warnbg);color:var(--warn);font-size:12.5px;line-height:1.7;padding:4px 14px;text-align:center;border-bottom:1px solid var(--line)}
+.demobar,.wabar{background:var(--warnbg);color:var(--warn);font-size:12.5px;line-height:1.7;padding:4px 14px;text-align:center;border-bottom:1px solid var(--line)}
 
 /* ===== overlay and confirm window CMP-05 ===== */
 .ov{position:fixed;inset:0;background:#200912a6;z-index:70;display:grid;place-items:center;padding:16px}
