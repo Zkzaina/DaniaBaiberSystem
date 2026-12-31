@@ -13,6 +13,7 @@ use App\Support\Settings;
 use App\Support\WebsiteContent;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
+use Tests\Support\Samples;
 use Tests\Support\Website;
 
 uses(RefreshDatabase::class);
@@ -54,6 +55,19 @@ test('US-071 §7.2 the photos of the internal system never open here: a warehous
         $this->get(route('website.photo', ['media' => $photo->id, 'width' => 480]))->assertNotFound();
     }
 });
+
+test('US-071 §7.2 a website photo that is not a picture is never shown as a page, in any size: it can only be saved as a file', function (string $content) {
+    $photo = Website::photo(WebsiteContent::row('home'), 'hero');
+    Storage::disk('website')->put($photo->path, $content);
+
+    foreach ([route('website.photo', $photo), route('website.photo', ['media' => $photo->id, 'width' => 480])] as $address) {
+        $response = $this->get($address)->assertOk()
+            ->assertHeader('Content-Type', 'application/octet-stream')
+            ->assertHeader('X-Content-Type-Options', 'nosniff');
+
+        expect($response->headers->get('Content-Disposition'))->toStartWith('attachment');
+    }
+})->with(['a page' => [Samples::PAGE], 'a drawing with script' => [Samples::DRAWING]]);
 
 test('US-071 a phone gets a smaller copy as WEBP, made once and kept beside the photo; no photo is made larger', function () {
     $photo = Website::photo(Website::item('service'), width: 1600, height: 1200);

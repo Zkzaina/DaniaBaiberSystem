@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Kosha;
 use App\Models\Media;
 use App\Models\Package;
+use App\Support\Photos;
 use App\Support\WebsiteCatalogue;
 use App\Support\WebsiteContent;
 use App\Support\WebsiteLanding;
@@ -182,9 +183,7 @@ class WebsiteController extends Controller
         $photo = Media::find($media);
         abort_unless($photo && WebsitePhotos::isOpen($photo) && Storage::disk($photo->disk())->exists($photo->path), 404);
 
-        return Storage::disk($photo->disk())->response(WebsitePhotos::path($photo, $width), null, [
-            'Cache-Control' => 'public, max-age=604800', 'X-Content-Type-Options' => 'nosniff',
-        ]);
+        return Photos::response($photo->disk(), WebsitePhotos::path($photo, $width), ['Cache-Control' => 'public, max-age=604800']);
     }
 
     /** sitemap.xml (NFR-17): every page and every visible item, each in both languages. */

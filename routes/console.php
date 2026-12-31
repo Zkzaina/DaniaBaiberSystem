@@ -4,10 +4,15 @@ use App\Jobs\SyncMetaTemplates;
 use App\Messaging\MetaClient;
 use App\Messaging\MetaError;
 use App\Messaging\MetaTemplates;
+use App\Messaging\NoWhatsAppNumber;
+use App\Models\User;
+use App\Support\Accounts;
+use App\Support\Audit;
 use App\Support\Backups\BackupRunner;
 use App\Support\DemoData;
 use App\Support\EventReminders;
 use App\Support\MorningSummary;
+use App\Support\Phone;
 use App\Support\PushCrypto;
 use App\Support\ReturnReminders;
 use App\Support\Settings;
@@ -200,3 +205,43 @@ Artisan::command('demo:load {file? : Another workbook with the same sheets}', fu
 
     return 0;
 })->purpose('Fill the development database with the shared demo data');
+
+// A way back in for an account nobody can renew from SET-01: the system manager, whom that screen never lists, while WhatsApp
+// is not connected and the code of «نسيت كلمة المرور» reaches no one (Zeina, 31-12-2026). Whoever runs the server runs it
+// there. It does what «إعادة إرسال بيانات الدخول» does: a new temporary password, every device signed out, a line in the
+// audit log (as the system), a new password asked at the first sign-in. The password is printed once, here only, and only
+// when no WhatsApp message carries it.
+Artisan::command('account:password {phone : The mobile number the account signs in with, as 0791234567}', function () {
+    $phone = Phone::parse($this->argument('phone'));
+    $user = $phone ? User::where('phone', $phone)->first() : null;
+    if (! $user) {
+        $this->error('No account signs in with this number.');
+
+        return 1;
+    }
+    if (! $user->is_active) {
+        $this->error('This account is switched off («معطّل»): a manager switches it on from the users screen first.');
+
+        return 1;
+    }
+
+    try {
+        $password = Accounts::issueTemporaryPassword($user);
+    } catch (NoWhatsAppNumber $e) {
+        $this->error($e->getMessage());
+
+        return 1;
+    }
+    Accounts::endSessions($user);
+    Audit::log('resend_login', $user, [Audit::row('كلمة المرور', Audit::NONE, 'مؤقتة جديدة')]);
+
+    if ($password === null) {
+        $this->info('Sent to the account by WhatsApp (N-30). Nothing is shown here.');
+
+        return 0;
+    }
+    $this->line('Temporary password of '.Phone::format($user->phone).', shown this once; a new one is asked at the first sign-in:');
+    $this->line($password);
+
+    return 0;
+})->purpose('Give an account a new temporary password from the server, when nobody can renew its sign-in details from the users screen');

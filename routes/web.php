@@ -4,6 +4,7 @@ use App\Http\Controllers\MediaController;
 use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\SignOutController;
 use App\Http\Controllers\WebsiteController;
+use App\Http\Middleware\WebsiteForVisitors;
 use App\Livewire\Account\AccountPage;
 use App\Livewire\Auth\ForgotPasswordPage;
 use App\Livewire\Auth\NewPasswordPage;
@@ -81,13 +82,26 @@ use App\Support\Backups\BackupRunner;
 use App\Support\Imports\ImportFile;
 use App\Support\Imports\Imports;
 use App\Support\Navigation;
+use App\Support\SignIn;
 use App\Support\WebsitePage;
 use App\Support\WebsitePhotos;
+use Illuminate\Auth\AuthenticationException;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 
-// The address of the system: the role's home page, or AUTH-01 without a session
-Route::get('/', fn () => redirect()->route(auth()->user()->homeRoute()))->middleware('auth');
+// The address by itself (Zeina, 31-12-2026). With a session: the role's home page. On a device whose session ended: AUTH-01
+// with E-902, as on every inner screen. For everyone else, who is a visitor: the customers' website (US-071). The staff's
+// installed app starts at AUTH-01 (public/manifest.webmanifest), and N-30 carries that link.
+// A browser with none of the system's cookies never gets here: WebsiteForVisitors sends it on before a session is started.
+Route::get('/', function (Request $request) {
+    if ($user = $request->user()) {
+        return redirect()->route($user->homeRoute());
+    }
+    throw_if($request->hasCookie(SignIn::WAS_SIGNED_IN_COOKIE), AuthenticationException::class);
+
+    return WebsiteForVisitors::toWebsite();
+});
 
 // AUTH-01 · تسجيل الدخول (US-001)
 Route::get('/login', SignInPage::class)->middleware('guest')->name('login');

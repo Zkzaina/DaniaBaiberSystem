@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\Browser\Fixtures\DemoPhotos;
+use Tests\Support\Samples;
 
 uses(RefreshDatabase::class);
 
@@ -67,14 +68,28 @@ it('EN-01c a file that is not JPG, PNG, HEIC or WEBP shows E-010', function () {
         ->assertSet('photos.photos', []);
 });
 
-it('EN-01c a HEIC photo is accepted and shown as «HEIC» until it is saved', function () {
+it('EN-01c a file that only carries the name of a picture shows E-010 and is not added', function (string $name, string $content) {
+    Livewire::test(DemoPhotos::class)
+        ->set('photoUpload', UploadedFile::fake()->createWithContent($name, $content))
+        ->call('addPhoto', 'photos')
+        ->assertDispatched('dania-toast', text: 'صيغة الملف غير مدعومة. الصيغ المسموحة: JPG وPNG وHEIC وWEBP.', kind: 'e')
+        ->assertSet('photos.photos', []);
+})->with([
+    'a page' => ['a.jpg', Samples::PAGE],
+    'a drawing with script' => ['a.png', Samples::DRAWING],
+    'a text' => ['a.webp', 'not a picture'],
+    'a PDF' => ['a.heic', "%PDF-1.7\n"],
+    'an empty file' => ['a.jpeg', ''],
+]);
+
+it('EN-01c a HEIC photo is accepted and shown as «HEIC» until it is saved', function (string $brand) {
     $lw = Livewire::test(DemoPhotos::class)
-        ->set('photoUpload', UploadedFile::fake()->create('IMG_0001.HEIC', 500, 'image/heic'))
+        ->set('photoUpload', UploadedFile::fake()->createWithContent('IMG_0001.HEIC', Samples::heic($brand)))
         ->call('addPhoto', 'photos');
 
     expect($lw->get('photos')['photos'])->toHaveCount(1)
         ->and($lw->instance()->photoItems('photos')[0])->toBe(['url' => null, 'label' => 'HEIC']);
-});
+})->with(['heic', 'heix', 'mif1']);
 
 it('EN-01c a photo larger than 10 MB shows E-011', function () {
     Livewire::test(DemoPhotos::class)
@@ -142,6 +157,35 @@ it('EN-01c a photo opens only with a valid session (§7.2)', function () {
         ->assertHeader('Content-Type', 'image/jpeg')
         ->assertHeader('X-Content-Type-Options', 'nosniff');
 });
+
+it('EN-01c a stored file that is not a picture is never shown as a page: it can only be saved as a file (§7.2)', function (string $content) {
+    $media = Photos::store(UploadedFile::fake()->image('a.jpg'), $this->owner, 'demo', 0, $this->owner->id);
+    Storage::disk('media')->put($media->path, $content);
+
+    $response = $this->actingAs($this->owner)->get($media->url())->assertOk()
+        ->assertHeader('Content-Type', 'application/octet-stream')
+        ->assertHeader('X-Content-Type-Options', 'nosniff');
+
+    expect($response->headers->get('Content-Disposition'))->toStartWith('attachment')
+        ->and($response->streamedContent())->toBe($content);
+})->with(['a page' => [Samples::PAGE], 'a drawing with script' => [Samples::DRAWING], 'a text' => ['not a picture']]);
+
+it('EN-01c a stored picture is sent as the picture it is, whatever its name says (§7.2)', function (string $content, string $type) {
+    $media = Photos::store(UploadedFile::fake()->image('a.jpg'), $this->owner, 'demo', 0, $this->owner->id);
+    Storage::disk('media')->put($media->path, $content);
+
+    $response = $this->actingAs($this->owner)->get($media->url())->assertOk()
+        ->assertHeader('Content-Type', $type)
+        ->assertHeader('X-Content-Type-Options', 'nosniff')
+        ->assertHeader('Content-Security-Policy', "default-src 'none'; sandbox");
+
+    expect($response->headers->get('Content-Disposition'))->toStartWith('inline');
+})->with([
+    'PNG' => [fn () => UploadedFile::fake()->image('a.png')->get(), 'image/png'],
+    'WEBP' => [fn () => UploadedFile::fake()->image('a.webp')->get(), 'image/webp'],
+    'HEIC' => [fn () => Samples::heic(), 'image/heic'],
+    'HEIF' => [fn () => Samples::heic('mif1'), 'image/heif'],
+]);
 
 it('EN-01c the photo field shows camera and gallery, thumbnails and «×»', function () {
     $lw = Livewire::test(DemoPhotos::class)

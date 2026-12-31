@@ -14,6 +14,7 @@ use App\Messaging\Messenger;
 use App\Models\AuditLog;
 use App\Models\Branch;
 use App\Models\Message;
+use App\Models\MessageTemplate;
 use App\Models\User;
 use App\Support\Msg;
 use Database\Factories\UserFactory;
@@ -48,8 +49,8 @@ function addSession(User $user, string $id): void
 
 /* ---------- AC-1 ---------- */
 
-it('US-004 AC-1 a new staff account: S-801, «must change password», and N-30 to the phone number', function () use ($toast) {
-    usersPage()->call('openForm')
+it('US-004 AC-1 a new staff account: «must change password», and N-30 to the phone number', function () {
+    $page = usersPage()->call('openForm')
         ->assertSet('role', 'employee')
         ->assertSet('branch_id', (string) $this->souq->id) // the manager's branch
         ->set('name', 'رنا الخطيب')
@@ -57,8 +58,19 @@ it('US-004 AC-1 a new staff account: S-801, «must change password», and N-30 t
         ->set('salary', '250')
         ->call('save')
         ->assertHasNoErrors()
-        ->assertDispatched('dania-toast', $toast('S-801'))
         ->assertSet('formOpen', false);
+
+    // WhatsApp is not connected here (the «log» driver): the details show once in a window instead of S-801
+    $page->assertNotDispatched('dania-toast')
+        ->assertSeeHtml('data-issued-window')
+        ->assertSee('لم تُرسل رسالة واتساب إلى رنا الخطيب')
+        ->assertSee('079 111 2233');
+    expect($page->get('issued')['password'])->toBe($this->whatsapp->lastPassword());
+    $page->assertSee($this->whatsapp->lastPassword());
+
+    $page->call('closeIssued')->assertSet('issued', null)
+        ->assertDontSeeHtml('data-issued-window')
+        ->assertDontSee($this->whatsapp->lastPassword());
 
     $user = User::where('phone', '962791112233')->firstOrFail();
     expect($user->name)->toBe('رنا الخطيب')
@@ -75,8 +87,8 @@ it('US-004 AC-1 a new staff account: S-801, «must change password», and N-30 t
     expect($password)->toMatch('/^[A-Za-z0-9]{8}$/')
         ->and(Hash::check($password, $user->password))->toBeTrue()
         ->and($this->whatsapp->sent[0]['text'])->toBe(Messenger::text('N-30', [
-            'الاسم' => 'رنا الخطيب', 'رابط_النظام' => url('/'), 'الرقم' => '079 111 2233', 'كلمة_المرور' => $password,
-        ]));
+            'الاسم' => 'رنا الخطيب', 'رابط_النظام' => route('login'), 'الرقم' => '079 111 2233', 'كلمة_المرور' => $password,
+        ]));   // the link is the sign-in screen: the address by itself opens the customers' website
 
     // the message log never keeps the password (UC-12)
     $logged = Message::sole();
@@ -235,9 +247,9 @@ it('US-004 SET-02 a wrong number shows E-002', function () {
         ->assertHasErrors(['phone'])->assertSee(msg('E-002'));
 });
 
-it('US-004 SET-02 the branch is required for staff and warehouse, not for a manager', function () use ($toast) {
+it('US-004 SET-02 the branch is required for staff and warehouse, not for a manager', function () {
     usersPage()->call('openForm')->set('name', 'مديرة ثانية')->set('phone', '0791112244')->set('role', 'admin')->set('branch_id', '')
-        ->call('save')->assertHasNoErrors()->assertDispatched('dania-toast', $toast('S-801'));
+        ->call('save')->assertHasNoErrors()->assertSet('formOpen', false)->assertSet('issued.name', 'مديرة ثانية');
 
     usersPage()->call('openForm')->set('name', 'مستودع')->set('phone', '0791112255')->set('role', 'warehouse')->set('branch_id', '')
         ->call('save')->assertHasErrors(['branch_id']);
@@ -295,11 +307,55 @@ it('US-004 SET-02 every changed field writes an audit line', function () {
 
 /* ---------- SET-01 #4 and #6 ---------- */
 
-it('US-004 SET-01 «إعادة إرسال بيانات الدخول»: a new temporary password with N-30, sessions ended, S-802', function () use ($toast) {
+it('US-004 with WhatsApp connected the temporary password goes by N-30 only: S-801 and S-802, and never on the screen', function () use ($toast) {
+    config(['services.whatsapp.driver' => 'meta', 'queue.default' => 'database']);
+
+    usersPage()->call('openForm')->set('name', 'رنا الخطيب')->set('phone', '0791112233')->call('save')
+        ->assertHasNoErrors()
+        ->assertDispatched('dania-toast', $toast('S-801'))
+        ->assertSet('issued', null)
+        ->assertDontSeeHtml('data-issued-window');
+
+    $u = User::where('phone', '962791112233')->firstOrFail();
+    usersPage()->call('resend', $u->id)
+        ->assertDispatched('dania-toast', $toast('S-802'))
+        ->assertSet('issued', null)
+        ->assertDontSeeHtml('data-issued-window');
+
+    expect(Message::where('template_code', 'N-30')->pluck('status')->all())->toBe([Message::QUEUED, Message::QUEUED]);
+});
+
+it('US-004 a temporary password that no message carries is shown once, also when N-30 itself is refused by the provider', function () {
+    config(['services.whatsapp.driver' => 'meta', 'queue.default' => 'database']);
+    MessageTemplate::where('code', 'N-30')->update(['approval_status' => MessageTemplate::REJECTED]);
+    $u = User::factory()->role(Role::EM)->create(['name' => 'هبة العمري', 'branch_id' => $this->souq->id]);
+
+    $page = usersPage()->call('resend', $u->id)->assertNotDispatched('dania-toast')->assertSet('issued.name', 'هبة العمري');
+
+    expect(Hash::check($page->get('issued')['password'], $u->fresh()->password))->toBeTrue()
+        ->and(Message::count())->toBe(0);
+});
+
+it('US-004 the temporary password shown to the manager is kept nowhere: not in the message, the audit log or the page after «تم»', function () {
+    $u = User::factory()->role(Role::EM)->create(['branch_id' => $this->souq->id]);
+
+    $page = usersPage()->call('resend', $u->id);
+    $password = $page->get('issued')['password'];
+    $page->call('closeIssued');
+
+    expect(Message::sole()->body)->not->toContain($password)
+        ->and(json_encode(AuditLog::query()->get()->toArray(), JSON_UNESCAPED_UNICODE))->not->toContain($password)
+        ->and($page->html())->not->toContain($password)
+        ->and(json_encode($page->snapshot))->not->toContain($password);
+});
+
+it('US-004 SET-01 «إعادة إرسال بيانات الدخول»: a new temporary password with N-30, sessions ended', function () {
     $u = User::factory()->role(Role::EM)->create(['branch_id' => $this->souq->id]);
     addSession($u, 'old');
 
-    usersPage()->call('resend', $u->id)->assertDispatched('dania-toast', $toast('S-802'));
+    // WhatsApp is not connected here: the new password shows once in the window instead of S-802
+    $page = usersPage()->call('resend', $u->id)->assertNotDispatched('dania-toast')->assertSeeHtml('data-issued-window');
+    expect($page->get('issued')['password'])->toBe($this->whatsapp->lastPassword());
 
     $u->refresh();
     expect($u->must_change_password)->toBeTrue()

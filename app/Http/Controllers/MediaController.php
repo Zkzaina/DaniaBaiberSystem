@@ -10,6 +10,7 @@ use App\Models\Product;
 use App\Models\Purchase;
 use App\Models\User;
 use App\Models\WarehouseTask;
+use App\Support\Photos;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -25,12 +26,8 @@ class MediaController extends Controller
     public function __invoke(Media $media): Response
     {
         abort_if(auth()->user()?->role === Role::WH && ! in_array($media->owner_type, self::WAREHOUSE, true), 403);
-        $disk = Storage::disk($media->disk());
-        abort_unless($disk->exists($media->path), 404);
+        abort_unless(Storage::disk($media->disk())->exists($media->path), 404);
 
-        return $disk->response($media->path, null, [
-            'Cache-Control' => 'private, max-age=86400',
-            'X-Content-Type-Options' => 'nosniff',
-        ]);
+        return Photos::response($media->disk(), $media->path, ['Cache-Control' => 'private, max-age=86400']);
     }
 }

@@ -30,6 +30,15 @@ final class MetaTemplates
     }
 
     /**
+     * Whether the screens say «واتساب غير مربوط» on top (Zeina, 31-12-2026): with «log» nothing reaches anyone, so the staff
+     * must reach the customer and the team themselves. The line goes by itself once messages go to Meta.
+     */
+    public static function notice(): bool
+    {
+        return ! self::on() && config('services.whatsapp.notice');
+    }
+
+    /**
      * A message ready for Meta: its template, the values in order, and the exact text the recipient reads.
      *
      * @return array{name: string, auth: bool, params: list<string>, text: string}

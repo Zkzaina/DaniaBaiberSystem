@@ -86,9 +86,11 @@ it('US-001 AC-1 a user with a temporary password goes to AUTH-03 first', functio
 });
 
 it('US-001 AC-1 without a session every screen opens AUTH-01, and a signed-in user skips AUTH-01', function () {
-    foreach (['/', '/dashboard', '/today', '/warehouse'] as $url) {
+    foreach (['/dashboard', '/today', '/warehouse'] as $url) {
         $this->get($url)->assertRedirect(route('login'));
     }
+    // the address by itself is the customers' website for a visitor (Zeina, 31-12-2026; tests/Feature/GoLive/FrontDoorTest.php)
+    $this->get('/')->assertRedirect('/ar');
 
     $this->get('/login')->assertOk()->assertSee('تسجيل الدخول')->assertSee('تذكرني على هذا الجهاز');
 
