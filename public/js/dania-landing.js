@@ -10,7 +10,7 @@
     const all = (query, root = document) => Array.from(root.querySelectorAll(query));
     const rtl = document.documentElement.dir === 'rtl';
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    // a visitor who asked her device to save data, or whose connection is slow, starts the heavy things (the film, the game) herself
+    // a visitor who asked her device to save data, or whose connection is slow, starts the film herself (the game is always hers to start)
     const thrifty = !! navigator.connection && (navigator.connection.saveData === true || /^(slow-2g|2g|3g)$/.test(navigator.connection.effectiveType || ''));
     const number = (n) => n.toLocaleString(data.lang === 'ar' ? 'ar-EG' : 'en-US');
 
@@ -88,15 +88,19 @@
     // The film is not asked for with the page: its first picture shows at once, and the film starts when the page is all
     // there, so it never holds the page back. It plays only while it is on the screen and the page is in front. A visitor
     // whose device asks for less motion, who saves data or whose connection is slow starts it herself; one who stopped
-    // it or turned its sound on decides from then on.
+    // it or turned its sound on decides from then on. While the game runs, the film rests: the two never draw together.
+    let gameRuns = false;
+    let filmRests = () => {}, filmGoesOn = () => {};
     const film = document.querySelector('.frame video[data-autoplay]');
     if (film && ! reduced && ! thrifty && 'IntersectionObserver' in window) {
         let ours = true;       // it still plays by itself: the visitor has not taken it over
         let onScreen = false;
         let loaded = document.readyState === 'complete';
         let rests = 0;         // the stops of this page that «pause» has not told of yet
-        const play = () => { if (ours && loaded && onScreen && ! document.hidden && film.paused) film.play().catch(() => {}); };
+        const play = () => { if (ours && loaded && onScreen && ! gameRuns && ! document.hidden && film.paused) film.play().catch(() => {}); };
         const rest = () => { if (ours && ! film.paused) { rests++; film.pause(); } };
+        filmRests = rest;
+        filmGoesOn = play;
         film.addEventListener('pause', () => { if (rests) rests--; else ours = false; });
         film.addEventListener('volumechange', () => { if (! film.muted) ours = false; });
         new IntersectionObserver((entries) => entries.forEach((e) => {
@@ -461,80 +465,75 @@
         choose(current, false);
     }
 
-    /* ---------- the game: it is shown inside the page, in a frame that is loaded when the visitor stops at it ---------- */
+    /* ---------- the game: it is shown inside the page, in a frame that is loaded when the visitor asks for it ---------- */
 
-    const game = $('studioFrame');
-    if (game) {
-        const stage = game.parentElement;
-        let seen = false;   // is the game on the screen
-        let wake = () => {};   // gives the game the frames it asked for while it was out of sight
-        // The game stops its drawing and its music while it is out of sight, and goes on when it is seen again. A game need
-        // not know this page, so it is told three ways: this page's own messages; «s3d-pause», the word Zeina's henna studio
-        // listens for (it stops its music); and for its drawing, the frames it asks for are kept back here (rest()).
+    // The game is heavy: its page weighs more than all the rest of this one, and it draws in this page's own thread, so
+    // while it is open the whole page waits for it (measured on 2027-01-01: the page alone draws a picture every 17 ms;
+    // with the game open it stood still for seconds at a time, also after the game had left the screen). So:
+    // - it is asked for only when the visitor presses the button in its box. Passing by, stopping at it and the links
+    //   to its part cost nothing;
+    // - the film rests while the game runs;
+    // - when the visitor has left it, it is closed: its frame is taken out of the page and an empty one put in its
+    //   place, so nothing of it is left running, and its box offers it again. A game that is opened again starts anew.
+    const stage = document.querySelector('.studio-stage');
+    const offer = $('studioStart');
+    let game = $('studioFrame');
+    if (game && stage && offer) {
+        const LEAVE = 1200;   // ms out of sight before it is closed: a short slip of the finger does not cost her the game
+        let seen = true;      // is its box on the screen
+        let leaving = 0;
+        let shown = 0;
+        const open = () => game.hasAttribute('src');
+        // Until it is closed it is told to be quiet the moment it is out of sight or the page is behind another: this
+        // page's own messages, and «s3d-pause», the word Zeina's henna studio listens for (it stops its music).
         const tell = (type) => {
-            const inside = game.hasAttribute('src') ? game.contentWindow : null;
-            if (! inside) return;
-            inside.postMessage({ type }, location.origin);
-            if (type === 'studio:pause') inside.postMessage('s3d-pause', location.origin);
-            else wake();
+            if (! open() || ! game.contentWindow) return;
+            game.contentWindow.postMessage({ type }, location.origin);
+            if (type === 'studio:pause') game.contentWindow.postMessage('s3d-pause', location.origin);
         };
-        const rest = (inside) => {
-            const ask = inside.requestAnimationFrame.bind(inside), drop = inside.cancelAnimationFrame.bind(inside), kept = new Map();
-            let last = 0;
-            inside.requestAnimationFrame = (draw) => { if (seen) return ask(draw); kept.set(--last, draw); return last; };
-            inside.cancelAnimationFrame = (id) => { if (! kept.delete(id)) drop(id); };
-            wake = () => { const held = [...kept.values()]; kept.clear(); held.forEach((draw) => ask(draw)); };
-        };
-        const offer = $('studioStart');   // before the game is asked for, its box offers it
+        const ready = () => { clearInterval(shown); stage.classList.add('ready'); };
         const load = () => {
-            if (game.hasAttribute('src')) return;
-            if (offer) offer.hidden = true;
+            if (open()) return;
+            offer.hidden = true;
+            gameRuns = true;
+            filmRests();
             stage.classList.add('loading');   // the waiting mark turns only while something is on its way
+            game.addEventListener('load', ready, { once: true });
             game.src = game.dataset.src;
             // the waiting mark goes as soon as the game's page shows something of its own: a large game says itself that it is loading
-            const shown = setInterval(() => {
+            shown = setInterval(() => {
                 const page = game.contentDocument;   // null when the page is not ours to look into: the mark then waits for the load
-                if (stage.classList.contains('ready') || (page && page.URL !== 'about:blank' && page.body && page.body.firstElementChild)) {
-                    stage.classList.add('ready');
-                    clearInterval(shown);
-                }
+                if (page && page.URL !== 'about:blank' && page.body && page.body.firstElementChild) ready();
             }, 200);
+            game.focus({ preventScroll: true });
+        };
+        const close = () => {
+            if (! open()) return;
+            clearInterval(shown);
+            const empty = game.cloneNode(false);   // a new frame, not a new address in the old one: nothing is added to «back»
+            empty.removeAttribute('src');
+            game.replaceWith(empty);
+            game = empty;
+            stage.classList.remove('loading', 'ready');
+            offer.hidden = false;
+            gameRuns = false;
+            filmGoesOn();
         };
 
-        // once the game's page is all there, it hears whether it is seen, and rests while it is not
-        game.addEventListener('load', () => {
-            if (! game.hasAttribute('src')) return;
-            stage.classList.add('ready');
-            try { rest(game.contentWindow); } catch (e) { /* not ours to reach into: it only hears the messages */ }
-            tell(seen ? 'studio:resume' : 'studio:pause');
-        });
-
-        // The game is heavy (its page weighs more than all the rest of this one), so it is asked for only when the visitor
-        // stops at it: a part of it has stayed on the screen for a moment, or she pressed a link to it or the button in its
-        // box. One who scrolls past pays nothing for it, and the page stays light while she reads the rest. A visitor who
-        // saves data, or whose connection is slow, asks for it herself with the button.
-        if (offer) {
-            offer.hidden = false;
-            offer.addEventListener('click', () => { load(); game.focus({ preventScroll: true }); });
-        }
+        offer.hidden = false;
+        offer.addEventListener('click', load);
         if ('IntersectionObserver' in window) {
-            if (! thrifty) {
-                let stay = 0;
-                const stop = new IntersectionObserver((entries) => entries.forEach((e) => {
-                    clearTimeout(stay);
-                    if (e.intersectionRatio >= .15) stay = setTimeout(() => { stop.disconnect(); load(); }, 400);
-                }), { threshold: .15 });
-                stop.observe(game);
-                all('a[href="#studio"]').forEach((a) => a.addEventListener('click', () => { clearTimeout(stay); stop.disconnect(); load(); }));
-            }
             new IntersectionObserver((entries) => entries.forEach((e) => {
                 seen = e.isIntersecting;
-                tell(seen ? 'studio:resume' : 'studio:pause');
-            }), { threshold: 0.05 }).observe(game);
-        } else {
-            seen = true;
-            if (! thrifty) load();
+                clearTimeout(leaving);
+                if (seen) tell('studio:resume');
+                else if (open() && ! document.fullscreenElement) {   // a game that fills the screen is being played
+                    tell('studio:pause');
+                    leaving = setTimeout(close, LEAVE);
+                }
+            })).observe(stage);
         }
+        document.addEventListener('visibilitychange', () => tell(document.hidden || ! seen ? 'studio:pause' : 'studio:resume'));
 
         // the game sends the visitor to the request; only our own frame is listened to
         addEventListener('message', (e) => {
