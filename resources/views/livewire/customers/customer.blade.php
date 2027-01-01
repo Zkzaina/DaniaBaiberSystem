@@ -1,5 +1,6 @@
 {{-- CUS-03 · ملف العميل (US-020), as the prototype: header card, figures, tabs. --}}
 @php
+    use App\Support\BookingBalance;
     use App\Support\Money;
     use App\Support\ReviewIndicators;
     use App\Support\Settings;
@@ -67,7 +68,7 @@
                                         <td class="num">{{ $b->list_at ? AmmanTime::date($b->list_at) : 'بلا موعد' }}</td>
                                         <td><x-badge :status="$b->status->value" /></td>
                                         <td class="num">{{ money((int) $b->final_price_fils) }}</td>
-                                        <td class="num">{{ money($b->remaining_fils) }}</td>
+                                        <td class="num" data-remaining>{{ BookingBalance::remainingText($b) }}</td>
                                     </tr>
                                 @endforeach
                             </tbody>

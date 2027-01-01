@@ -1,6 +1,7 @@
 {{-- BKG-01 · الحجوزات (US-049), as the prototype: buttons, quick chips, search and filters, a table on a computer, cards on a phone. --}}
 @php
     use App\Livewire\Bookings\BookingsPage;
+    use App\Support\BookingBalance;
     use App\Support\Navigation;
     $list = $this->listView();
     [$sortKey] = $list['sort'];
@@ -75,7 +76,8 @@
                             <td data-tags>@foreach ($tags($b) as $t)<x-badge group="tag" :status="$t" /> @endforeach</td>
                             <td>{{ $b->responsible?->name ?? '—' }}</td>
                             <td class="num">{{ money((int) $b->final_price_fils) }}</td>
-                            <td><span class="num {{ BookingsPage::remainingIsLate($b) ? 'red' : '' }}" data-remaining>{{ money((int) $b->remaining_fils) }}</span></td>
+                            {{-- a cancelled booking owes nothing: «—» (BookingBalance::remainingText) --}}
+                            <td><span class="num {{ BookingsPage::remainingIsLate($b) ? 'red' : '' }}" data-remaining>{{ BookingBalance::remainingText($b) }}</span></td>
                             <td class="acts" x-on:click.stop>@include('livewire.bookings.partials.row-menu', ['b' => $b])</td>
                         </tr>
                     @endforeach
@@ -97,7 +99,9 @@
                     <div class="row small" style="flex-wrap:wrap">
                         <span class="grow muted">المسؤولة: {{ $b->responsible?->name ?? '—' }}</span>
                         <span>السعر <b class="num">{{ money((int) $b->final_price_fils) }}</b></span>
-                        <span>المتبقي <span class="num {{ BookingsPage::remainingIsLate($b) ? 'red' : '' }}">{{ money((int) $b->remaining_fils) }}</span></span>
+                        @if (BookingBalance::showsRemaining($b))
+                            <span data-card-remaining>المتبقي <span class="num {{ BookingsPage::remainingIsLate($b) ? 'red' : '' }}">{{ money((int) $b->remaining_fils) }}</span></span>
+                        @endif
                     </div>
                     <div class="card-acts" x-on:click.stop>@include('livewire.bookings.partials.row-menu', ['b' => $b])</div>
                 </article>

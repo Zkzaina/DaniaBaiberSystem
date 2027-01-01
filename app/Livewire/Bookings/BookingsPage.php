@@ -14,6 +14,7 @@ use App\Models\Branch;
 use App\Models\EventType;
 use App\Models\User;
 use App\Support\AmmanTime;
+use App\Support\BookingBalance;
 use App\Support\BookingProfit;
 use App\Support\Lists\Column;
 use App\Support\Lists\Filter;
@@ -156,7 +157,9 @@ class BookingsPage extends Component
             Column::make('tags', 'الوسوم')->value(fn (Booking $b) => implode('، ', array_map(fn ($t) => __('statuses.tag.'.$t), $this->tags($b)))),
             Column::make('responsible', 'المسؤولة')->value(fn (Booking $b) => $b->responsible?->name),
             Column::make('final_price_fils', 'السعر النهائي')->money()->sortable('bookings.final_price_fils'),
-            Column::make('remaining_fils', 'المتبقي')->money()->sortable('bookings.remaining_fils'),
+            // empty in the Excel file for a cancelled booking, as «—» on the screen (BookingBalance::showsRemaining)
+            Column::make('remaining_fils', 'المتبقي')->money()->sortable('bookings.remaining_fils')
+                ->value(fn (Booking $b) => BookingBalance::showsRemaining($b) ? (int) $b->remaining_fils : null),
             Column::make('created_at', 'تاريخ الإنشاء')->exportOnly()->sortable('bookings.created_at')
                 ->value(fn (Booking $b) => AmmanTime::date($b->created_at)),
         ];
@@ -185,7 +188,9 @@ class BookingsPage extends Component
             $c['remaining_fils'],
             Column::make('security_fils', 'التأمين')->exportOnly()->money()->value(fn (Booking $b) => (int) $b->getAttribute('security_fils')),
             Column::make('fines_fils', 'الغرامات')->exportOnly()->money(),
-            Column::make('profit_fils', 'الربح')->exportOnly()->money()->value(fn (Booking $b) => (int) $b->getAttribute('profit_fils')),
+            // empty for a cancelled booking, as «—» on BKG-07 (BookingProfit::shown)
+            Column::make('profit_fils', 'الربح')->exportOnly()->money()
+                ->value(fn (Booking $b) => BookingProfit::shown($b) ? (int) $b->getAttribute('profit_fils') : null),
             Column::make('cancel_reason', 'سبب الإلغاء')->exportOnly(),
             $c['created_at'],
         ];

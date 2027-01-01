@@ -6,6 +6,7 @@
     use App\Livewire\Bookings\BookingPage;
     use App\Livewire\Bookings\BookingsPage;
     use App\Support\AmmanTime;
+    use App\Support\BookingBalance;
     $at = fn ($d) => $d ? AmmanTime::date($d).' '.AmmanTime::time($d->format('H:i')) : '—';
 @endphp
 <div>
@@ -55,11 +56,12 @@
             </dl>
         </section>
 
-        {{-- BKG-07 #5: total due (final price + active fines), paid, remaining; the security is in none of them --}}
+        {{-- BKG-07 #5: total due (final price + active fines), paid, remaining; the security is in none of them.
+             A cancelled booking owes nothing, so its remaining is «—» (BookingBalance::remainingText) --}}
         <button type="button" class="mbar" data-money wire:click="show('payments')" aria-label="الدفعات">
             <span><small>الإجمالي المستحق</small><b data-fig="due">{{ money($due) }}</b></span>
             <span><small>المدفوع</small><b data-fig="paid">{{ money($paid) }}</b></span>
-            <span><small>المتبقي</small><b data-fig="remaining" @class(['err-t' => $remaining > 0])>{{ money($remaining) }}</b></span>
+            <span><small>المتبقي</small><b data-fig="remaining" @class(['err-t' => $remaining > 0 && BookingBalance::showsRemaining($b)])>{{ BookingBalance::remainingText($b, $remaining) }}</b></span>
         </button>
 
         <div class="abar" data-actions>
