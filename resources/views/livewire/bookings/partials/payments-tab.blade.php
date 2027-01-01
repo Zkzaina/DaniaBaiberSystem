@@ -6,6 +6,7 @@
     use App\Enums\TransactionStatus;
     use App\Livewire\Bookings\BookingPage;
     use App\Support\AmmanTime;
+    use App\Support\BookingBalance;
     $at = fn ($d) => $d ? AmmanTime::date($d).' '.AmmanTime::time($d->format('H:i')) : '—';
 @endphp
 <div data-payments>
@@ -32,7 +33,7 @@
                             <td>{{ $p->method->label() }}@if ($p->reference_no) <span class="small muted" dir="ltr">{{ $p->reference_no }}</span>@endif</td>
                             <td>{{ $p->method->movesBox() ? ($p->branch?->name ?? '—') : '—' }}</td>
                             <td>{{ $p->receiver?->name ?? '—' }}</td>
-                            <td class="num" data-after>{{ $cancelled ? '—' : money($remainingAfter[$p->id]) }}</td>
+                            <td class="num" data-after>{{ $cancelled ? '—' : BookingBalance::remainingText($b, $remainingAfter[$p->id]) }}</td>
                             <td>@if ($p->transaction)<x-badge group="revenue" :status="$p->transaction->status->value" />@else —@endif</td>
                             <td>@if (! $cancelled)<a class="btn sm o" data-receipt="{{ $p->id }}" href="{{ route('doc02', $p->id) }}"><x-icon name="doc" /> إيصال</a>@endif</td>
                         </tr>
@@ -45,7 +46,7 @@
     <div class="sep"></div>
     <dl class="sum" data-payment-totals>
         <dt>إجمالي المدفوع</dt><dd class="num"><b data-amount="paid">{{ money($paid) }}</b></dd>
-        <dt>المتبقي</dt><dd class="num"><b data-amount="remaining">{{ money($remaining) }}</b></dd>
+        <dt>المتبقي</dt><dd class="num"><b data-amount="remaining">{{ BookingBalance::remainingText($b, $remaining) }}</b></dd>
     </dl>
 
     @if ($creditUses->isNotEmpty())

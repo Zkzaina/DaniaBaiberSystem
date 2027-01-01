@@ -8,6 +8,7 @@
     use App\Livewire\Bookings\BookingPage;
     use App\Livewire\Bookings\BookingsPage;
     use App\Support\AmmanTime;
+    use App\Support\BookingProfit;
     $at = fn ($d) => $d ? AmmanTime::date($d).' '.AmmanTime::time($d->format('H:i')) : '—';
     $edit = BookingPage::can($b, 'edit') && $b->type !== BookingType::Henna ? BookingsPage::editUrl($b) : null;
 @endphp
@@ -61,6 +62,7 @@
     <dl class="sum" data-line-totals>
         @if ($b->type !== BookingType::Henna)<dt>السعر المقترح</dt><dd class="num" data-amount="suggested">{{ money($suggested) }}</dd>@endif
         <dt>السعر النهائي</dt><dd class="num" data-amount="final">{{ money((int) $b->final_price_fils) }}</dd>
-        <dt>الربح</dt><dd class="num" data-amount="profit">{{ money($profit['total']) }}</dd>
+        {{-- «—» for a cancelled booking (BookingProfit::shown) --}}
+        <dt>الربح</dt><dd class="num" data-amount="profit">{{ BookingProfit::text($b, $profit['total']) }}</dd>
     </dl>
 </div>

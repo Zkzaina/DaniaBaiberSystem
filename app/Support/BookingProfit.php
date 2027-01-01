@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Enums\BookingStatus;
 use App\Enums\FineStatus;
 use App\Enums\LineType;
 use App\Enums\PayableStatus;
@@ -31,6 +32,22 @@ final class BookingProfit
     public static function of(Booking $b): array
     {
         return self::forMany([$b])[$b->id];
+    }
+
+    /**
+     * A cancelled booking has no profit to show: it did not take place, and what was paid became the customer's credit
+     * or stayed as revenue (BookingCancellation). The reports already leave it out (BookingAgenda::counted). So BKG-07
+     * prints «—» with no «التفاصيل», and its cell in the Excel file of BKG-01 is empty (Zeina, 01-01-2027).
+     */
+    public static function shown(Booking $b): bool
+    {
+        return $b->status !== BookingStatus::Cancelled;
+    }
+
+    /** «الربح» as a screen prints it: the amount, or «—» for a cancelled booking. */
+    public static function text(Booking $b, int $fils): string
+    {
+        return self::shown($b) ? Money::format($fils) : '—';
     }
 
     /**

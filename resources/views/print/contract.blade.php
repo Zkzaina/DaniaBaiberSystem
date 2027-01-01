@@ -6,6 +6,7 @@
 @php
     use App\Enums\TransactionStatus;
     use App\Support\AmmanTime;
+    use App\Support\BookingBalance;
     use App\Support\Phone;
 @endphp
 <style>
@@ -114,7 +115,8 @@
                 <div><span>رصيد العميل</span><b data-moved>{{ money($moved) }}</b></div>
             @endif
             <div><span>المدفوع</span><b data-paid>{{ money($paid) }}</b></div>
-            <div><span>المتبقي</span><b data-remaining>{{ money($remaining) }}</b></div>
+            {{-- «—» on the contract of a cancelled booking: nothing is owed on it --}}
+            <div><span>المتبقي</span><b data-remaining>{{ BookingBalance::remainingText($b, $remaining) }}</b></div>
         </div>
     </section>
 

@@ -6,6 +6,8 @@
     use App\Livewire\Bookings\BookingPage;
     use App\Livewire\Bookings\BookingsPage;
     use App\Support\AmmanTime;
+    use App\Support\BookingBalance;
+    use App\Support\BookingProfit;
     $at = fn ($d) => $d ? AmmanTime::date($d).' '.AmmanTime::time($d->format('H:i')) : '—';
     $isEvent = $b->type === BookingType::Event;
 @endphp
@@ -80,13 +82,17 @@
         <dt>السعر النهائي</dt><dd class="num" data-amount="final">{{ money((int) $b->final_price_fils) }}</dd>
         <dt>الغرامات</dt><dd class="num" data-amount="fines">{{ money($profit['fines']) }}</dd>
         <dt>المدفوع</dt><dd class="num" data-amount="paid">{{ money($paid) }}</dd>
-        <dt>المتبقي</dt><dd class="num" data-amount="remaining">{{ money($remaining) }}</dd>
+        <dt>المتبقي</dt><dd class="num" data-amount="remaining">{{ BookingBalance::remainingText($b, $remaining) }}</dd>
         @if (in_array($b->type, [BookingType::Event, BookingType::Rental], true))
             <dt>التأمين</dt><dd data-amount="security">{{ $deposit ? money((int) $deposit->amount_fils).' · '.$deposit->type->label().' · '.BookingPage::depositState($deposit) : 'لا يوجد' }}</dd>
         @endif
+        {{-- a cancelled booking has no profit to show: «—», with no «التفاصيل» (BookingProfit::shown) --}}
         <dt>الربح</dt>
-        <dd><b class="num" data-amount="profit">{{ money($profit['total']) }}</b>
-            <button type="button" class="btn sm g" data-act="profit" x-on:click="profit = true">التفاصيل</button></dd>
+        <dd><b class="num" data-amount="profit">{{ BookingProfit::text($b, $profit['total']) }}</b>
+            @if (BookingProfit::shown($b))
+                <button type="button" class="btn sm g" data-act="profit" x-on:click="profit = true">التفاصيل</button>
+            @endif
+        </dd>
     </dl>
 
     <h4>التواريخ</h4>
@@ -109,7 +115,8 @@
         </div>
     </div>
 
-    {{-- #22: the profit formula (BR-084, BR-198); the security stays outside (OQ-01) --}}
+    {{-- #22: the profit formula (BR-084, BR-198); the security stays outside (OQ-01). Not for a cancelled booking --}}
+    @if (BookingProfit::shown($b))
     <div class="ov" x-show="profit" x-cloak x-on:keydown.escape.window="profit = false" x-on:click.self="profit = false" data-profit>
         <div class="mdl" role="dialog" aria-modal="true" aria-label="تفصيل الربح">
             <div class="mdl-h"><h2>تفصيل الربح</h2><button type="button" class="ib" aria-label="إغلاق" x-on:click="profit = false"><x-icon name="close" /></button></div>
@@ -129,4 +136,5 @@
             <div class="mdl-f"><button type="button" class="btn o" x-on:click="profit = false">إغلاق</button></div>
         </div>
     </div>
+    @endif
 </div>

@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Enums\BookingStatus;
 use App\Enums\FineStatus;
 use App\Enums\PaymentMethod;
 use App\Enums\TransactionStatus;
@@ -70,6 +71,22 @@ final class BookingBalance
     public static function remaining(Booking $b): int
     {
         return max(0, self::due($b) - self::paid($b));
+    }
+
+    /**
+     * A cancelled booking owes nothing: what was paid became the customer's credit or stayed as revenue
+     * (BookingCancellation). So no screen and no export prints a «المتبقي» for it (Zeina, 01-01-2027). The stored
+     * remaining_fils is not changed; whatever counts or adds up remaining leaves cancelled bookings out.
+     */
+    public static function showsRemaining(Booking $b): bool
+    {
+        return $b->status !== BookingStatus::Cancelled;
+    }
+
+    /** «المتبقي» as a screen prints it: the amount (the stored one unless another is given), or «—» for a cancelled booking. */
+    public static function remainingText(Booking $b, ?int $fils = null): string
+    {
+        return self::showsRemaining($b) ? Money::format($fils ?? (int) $b->remaining_fils) : '—';
     }
 
     /**
