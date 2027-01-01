@@ -43,6 +43,7 @@ use App\Support\BookingProfit;
 use App\Support\BookingTeam;
 use App\Support\BookingTransport;
 use App\Support\Refusal;
+use App\Support\Reviews;
 use App\Support\SecurityDeposits;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
@@ -60,6 +61,9 @@ use Livewire\Component;
  * BKG-10 «تسجيل دفعة» opens as a window over the page (PaymentForm embedded); route bkg10 opens the page with the
  * window already open. Buttons of stories not built yet open their «قيد البناء» route (review change). Actions follow
  * the status table of FSD 6.1.1, as the prototype's BK.can().
+ *
+ * «نسخ رابط التقييم» in the action bar is not in the prototype (Zeina, 31-12-2026): the staff send the customer's review
+ * link themselves when no WhatsApp message carried it (Reviews::linkFor).
  */
 class BookingPage extends Component
 {
@@ -786,6 +790,8 @@ class BookingPage extends Component
             'due' => BookingBalance::due($b),
             'paid' => BookingBalance::paid($b),
             'remaining' => BookingBalance::remaining($b),
+            // «نسخ رابط التقييم» in the action bar: the customer's review link while there is no review yet
+            'reviewLink' => Reviews::linkFor($b),
         ];
 
         // the colour window's members: the team, as the window lists them (US-037-c)

@@ -283,6 +283,29 @@
         applyOffline(); // without a connection, saving stays disabled
     };
 
+    /* ---------- copying a text («نسخ كلمة المرور» in SET-01, «نسخ رابط التقييم» in BKG-07) ---------- */
+    // Resolves true only when the text was really copied, so a button says «تم النسخ» only then. The second way is for
+    // an older browser, a page not opened over https, or a browser that refuses; its field goes inside `host` (a window
+    // keeps the focus inside itself), and the focus returns to the button.
+    const copy = async (text, host) => {
+        try {
+            await navigator.clipboard.writeText(text);
+            return true;
+        } catch (e) {
+            const button = document.activeElement;
+            const field = Object.assign(document.createElement('textarea'), { value: text, readOnly: true });
+            field.style.cssText = 'position:fixed;top:0;opacity:0';
+            (host || document.body).append(field);
+            field.select();
+            field.setSelectionRange(0, text.length); // some phones select nothing in a read-only field with select() alone
+            let done = false;
+            try { done = document.execCommand('copy'); } catch (e2) { /* refused: nothing was copied */ }
+            field.remove();
+            if (button && button.focus) button.focus();
+            return done;
+        }
+    };
+
     /* ---------- events from Livewire components (App\Livewire\Concerns\WithFormFeedback) ---------- */
     const later = (fn) => requestAnimationFrame(() => requestAnimationFrame(fn)); // after Livewire has redrawn the page
     window.addEventListener('dania-toast', (e) => toast(e.detail.text, e.detail.kind, e.detail.persist));
@@ -316,5 +339,5 @@
         offerDrafts();
     });
 
-    window.Dania = { msg, toast, confirm: confirmBox, firstBad, isDirty, markClean, setOffline };
+    window.Dania = { msg, toast, confirm: confirmBox, firstBad, isDirty, markClean, setOffline, copy };
 })();

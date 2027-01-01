@@ -76,6 +76,21 @@
             @else
                 <a class="btn o" data-act="contract" href="{{ route('doc01', $b->id) }}"><x-icon name="doc" /> طباعة العقد</a>
             @endif
+            @if ($reviewLink)
+                {{-- Not in the prototype (Zeina, 31-12-2026): the customer's review link, for the staff to send themselves.
+                     It says «تم النسخ» only when it was really copied; a browser that refuses gets the link as text, under
+                     the bar. The wrapper takes no place of its own in the bar. --}}
+                <div style="display:contents" x-data="{ copied: false, refused: false }">
+                    <button type="button" class="btn o" data-act="review-link"
+                            x-on:click="Dania.copy(@js($reviewLink)).then(done => { copied = done; refused = ! done; if (done) setTimeout(() => { copied = false }, 2000); })">
+                        <x-icon name="copy" /> <span x-text="copied ? 'تم النسخ' : 'نسخ رابط التقييم'">نسخ رابط التقييم</span>
+                    </button>
+                    {{-- The link is one long word: it breaks anywhere, so it never widens a phone's screen (.num alone never wraps). --}}
+                    <p class="small" style="order:1;flex-basis:100%;min-width:0;margin:0" role="status" data-review-link-text x-show="refused" x-cloak>
+                        تعذّر النسخ. رابط التقييم: <span class="num" dir="ltr" style="user-select:all;white-space:normal;word-break:break-all">{{ $reviewLink }}</span>
+                    </p>
+                </div>
+            @endif
             <div class="rmenu-w" x-data="{ open: false, top: 0, left: 0,
                     toggle() { const r = $refs.btn.getBoundingClientRect(); this.top = r.bottom + 4; this.left = Math.max(8, Math.min(r.left, innerWidth - 228)); this.open = ! this.open; } }"
                  x-on:keydown.escape="open = false" x-on:click.outside="open = false" x-on:scroll.window="open = false" x-on:resize.window="open = false">
