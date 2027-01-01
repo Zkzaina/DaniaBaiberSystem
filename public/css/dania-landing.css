@@ -39,13 +39,29 @@ button:hover,.btn:hover,.wbtn:hover{background:var(--deep);box-shadow:0 6px 14px
 header{height:82px;display:flex;align-items:center;gap:25px;padding:0 var(--edge);position:sticky;z-index:8;top:0;background:#fffaf2;border-bottom:1px solid var(--line);box-shadow:0 3px 16px #49132108}
 .brand{display:flex;align-items:center;gap:12px;white-space:nowrap;font:26px/1.6 "Aref Ruqaa",serif;color:var(--wine)}
 .brand img{width:58px;height:58px;border-radius:50%;object-fit:cover;outline:1px solid #bb9355;outline-offset:3px}
-nav{display:flex;align-items:center;gap:clamp(12px,2.5vw,40px);font-size:14px;margin-inline-start:auto;min-width:0}
+nav{display:flex;align-items:center;gap:clamp(12px,calc(2.5vw - 4px),40px);font-size:14px;margin-inline-start:auto;min-width:0}
 nav a{display:flex;align-items:center;gap:6px;padding:9px 0;position:relative;white-space:nowrap}
 nav a[aria-current],nav a:hover,nav a.hot{color:var(--wine)}
 nav a[aria-current]:not(.pill)::after{content:"";width:6px;height:6px;background:var(--gold);transform:rotate(45deg);position:absolute;inset-inline-start:calc(50% - 3px);bottom:0}
 nav a.pill{border:1px solid #b08a52;color:var(--wine);border-radius:6px;padding:8px 16px}
 nav a.lang{border:1px solid var(--line);border-radius:999px;padding:5px 14px;background:#fffaf1;color:var(--wine);font-size:13px}
 #menu{display:none}
+/* «المزيد»: the website's other pages (Zeina, 01-01-2027). In the row they open under it; under «القائمة» they are entries
+   like the others. The row is the rule here and the folded menu overrides it below, so no width falls between the two. */
+.others{position:relative}
+#more{min-height:0;gap:5px;padding:9px 0;background:none;border:0;border-radius:0;font-size:inherit;color:inherit;white-space:nowrap}
+#more:hover,#more[aria-expanded=true]{background:none;color:var(--wine);box-shadow:none;transform:none}
+#more svg{width:11px;stroke-width:4;transition:transform .2s}
+#more[aria-expanded=true] svg{transform:rotate(180deg)}
+#morePages{display:none;position:absolute;top:calc(100% + 19px);inset-inline-start:-19px;min-width:200px;padding:7px;background:#fffaf2;border:1px solid var(--line);border-top:0;border-radius:0 0 8px 8px;box-shadow:0 15px 20px #3316231c}
+#more[aria-expanded=true]+#morePages{display:grid}
+nav :where(#morePages) a{padding:7px 12px;border-radius:5px}
+nav :where(#morePages) a:hover{background:#f6e8d5}
+/* English words are longer: its row keeps the smaller size until it has the room */
+@media(max-width:1300px){
+    [dir=ltr] nav{gap:12px;font-size:13px}
+    :where([dir=ltr]) .brand{font-size:22px}
+}
 
 /* ===== sections and their headings ===== */
 section{padding:64px var(--edge)}
@@ -253,9 +269,18 @@ footer .pages{display:flex;flex-wrap:wrap;justify-content:center;gap:0 22px;marg
 footer .pages a{display:inline-flex;align-items:center;min-height:44px;color:var(--wine);text-decoration:underline;text-underline-offset:4px}
 
 /* ===== narrower screens, as the design narrows ===== */
+/* the menu folds under «القائمة»: its row, which also holds «المزيد», needs more room than this. Folded, the website's
+   other pages are entries like the others, and «المزيد» is not drawn. */
 @media(max-width:1100px){
-    nav{gap:12px;font-size:13px}
+    header{justify-content:space-between}
     .brand{font-size:22px}
+    #menu{display:flex;min-height:42px;padding:6px 12px;font-size:13px}
+    nav{display:none;position:absolute;top:100%;inset-inline:0;padding:14px var(--edge) 24px;background:#fffaf2;border-bottom:1px solid var(--gold);box-shadow:0 15px 20px #3316231c;max-height:calc(100vh - 82px);overflow:auto;font-size:13px}
+    #menu[aria-expanded=true]+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+    nav a,nav a.pill,nav a.lang{min-height:45px;padding:6px;justify-content:center;border:1px solid var(--line);border-radius:6px}
+    nav :where(#morePages) a:hover{background:none}
+    .others,#more[aria-expanded]+#morePages{display:contents}
+    #more{display:none}
     .intro{padding-inline:4%}
     .actions .btn{padding-inline:13px;font-size:13px}
     .studio-stage{height:min(84vh,720px);height:min(84svh,720px)}
@@ -269,16 +294,14 @@ footer .pages a{display:inline-flex;align-items:center;min-height:44px;color:var
     .meta b{font-size:16px}
 }
 
-/* the menu folds under «القائمة» */
+/* the lower bar, and the folded menu in two columns */
 @media(max-width:960px){
     html{scroll-padding-top:80px}
-    header{height:71px;justify-content:space-between}
+    header{height:71px}
     .brand img{width:49px;height:49px}
     .brand{font-size:24px}
-    #menu{display:flex;min-height:42px;padding:6px 12px;font-size:13px}
-    nav{display:none;position:absolute;top:100%;inset-inline:0;padding:14px 6% 24px;background:#fffaf2;border-bottom:1px solid var(--gold);box-shadow:0 15px 20px #3316231c;max-height:calc(100vh - 71px);overflow:auto}
-    #menu[aria-expanded=true]+nav{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-    nav a,nav a.pill,nav a.lang{min-height:45px;padding:6px;justify-content:center;border:1px solid var(--line);border-radius:6px}
+    nav{padding:14px 6% 24px;max-height:calc(100vh - 71px)}
+    #menu[aria-expanded=true]+nav{grid-template-columns:1fr 1fr}
     .intro .sub{font-size:14px;max-width:360px}
     .actions{gap:7px}
     .actions .btn{gap:6px}

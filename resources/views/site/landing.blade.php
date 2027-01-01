@@ -4,7 +4,8 @@
     <x-layouts.site>: its styles are css/dania-landing.css and its script js/dania-landing.js, with no Alpine and no Livewire.
     In the design's order: the front with the film, «مشاهد الحكاية», «خدماتنا», «أفكار الديكور», the henna studio, the
     packages with their details, the request, the branches. A part that is switched off or has nothing to show is not drawn.
-    The foot links the other pages of the website (WEB-02 to WEB-08), which this front has no menu for.
+    The menu holds the parts of this page, then the website's other pages that no part stands for (WebsiteLanding::menuPages());
+    the foot links every other page of the website (WEB-02 to WEB-08).
     The request sends nothing to the system (A-95): the script writes a WhatsApp message for the chosen branch (BR-172).
 --}}
 @php
@@ -21,6 +22,7 @@
         'ring' => '<path d="M14 13a12 12 0 1 0 12 0M15 16a9 9 0 1 0 10 0M12 7l3-4h10l3 4-8 9zM12 7h16M18 3l-2 4 4 9 4-9-2-4M6 6v6m-3-3h6M34 10v6m-3-3h6"/>',
         'cake' => '<path d="M3 35h34M7 34V22h26v12M11 22v-7h18v7M18 15V9h4v6M20 2q-5 6 0 6 4 0 0-6M7 26q4 6 9 0 4 6 8 0 5 6 9 0M6 7v5m-2-2h4M34 11v5m-2-2h4"/>',
         'menu' => '<path d="M5 10h30M5 20h30M5 30h30"/>',
+        'down' => '<path d="M9 15l11 11 11-11"/>',
         'forward' => '<path d="M34 20H6l10-10M6 20l10 10"/>',
         'calendar' => '<path d="M5 9h30v26H5zM5 16h30M12 5v8m16-8v8M15 25l4 4 7-8"/>',
     ];
@@ -50,6 +52,19 @@
         <button type="button" id="menu" class="outline" aria-controls="nav" aria-expanded="false">{{ $icon('menu') }}{{ $page->t('menu') }}</button>
         <nav id="nav" aria-label="{{ $page->t('menu') }}">
             @foreach ($nav as $part)
+                @if ($part === 'contact' && $pages)
+                    {{-- before the way to ask: the website's other pages that no part of this page stands for (Zeina, 01-01-2027).
+                         Under «القائمة» they are entries like the others; in the row they open under «المزيد», which the row has
+                         room for in both languages. Inside «معاينة الموقع» they stay in it. --}}
+                    <div class="others">
+                        <button type="button" id="more" aria-controls="morePages" aria-expanded="false">{{ $page->t('landing.more') }}{{ $icon('down') }}</button>
+                        <div id="morePages">
+                            @foreach ($pages as $screen)
+                                <a href="{{ $page->url($screen) }}" data-go="{{ $screen }}">{{ $page->t('pages.'.$screen) }}</a>
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
                 <a href="#{{ $part }}" @class(['hot' => $part === 'studio', 'pill' => $part === 'contact'])>@if ($part === 'studio'){{ $icon('hand') }}@endif{{ $page->t('landing.nav.'.$part) }}</a>
             @endforeach
             <a href="{{ $page->inOtherLanguage() }}" class="lang" data-language hreflang="{{ $ar ? 'en' : 'ar' }}" lang="{{ $ar ? 'en' : 'ar' }}">{{ $page->t('other_language') }}</a>
@@ -380,7 +395,7 @@
     </main>
 
     <footer>
-        {{-- this front has no menu of the website's other pages, so the way to them is here; inside «معاينة الموقع» they stay in it --}}
+        {{-- every other page of the website, also those whose name in the menu goes to a part of this page; inside «معاينة الموقع» they stay in it --}}
         <p class="pages">
             @foreach (array_keys(\App\Support\WebsitePage::MENU) as $screen)
                 @continue($screen === $page->screen)

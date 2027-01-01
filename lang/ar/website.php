@@ -98,6 +98,7 @@ return [
     // The headings and sentences the manager can change are in SET-12 «صفحة الهبوط».
     'landing' => [
         'nav' => ['home' => 'الرئيسية', 'services' => 'الخدمات', 'packages' => 'الباقات', 'works' => 'أفكار الديكور', 'studio' => 'استوديو الحناء', 'contact' => 'الفروع والتواصل'],
+        'more' => 'المزيد',   // in the menu's row: opens the website's other pages (01-01-2027)
         'see_ideas' => 'شاهدي أفكار الديكور',
         'book' => 'احجزي استشارتك',
         'try_studio' => 'جرّبي استوديو الحناء التفاعلي',

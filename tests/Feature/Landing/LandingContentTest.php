@@ -194,6 +194,10 @@ test('LANDING AC-7 «معاينة الموقع» from a tab of the landing page 
     $english = route('set12preview', ['token' => $token, 'page' => 'WEB-01', 'lang' => 'en']);
     $this->get($url)->assertSee($english);
     $this->get($english)->assertOk()->assertSeeHtml('data-front="landing"')->assertSee('Not saved yet')->assertSee('Unpublished preview');
+    // and so do the website's other pages in its menu: here «خدماتنا» is switched off and no package shows, so both are pages
+    $menu = iterator_to_array(HTMLDocument::createFromString($this->get($url)->getContent(), LIBXML_NOERROR)->querySelectorAll('#morePages a'));
+    expect(array_map(fn (Element $a) => $a->getAttribute('href'), $menu))
+        ->toBe(array_map(fn (string $screen) => route('set12preview', ['token' => $token, 'page' => $screen, 'lang' => 'ar']), ['WEB-02', 'WEB-03', 'WEB-04', 'WEB-05', 'WEB-07']));
 
     // the website itself keeps its classic front, with nothing of it
     $this->get('/ar')->assertOk()->assertDontSeeHtml('data-front="landing"')->assertDontSee('سطر لم يُحفظ بعد')->assertDontSee('معاينة غير منشورة');
