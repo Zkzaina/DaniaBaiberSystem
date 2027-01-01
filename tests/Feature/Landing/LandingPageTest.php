@@ -117,27 +117,30 @@ test('LANDING AC-2 the texts are SET-12\'s: the title of «الرئيسية» on
         ->and($page->querySelector('#home .eyebrow'))->toBeNull()->and($page->querySelector('#home .sub'))->toBeNull();
 });
 
-test('LANDING AC-3 a part that is switched off or has nothing to show is not drawn, and the menu holds only the parts of the page', function () {
+test('LANDING AC-3 a part that is switched off or has nothing to show is not drawn, and the menu holds the parts of the page, then the other pages no part stands for', function () {
     WebsiteLanding::$studioFile = __FILE__;   // the game is there
     Website::item('package', ['name' => 'باقة الورد']);
     landingOn();
     $parts = fn (HTMLDocument $page) => landingAttributes($page, 'main > [data-section]', 'data-section');
-    $menu = fn (HTMLDocument $page) => landingAttributes($page, '#nav a:not([data-language])', 'href');
+    $menu = fn (HTMLDocument $page) => landingAttributes($page, '#nav > a:not([data-language])', 'href');   // the parts of the page
+    $pages = fn (HTMLDocument $page) => landingAttributes($page, '#nav [data-go]', 'data-go');               // the website's other pages
 
     $page = landingDom();
     expect($parts($page))->toBe(['home', 'story', 'services', 'ideas', 'studio', 'packages', 'details', 'booking', 'contact'])
         ->and($menu($page))->toBe(['#home', '#services', '#packages', '#works', '#studio', '#contact'])
-        ->and(landingTexts($page, '#nav a:not([data-language])'))->toBe(['الرئيسية', 'الخدمات', 'الباقات', 'أفكار الديكور', 'استوديو الحناء', 'الفروع والتواصل'])
+        ->and($pages($page))->toBe(['WEB-04', 'WEB-05', 'WEB-07'])   // «الخدمات», «الباقات» and the branches are parts of this page
+        ->and(landingTexts($page, '#nav a:not([data-language])'))->toBe(['الرئيسية', 'الخدمات', 'الباقات', 'أفكار الديكور', 'استوديو الحناء', 'الكوشات والديكور', 'المنتجات', 'المعرض', 'الفروع والتواصل'])
         ->and(landingTexts($page, '#services [data-tile]'))->toBe(['ليلة الحناء', 'الأعراس', 'الخطوبة', 'أعياد الميلاد'])
         ->and(array_unique(landingAttributes($page, '#services [data-tile]', 'href')))->toBe(['#packages'])   // a tile opens what a visitor asks from
         ->and(landingAttributes($page, '#home .actions a', 'href'))->toBe(['#works', '#booking']);
-    expect(landingTexts(landingDom('/en'), '#nav a:not([data-language])'))->toBe(['Home', 'Services', 'Packages', 'Decor ideas', 'Henna studio', 'Branches and contact']);
+    expect(landingTexts(landingDom('/en'), '#nav a:not([data-language])'))->toBe(['Home', 'Services', 'Packages', 'Decor ideas', 'Henna studio', 'Kosha and decor', 'Products', 'Gallery', 'Branches and contact']);
 
     // switched off in SET-12; without the request, the way to ask is the WhatsApp button
     Website::content('landing', ['show' => ['services' => false, 'studio' => false, 'booking' => false]]);
     $page = landingDom();
     expect($parts($page))->toBe(['home', 'story', 'ideas', 'packages', 'details', 'contact'])
         ->and($menu($page))->toBe(['#home', '#packages', '#works', '#contact'])
+        ->and($pages($page))->toBe(['WEB-02', 'WEB-04', 'WEB-05', 'WEB-07'])   // no «خدماتنا» on the page: the menu links the page of the services
         ->and($page->querySelector('#home a.try'))->toBeNull()->and($page->querySelector('a[href="#booking"]'))->toBeNull()
         ->and($page->querySelector('#home a[data-order]')->getAttribute('href'))->toStartWith('https://wa.me/962790000002?text=')
         ->and($page->querySelector('#details .contents a.btn')->getAttribute('href'))->toStartWith('https://wa.me/962790000002?text=');
@@ -150,6 +153,7 @@ test('LANDING AC-3 a part that is switched off or has nothing to show is not dra
     $page = landingDom();
     expect($parts($page))->toBe(['home', 'booking', 'contact'])
         ->and($menu($page))->toBe(['#home', '#contact'])
+        ->and($pages($page))->toBe(['WEB-02', 'WEB-03', 'WEB-04', 'WEB-05', 'WEB-07'])
         ->and(landingAttributes($page, '#home .actions a', 'href'))->toBe(['#booking'])
         ->and($page->querySelector('#viewer'))->toBeNull()->and($page->querySelector('#bookPackage'))->toBeNull()
         ->and(landingData($page)['packages'])->toBe([]);
@@ -158,7 +162,40 @@ test('LANDING AC-3 a part that is switched off or has nothing to show is not dra
     Website::content('landing', ['tiles' => [1 => ['ar' => 'الأعراس']]]);
     $page = landingDom();
     expect(landingTexts($page, '#services [data-tile]'))->toBe(['الأعراس'])->and(landingAttributes($page, '#services [data-tile]', 'href'))->toBe(['#booking'])
-        ->and($menu($page))->toBe(['#home', '#services', '#contact']);
+        ->and($menu($page))->toBe(['#home', '#services', '#contact'])
+        ->and($pages($page))->toBe(['WEB-03', 'WEB-04', 'WEB-05', 'WEB-07']);
+});
+
+test('LANDING the menu holds the website\'s other pages that no part of the page stands for, before «الفروع والتواصل» and under «المزيد» in the row', function () {
+    // asked by Zeina on 01-01-2027: the pages the foot links show in the menu at the top
+    expect(WebsiteLanding::menuPages(['home', 'services', 'packages', 'works', 'studio', 'contact']))->toBe(['WEB-04', 'WEB-05', 'WEB-07'])
+        ->and(WebsiteLanding::menuPages(['home', 'contact']))->toBe(['WEB-02', 'WEB-03', 'WEB-04', 'WEB-05', 'WEB-07']);
+
+    Website::item('package', ['name' => 'باقة الورد']);
+    landingOn();
+    $links = fn (HTMLDocument $page) => array_combine(landingTexts($page, '#morePages a'), landingAttributes($page, '#morePages a', 'href'));
+    $address = fn (string $lang) => fn (string $route) => route($route, ['lang' => $lang]);
+
+    $page = landingDom('/ar');
+    expect($links($page))->toBe(array_combine(['الكوشات والديكور', 'المنتجات', 'المعرض'], array_map($address('ar'), ['web04', 'web05', 'web07'])))
+        // «المزيد» opens them in the row: a button that names what it opens, closed when the page comes
+        ->and(landingTexts($page, '#nav .others > #more'))->toBe(['المزيد'])
+        ->and(landingAttributes($page, '#more', 'aria-controls'))->toBe(['morePages'])->and(landingAttributes($page, '#more', 'aria-expanded'))->toBe(['false'])
+        ->and($page->querySelector('#more + #morePages'))->not->toBeNull()
+        // its place: after the parts of the page, before the way to ask
+        ->and($page->querySelector('#nav > a[href="#works"] + .others + a.pill')?->getAttribute('href'))->toBe('#contact');
+    $page = landingDom('/en');
+    expect($links($page))->toBe(array_combine(['Kosha and decor', 'Products', 'Gallery'], array_map($address('en'), ['web04', 'web05', 'web07'])))
+        ->and(landingTexts($page, '#more'))->toBe(['More']);
+    foreach (['web04', 'web05', 'web07'] as $route) {
+        $this->get(route($route, ['lang' => 'ar']))->assertOk();
+    }
+
+    // a name is in the menu once: without its part on the page, «الباقات» is the page of the packages
+    Package::query()->update(['show_on_website' => false]);
+    $page = landingDom('/ar');
+    expect($page->querySelector('#nav a[href="#packages"]'))->toBeNull()
+        ->and($links($page))->toBe(array_combine(['الباقات', 'الكوشات والديكور', 'المنتجات', 'المعرض'], array_map($address('ar'), ['web03', 'web04', 'web05', 'web07'])));
 });
 
 test('LANDING AC-3 the two lists of photos are drawn as the design asks: four scenes, then two large ideas and a strip', function () {
@@ -459,7 +496,7 @@ test('LANDING AC-11 search engines and shared links read what they read on the c
     expect($page->querySelector('#nav [data-language]')->getAttribute('href'))->toBe(url('/ar'))->and(landingTexts($page, '#nav [data-language]'))->toBe(['عربي']);
 });
 
-test('LANDING AC-11 the foot links the other pages of the website, which this front has no menu for', function () {
+test('LANDING AC-11 the foot links every other page of the website, also those whose name in the menu is a part of this page', function () {
     landingOn();
     $others = ['web02', 'web03', 'web04', 'web05', 'web07', 'web08'];
 

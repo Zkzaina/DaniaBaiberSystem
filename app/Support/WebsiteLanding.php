@@ -16,7 +16,8 @@ use Illuminate\Support\Collection;
  * - the packages that show on the website with their photos and what they hold, and the visible services as «إضافات»;
  * - the branches of SET-03, each with the WhatsApp number its request opens (BR-172; nothing is sent to the system, A-95);
  * - the game (a page of its own under public/game), shown inside the page only while that page is there.
- * A part that is switched off or has nothing to show is left out, and so is its entry in the menu.
+ * A part that is switched off or has nothing to show is left out, and so is its entry in the menu. After its own parts the
+ * menu holds the website's other pages that no drawn part stands for (menuPages(); asked by Zeina on 01-01-2027).
  */
 final class WebsiteLanding
 {
@@ -34,6 +35,12 @@ final class WebsiteLanding
 
     /** The pictures of the four «خدماتنا» tiles, in their order. */
     public const TILES = ['hand', 'crown', 'ring', 'cake'];
+
+    /**
+     * The pages of the website a part of this front stands for. While that part is drawn, the menu's entry of that name
+     * goes to the part, and the page itself is linked from the foot; otherwise the menu links the page (menuPages()).
+     */
+    public const PART_OF = ['WEB-01' => 'home', 'WEB-02' => 'services', 'WEB-03' => 'packages', 'WEB-08' => 'contact'];
 
     /** The film at the top and its first picture, delivered with the page (they are not changed from SET-12). */
     public const FILM = 'landing/film.mp4';
@@ -106,6 +113,11 @@ final class WebsiteLanding
         }
         // a branch with no number of its own sends its requests to the public WhatsApp branch (SET-12 «التواصل»)
         $chat = ($default = $page->chatBranch()) ? Phone::whatsappHref($default->whatsapp) : null;
+        // the menu, in the design's order: only the parts that are drawn
+        $nav = array_keys(array_filter([
+            'home' => true, 'services' => $tiles !== [], 'packages' => $packages->isNotEmpty(), 'works' => $ideas->isNotEmpty(),
+            'studio' => $studio !== null, 'contact' => true,
+        ]));
 
         return [
             'page' => $page,
@@ -125,11 +137,9 @@ final class WebsiteLanding
             'tones' => $tones,
             'booking' => $booking,
             'extras' => $booking ? WebsiteCatalogue::query('service')->limit(self::EXTRAS)->get()->map(fn ($service) => $page->name($service))->all() : [],
-            // the menu, in the design's order: only the parts that are drawn
-            'nav' => array_keys(array_filter([
-                'home' => true, 'services' => $tiles !== [], 'packages' => $packages->isNotEmpty(), 'works' => $ideas->isNotEmpty(),
-                'studio' => $studio !== null, 'contact' => true,
-            ])),
+            'nav' => $nav,
+            // after them, before «الفروع والتواصل»: the website's other pages that no drawn part stands for
+            'pages' => self::menuPages($nav),
             // what js/dania-landing.js needs, as JSON in the page
             'data' => [
                 'lang' => $page->lang,
@@ -169,6 +179,21 @@ final class WebsiteLanding
     private static function photos(WebsitePage $page, string $section): Collection
     {
         return WebsiteContent::items($section, $page->preview)->filter(fn (array $item) => filled($item['url'] ?? null))->values();
+    }
+
+    /**
+     * The website's other pages in the menu of this front, in the website's order: every page but those a part in the menu
+     * stands for (PART_OF). So each name is in the menu once: as a part of this page, or else as a page.
+     *
+     * @param  list<string>  $nav  the parts in the menu
+     * @return list<string> their screens
+     */
+    public static function menuPages(array $nav): array
+    {
+        return array_values(array_filter(
+            array_keys(WebsitePage::MENU),
+            fn (string $screen) => ! in_array(self::PART_OF[$screen] ?? null, $nav, true),
+        ));
     }
 
     /** The «خدماتنا» tiles that have a text: [picture, text]. @return list<array{0: string, 1: string}> */

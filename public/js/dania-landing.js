@@ -20,21 +20,27 @@
         data.t[key] || '',
     );
 
-    /* ---------- the menu: «القائمة» on a phone, and the entry of the part on screen ---------- */
+    /* ---------- the menu: «القائمة» on a phone, «المزيد» in the row, and the entry of the part on screen ---------- */
 
     const menu = $('menu');
     const nav = $('nav');
     const links = all('a[href^="#"]', nav);
-    const closeMenu = () => menu.setAttribute('aria-expanded', 'false');
-    menu.addEventListener('click', () => menu.setAttribute('aria-expanded', String(menu.getAttribute('aria-expanded') !== 'true')));
-    document.addEventListener('click', (e) => { if (! menu.contains(e.target)) closeMenu(); });
-    document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && menu.getAttribute('aria-expanded') === 'true') {
-            closeMenu();
-            menu.focus();
-        }
-    });
-    document.addEventListener('focusin', (e) => { if (! nav.contains(e.target) && e.target !== menu) closeMenu(); });
+    /** A button that opens what it holds: a press anywhere else, Escape, or the focus leaving the two closes it again. */
+    const opens = (button, held) => {
+        const close = () => button.setAttribute('aria-expanded', 'false');
+        button.addEventListener('click', () => button.setAttribute('aria-expanded', String(button.getAttribute('aria-expanded') !== 'true')));
+        document.addEventListener('click', (e) => { if (! button.contains(e.target)) close(); });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && button.getAttribute('aria-expanded') === 'true') {
+                close();
+                button.focus();
+            }
+        });
+        document.addEventListener('focusin', (e) => { if (! held.contains(e.target) && e.target !== button) close(); });
+    };
+    opens(menu, nav);
+    // «المزيد» in the row: the website's other pages open under it (under «القائمة» they are entries like the others)
+    if ($('more')) opens($('more'), $('morePages'));
 
     const sections = all('main > section');
     function currentNav() {

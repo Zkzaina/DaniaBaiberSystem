@@ -87,6 +87,7 @@ return [
     // the landing front of WEB-01 (30-12-2026), with the keys of lang/ar/website.php; our own translations, not approved yet
     'landing' => [
         'nav' => ['home' => 'Home', 'services' => 'Services', 'packages' => 'Packages', 'works' => 'Decor ideas', 'studio' => 'Henna studio', 'contact' => 'Branches and contact'],
+        'more' => 'More',
         'see_ideas' => 'See the decor ideas',
         'book' => 'Book your consultation',
         'try_studio' => 'Try the interactive henna studio',
