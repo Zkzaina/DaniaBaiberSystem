@@ -145,6 +145,7 @@ return [
             'status_select' => 'انسخي النص المحدد يدوياً.',
             'list' => '، ',
             'msg_title' => 'طلب استفسار — :brand',
+            'msg_occasion' => 'المناسبة: :occasion',
             'msg_package' => 'الباقة: :name',
             'msg_price' => 'السعر المعروض: :price',
             'msg_tone' => 'لون الديكور: :tone',

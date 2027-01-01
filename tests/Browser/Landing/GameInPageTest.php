@@ -43,6 +43,8 @@ it('LANDING AC-9 the game is played inside the page: asked for only by its butto
     expect($at("game.hasAttribute('src')"))->toBeFalse()
         ->and($at('offer.hidden'))->toBeFalse()
         ->and($at("stage.classList.contains('loading')"))->toBeFalse();
+    $short = $at('stage.offsetHeight');   // until it is asked for, its box is a short invitation
+    expect($short)->toBeLessThanOrEqual(330);
 
     // stopping at it is not asking for it, and neither is a link to its part: the page stays light until she presses the button
     $page->script($goTo('studio'));
@@ -64,6 +66,13 @@ it('LANDING AC-9 the game is played inside the page: asked for only by its butto
         ->and($until("game.contentDocument.readyState === 'complete'"))->toBeTrue()
         ->and($at('game.contentDocument.URL'))->toContain('/'.WebsiteLanding::STUDIO)
         ->and($at("game.closest('#studio') !== null && game.closest('dialog') === null"))->toBeTrue()
+        ->and($at('stage.offsetHeight'))->toBeGreaterThan($short + 200)   // the box has taken the game's size ...
+        ->and($at('Math.round(stage.getBoundingClientRect().top) >= 0 && stage.getBoundingClientRect().top < 140'))->toBeTrue()   // ... and stands at the top of the screen
+        // on a phone the game is given a screen it is at ease in (430 px) and shown smaller, over the whole width of the phone
+        ->and($at('game.contentWindow.innerWidth'))->toBe(430)
+        ->and($at("Math.round(parseFloat(getComputedStyle(stage).getPropertyValue('--fit')) * 1000)"))->toBe((int) round(360 / 430 * 1000))
+        ->and($at('[Math.round(game.getBoundingClientRect().left), Math.round(game.getBoundingClientRect().width), Math.round(stage.getBoundingClientRect().width)]'))->toBe([0, 360, 360])
+        ->and($at('Math.round(game.getBoundingClientRect().height) === stage.clientHeight'))->toBeTrue()
         ->and($page->script('location.pathname'))->toBe('/ar')   // the visitor has not left the page
         ->and($page->script('document.documentElement.scrollWidth <= 360'))->toBeTrue();
 
@@ -80,6 +89,7 @@ it('LANDING AC-9 the game is played inside the page: asked for only by its butto
         ->and($at("game.dataset.src.includes('/".WebsiteLanding::STUDIO."')"))->toBeTrue()
         ->and($at('offer.hidden'))->toBeFalse()
         ->and($at("stage.classList.contains('loading') || stage.classList.contains('ready')"))->toBeFalse()
+        ->and($at('stage.offsetHeight'))->toBe($short)
         ->and($page->script('history.length'))->toBe($steps);   // opening and closing added nothing to «back»
 
     // it is opened again from its box, and starts anew
