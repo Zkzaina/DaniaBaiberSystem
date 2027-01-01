@@ -393,6 +393,7 @@
     const extras = () => all('.options input:checked').map((box) => box.value);
     const latin = (text) => text.replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
     const priceLine = (pack) => (pack.price ? t('package_price', { price: pack.price }) : t('ask_price'));
+    let occasion = '';   // the «خدماتنا» tile the visitor came through, if she did
 
     /** The WhatsApp chat of the chosen branch; a branch with no number of its own has the public one (SET-12 «التواصل»). */
     function chat() {
@@ -413,9 +414,18 @@
         resetRequest();
         const pack = data.packages[current];
         if (! pack || ! $('selectedText')) return;
-        $('selectedText').textContent = pack.name + (tone === null ? '' : ' · ' + toneName());
+        $('selectedText').textContent = (occasion ? occasion + ' · ' : '') + pack.name + (tone === null ? '' : ' · ' + toneName());
         $('bookTotal').textContent = priceLine(pack) + (extras().length ? ' · ' + extras().join(t('list')) : '');
     }
+
+    // «خدماتنا»: a tile leads to the packages (its link), and the request remembers which occasion was asked for, so the
+    // branch reads it in the message. The packages themselves are the same for every occasion: a package has no occasion.
+    const tiles = all('[data-tile]');
+    tiles.forEach((tile) => tile.addEventListener('click', () => {
+        occasion = tile.textContent.trim();
+        tiles.forEach((other) => other.classList.toggle('on', other === tile));
+        summary();
+    }));
 
     if (form) {
         form.addEventListener('input', summary);
@@ -433,6 +443,7 @@
             const branch = $('branch') && $('branch').selectedOptions[0] ? $('branch').selectedOptions[0].textContent.trim() : '';
             message.value = [
                 t('msg_title', { brand: data.brand }),
+                occasion && t('msg_occasion', { occasion }),
                 pack && t('msg_package', { name: pack.name }),
                 pack && pack.price && t('msg_price', { price: pack.price }),
                 pack && data.tones.length && t('msg_tone', { tone: toneName() }),
@@ -480,6 +491,13 @@
     let game = $('studioFrame');
     if (game && stage && offer) {
         const LEAVE = 1200;   // ms out of sight before it is closed: a short slip of the finger does not cost her the game
+        const EASE = 430;     // px: the narrowest screen the game is at ease in (its tools beside the model, its lists whole)
+        const SMALLEST = .78; // it is never shown smaller than this: its smallest words must stay readable
+        // The game is given a screen at least EASE wide and shown smaller by the same measure (see #studioFrame in the styles).
+        const fit = () => stage.style.setProperty('--fit', String(Math.max(SMALLEST, Math.min(1, stage.clientWidth / EASE))));
+        fit();
+        if ('ResizeObserver' in window) new ResizeObserver(fit).observe(stage);
+        else addEventListener('resize', fit);
         let seen = true;      // is its box on the screen
         let leaving = 0;
         let shown = 0;
@@ -497,7 +515,8 @@
             offer.hidden = true;
             gameRuns = true;
             filmRests();
-            stage.classList.add('loading');   // the waiting mark turns only while something is on its way
+            stage.classList.add('loading');   // the waiting mark turns only while something is on its way; the box grows to the game's size
+            stage.scrollIntoView({ block: 'start' });
             game.addEventListener('load', ready, { once: true });
             game.src = game.dataset.src;
             // the waiting mark goes as soon as the game's page shows something of its own: a large game says itself that it is loading
@@ -514,7 +533,14 @@
             empty.removeAttribute('src');
             game.replaceWith(empty);
             game = empty;
+            // the box goes back to its short invitation. When it stands above what she is reading, a browser that does not
+            // hold her place by itself (Safari) is moved by what the box gave back, so the page does not jump under her
+            const tall = stage.offsetHeight;
             stage.classList.remove('loading', 'ready');
+            const back = tall - stage.offsetHeight;
+            if (back > 0 && stage.getBoundingClientRect().bottom < 0 && ! (window.CSS && CSS.supports('overflow-anchor', 'auto'))) {
+                scrollBy({ top: -back, behavior: 'instant' });
+            }
             offer.hidden = false;
             gameRuns = false;
             filmGoesOn();

@@ -133,6 +133,7 @@ return [
             'status_select' => 'Copy the selected text yourself.',
             'list' => ', ',
             'msg_title' => 'Enquiry — :brand',
+            'msg_occasion' => 'Occasion: :occasion',
             'msg_package' => 'Package: :name',
             'msg_price' => 'Shown price: :price',
             'msg_tone' => 'Decor colour: :tone',
