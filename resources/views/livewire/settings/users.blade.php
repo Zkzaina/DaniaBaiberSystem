@@ -150,23 +150,11 @@
          manager passes it on herself (Zeina, 31-12-2026). Only «تم» and «×» close it, never a tap beside it. --}}
     @if ($issued)
         <div class="ov" data-issued-window>
-            {{-- «نسخ كلمة المرور» says «تم النسخ» only when it was really copied, as «نسخ الرابط» does on the website (dania-site.js) --}}
+            {{-- «نسخ كلمة المرور» says «تم النسخ» only when it was really copied (Dania.copy in dania.js) --}}
             <div class="mdl" role="dialog" aria-modal="true" aria-labelledby="issued-title" x-data="{
                 copied: false,
                 async copy() {
-                    const text = this.$refs.password.textContent.trim();
-                    try {
-                        await navigator.clipboard.writeText(text);
-                    } catch {
-                        // an older browser, a page not opened over https, or a browser that refuses
-                        const field = Object.assign(document.createElement('textarea'), { value: text, readOnly: true });
-                        field.style.cssText = 'position:fixed;top:0;opacity:0';
-                        this.$el.append(field);
-                        field.select();
-                        const done = document.execCommand('copy');
-                        field.remove();
-                        if (! done) return;
-                    }
+                    if (! await Dania.copy(this.$refs.password.textContent.trim(), this.$el)) return;
                     this.copied = true;
                     setTimeout(() => { this.copied = false }, 2000);
                 },

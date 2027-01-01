@@ -35,6 +35,19 @@ final class Reviews
         return Review::query()->where('booking_id', $b->id)->first();
     }
 
+    /**
+     * BKG-07 «نسخ رابط التقييم» (Zeina, 31-12-2026): the link N-12 carries, for the staff to send themselves, while the
+     * booking has no review yet. Null with no link (no number, or SET-07 switched off: BR-031, BR-130).
+     */
+    public static function linkFor(Booking $b): ?string
+    {
+        if ($b->review_token === null || self::for($b) !== null) {
+            return null;
+        }
+
+        return route('review.show', ['token' => $b->review_token]);
+    }
+
     /** True when this token and address made too many requests in the last minute (every request counts). */
     public static function throttled(string $token, ?string $ip): bool
     {
