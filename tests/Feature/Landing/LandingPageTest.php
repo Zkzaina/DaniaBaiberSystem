@@ -386,7 +386,7 @@ test('LANDING AC-9 the game is shown inside the page only while its page is ther
         $page = landingDom('/'.$lang);
         $game = asset('game/index.html').'?v='.filemtime(__FILE__).'&lang='.$lang;   // public/game; the address changes with the file, so a new game shows at once
         expect($page->querySelector('#studio .studio-stage #studioFrame')->getAttribute('data-src'))->toBe($game)   // the game is in the page itself
-            ->and($page->querySelector('#studioFrame')->hasAttribute('src'))->toBeFalse()   // the script loads it when the visitor stops at it
+            ->and($page->querySelector('#studioFrame')->hasAttribute('src'))->toBeFalse()   // the script loads it when the visitor presses the button
             ->and($page->querySelector('dialog #studioFrame'))->toBeNull()   // not in a window over the page
             ->and($page->querySelector('#studio .studio-stage #studioStart')->hasAttribute('hidden'))->toBeTrue()   // the script shows the button that offers the game
             ->and($page->querySelector('#studio noscript a')->getAttribute('href'))->toBe($game)   // without the script, a link to it

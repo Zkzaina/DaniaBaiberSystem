@@ -192,8 +192,8 @@
 
         @if ($studio)
             {{-- the game is a page of its own (public/game), shown inside this one in a frame: the visitor plays it here,
-                 without leaving the page. It is heavy, so the script loads it when the visitor stops at it, not with the
-                 page; without the script, the link opens the game in a tab of its own --}}
+                 without leaving the page. It is heavy, so the script loads it only when the visitor presses the button in its
+                 box, and closes it when she has left it; without the script, the link opens the game in a tab of its own --}}
             <section class="workshop" id="studio" data-section="studio">
                 <h2 class="heading" dir="auto">{{ $text('studio.heading') }}</h2>
                 @if ($body = $text('studio.text'))
@@ -204,7 +204,7 @@
                         <img class="studio-poster" src="{{ $studio['poster'] }}" alt="" loading="lazy" decoding="async">
                     @endif
                     <iframe id="studioFrame" title="{{ $page->t('landing.studio') }}" data-src="{{ $studio['url'] }}" allow="fullscreen"></iframe>
-                    {{-- before the game is asked for, its box offers it: the script shows this button and takes it away when the game is on its way --}}
+                    {{-- the game's box offers it: the script shows this button, takes it away while the game is open, and shows it again when the game is closed --}}
                     <button type="button" id="studioStart" hidden>{{ $icon('hand') }}{{ $page->t('landing.open_studio') }}</button>
                 </div>
                 <noscript><p class="studio-text"><a class="btn" id="studioOpen" href="{{ $studio['url'] }}" target="_blank" rel="noopener">{{ $page->t('landing.open_studio') }}</a></p></noscript>
