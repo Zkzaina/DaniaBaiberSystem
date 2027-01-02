@@ -201,7 +201,7 @@ class WebsiteContentPage extends Component
             $form['wa_branch_id'] = $form['wa_branch_id'] === null || $form['wa_branch_id'] === '' ? null : (int) $form['wa_branch_id'];
         }
         if ($tab === 'landing') {   // the switches are on or off, whatever the browser sent
-            foreach (['enabled', 'tones', ...array_map(fn (string $part) => 'show.'.$part, WebsiteLanding::PARTS)] as $switch) {
+            foreach (['enabled', 'tones', 'film', ...array_map(fn (string $part) => 'show.'.$part, WebsiteLanding::PARTS)] as $switch) {
                 data_set($form, $switch, (bool) data_get($form, $switch));
             }
         }

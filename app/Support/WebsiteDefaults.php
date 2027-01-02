@@ -66,6 +66,7 @@ final class WebsiteDefaults
                 'enabled' => false,   // off: WEB-01 keeps its classic front
                 'show' => ['story' => true, 'services' => true, 'ideas' => true, 'studio' => true, 'packages' => true, 'booking' => true],
                 'tones' => true,      // «لون الديكور» on the photos of the packages
+                'film' => true,       // the film of the front; off: its frame and the line under it go, and the title stands alone
                 'eyebrow' => ['ar' => 'تنظيم مناسباتك بلمسة تراثية أنيقة', 'en' => 'Your occasions, planned with an elegant heritage touch'],
                 'film_caption' => ['ar' => 'دانيا بيبرس | لحظات من عالم المناسبات', 'en' => 'Dania Baibars | Moments from our occasions'],
                 'story' => [

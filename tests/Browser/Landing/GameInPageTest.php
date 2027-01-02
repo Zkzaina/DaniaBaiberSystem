@@ -7,6 +7,8 @@
  * never waits for the game. The test runs with the game that is delivered (public/game); what happens inside the game is the
  * game's own and is not tested here. The film (it starts after the page, and rests off the screen and while the game runs) is
  * manual QA: the test browser does not play its format.
+ * The open box has the shape the game draws itself well in (asked by Zeina on 2027-01-01, when the cards of the game's models
+ * showed their hair only): the second test, which opens the box with a light page in the place of the game.
  */
 
 use App\Support\WebsiteLanding;
@@ -109,3 +111,61 @@ it('LANDING AC-9 the game is played inside the page: asked for only by its butto
 
     $page->assertNoJavaScriptErrors();
 })->skip(fn () => ! is_file(public_path(WebsiteLanding::STUDIO)), 'no game is delivered in public/game');
+
+it('LANDING AC-9 the open box of the game has the shape the game draws itself well in, and the page is not pushed sideways', function (int $width, int $height, string $shape) {
+    Storage::fake('website');
+    Storage::fake('media');
+    Website::branches();
+    Website::content('landing', ['enabled' => true]);
+
+    $page = visit('/ar')->resize($width, $height);
+    $page->script("document.documentElement.style.scrollBehavior = 'auto'");
+    // the shape is the box's own, whatever is in it: a light page stands for the game here
+    $page->script("(document.getElementById('studioFrame').dataset.src = 'about:blank', document.getElementById('studioStart').click())");
+    $page->wait(0.6);
+    $box = json_decode($page->script("(() => { const stage = document.querySelector('.studio-stage'), box = stage.getBoundingClientRect(); return JSON.stringify({ open: stage.classList.contains('loading') || stage.classList.contains('ready'), width: box.width, height: box.height, left: box.left, right: box.right, top: box.top, bottom: box.bottom, header: document.querySelector('header').getBoundingClientRect().bottom, given: document.getElementById('studioFrame').contentWindow.innerWidth, side: document.documentElement.scrollWidth }); })()"), true);
+
+    expect($box['open'])->toBeTrue()
+        ->and($box['side'])->toBeLessThanOrEqual($width)
+        ->and($box['left'])->toBeGreaterThanOrEqual(0)
+        ->and($box['right'])->toBeLessThanOrEqual($width)
+        ->and(abs(($box['left'] + $box['right']) / 2 - $width / 2))->toBeLessThanOrEqual(1)   // in the middle of the page
+        ->and($box['top'])->toBeGreaterThanOrEqual($box['header'] - 1);   // the page has gone to it, and it is not under the header
+
+    match ($shape) {
+        // as a phone held upright, twice as tall as wide: the game draws its one column there, and its cards show. In a wide
+        // and short box that column's cards were too large to be seen. The whole box is on the screen, and the game is given
+        // a screen it is at ease in (shown smaller where the box is narrower than that)
+        'upright' => expect($box['width'])->toBeLessThanOrEqual($box['height'] / 2 + 1)
+            ->and($box['height'])->toBeGreaterThanOrEqual(640)
+            ->and($box['bottom'])->toBeLessThanOrEqual($height + 1)
+            ->and($box['given'])->toBeGreaterThanOrEqual(410),
+        // wide, for the game's three columns side by side: they need 1040 px; and the whole box fits under the header
+        'wide' => expect($box['width'])->toBeGreaterThanOrEqual(1040)
+            ->and($box['height'])->toBeGreaterThanOrEqual(460)
+            ->and($box['bottom'])->toBeLessThanOrEqual($height + 1)
+            ->and($box['given'])->toBeGreaterThanOrEqual(1040),
+        // a phone held upright keeps the whole width of its screen, and the game a screen of 430 px
+        'phone' => expect(round($box['width']))->toBe((float) $width)
+            ->and($box['height'])->toBeLessThanOrEqual(720)
+            ->and($box['given'])->toBe(430),
+        // low and as wide as it can be, on a phone that lies on its side: the game has an arrangement of its own for it,
+        // which needs a screen of 600 px
+        'lying' => expect($box['width'])->toBeGreaterThanOrEqual($width * .85)
+            ->and($box['height'])->toBeLessThanOrEqual($height)
+            ->and($box['given'])->toBeGreaterThanOrEqual(600),
+    };
+
+    $page->assertNoJavaScriptErrors();
+})->with([
+    'a small tablet' => [600, 960, 'upright'],
+    'a tablet' => [768, 1024, 'upright'],
+    'the preview pane of the system' => [790, 915, 'upright'],
+    'a tablet on its side' => [1024, 768, 'upright'],
+    'a small laptop' => [1100, 800, 'wide'],
+    'a laptop' => [1280, 720, 'wide'],
+    'a large screen' => [1920, 1080, 'wide'],
+    'a phone' => [390, 844, 'phone'],
+    'a phone lying on its side' => [667, 375, 'lying'],
+    'a large phone lying on its side' => [844, 390, 'lying'],
+])->skip(fn () => ! is_file(public_path(WebsiteLanding::STUDIO)), 'no game is delivered in public/game');
