@@ -253,7 +253,11 @@ test('LANDING AC-4 the packages are the catalogue\'s: only those that show on th
         // it opens on the featured package
         ->and(landingAttributes($page, '.plan.chosen', 'data-p'))->toBe(['1'])
         ->and(landingAttributes($page, '.board:not([hidden])', 'data-board'))->toBe(['1'])
-        ->and(landingTexts($page, '#details .tabs [aria-pressed="true"]'))->toBe(['باقة الورد'])
+        // their names stand above their cards, not above the details (asked by Zeina on 02-01-2027)
+        ->and(landingTexts($page, '#packages .tabs [data-plan]'))->toBe(['البكج الذهبي', 'باقة الورد'])
+        ->and(landingTexts($page, '#packages .tabs [aria-pressed="true"]'))->toBe(['باقة الورد'])
+        ->and($page->querySelector('#details .tabs'))->toBeNull()
+        ->and($page->querySelector('#packages .tabs + .plan-row'))->not->toBeNull()
         // «ماذا تشمل الباقة؟» as WEB-06: what a booking would take, the quantity when there is more than one, no prices
         ->and(landingTexts($page, '[data-board="0"] [data-contents] li'))->toBe(['كرسي ذهبي × 100', 'زفة شعبية'])
         ->and($page->querySelector('[data-board="1"] [data-contents]'))->toBeNull()
@@ -298,16 +302,39 @@ test('LANDING AC-4 the packages are the catalogue\'s: only those that show on th
     expect($page->querySelectorAll('.plan')->length)->toBe(6)->and($page->querySelectorAll('.board')->length)->toBe(6)
         ->and($page->querySelector('[data-all]')->getAttribute('href'))->toBe(route('web03', ['lang' => 'ar']));
 
-    // a featured package the six would leave out is drawn all the same, in place of the last of them that is not featured;
+    // the six are the first of the catalogue (by name), drawn from the lightest shown price: 350, then «ابتداءً من 450», then the hidden one.
+    // A featured package the six would leave out is drawn all the same, in place of the last of them that is not featured;
     // and the page opens on the first of «عناصر مميزة» in the manager's order, not in the catalogue's
-    expect(landingTexts($page, '.plan h3'))->toBe(['البكج الذهبي', 'باقة الورد', 'باقة رقم 1', 'باقة رقم 2', 'باقة رقم 3', 'باقة رقم 4']);
+    expect(landingTexts($page, '.plan h3'))->toBe(['باقة رقم 1', 'باقة رقم 2', 'باقة رقم 3', 'باقة رقم 4', 'البكج الذهبي', 'باقة الورد']);
     $fifth = Package::where('name', 'باقة رقم 5')->sole();
     Website::content('home', ['featured' => ['package:'.$fifth->id, 'package:'.$gold->id]]);
     $page = landingDom();
-    expect(landingTexts($page, '.plan h3'))->toBe(['البكج الذهبي', 'باقة الورد', 'باقة رقم 1', 'باقة رقم 2', 'باقة رقم 3', 'باقة رقم 5'])
+    expect(landingTexts($page, '.plan h3'))->toBe(['باقة رقم 1', 'باقة رقم 2', 'باقة رقم 3', 'باقة رقم 5', 'البكج الذهبي', 'باقة الورد'])
         ->and(landingTexts($page, '.plan.chosen h3'))->toBe(['باقة رقم 5'])
-        ->and(landingData($page)['chosen'])->toBe(5)
+        ->and(landingData($page)['chosen'])->toBe(3)
         ->and($page->querySelector('[data-all]'))->not->toBeNull();
+});
+
+test('LANDING AC-4 the packages are drawn from the lightest shown price to the heaviest: a hidden price comes after, and one price keeps the order of the names', function () {
+    // as Zeina's page shows them: «الفضي», «الذهبي», «الماسي» (asked by her on 02-01-2027). Made here in another order
+    Website::item('package', ['name' => 'البكج الماسي', 'display_price_fils' => 790_000]);
+    $gold = Website::item('package', ['name' => 'البكج الذهبي', 'display_price_fils' => 380_000]);
+    Website::item('package', ['name' => 'البكج الفضي', 'price_display' => 'from', 'display_price_fils' => 199_000]);
+    Website::item('package', ['name' => 'البكج الأول', 'price_display' => 'hide', 'display_price_fils' => 50_000]);   // its number is not shown, so it does not count
+    Website::item('package', ['name' => 'البكج البرونزي', 'display_price_fils' => 380_000]);   // the price of «الذهبي»: the name decides
+    landingOn();
+    $order = ['البكج الفضي', 'البكج البرونزي', 'البكج الذهبي', 'البكج الماسي', 'البكج الأول'];
+
+    $page = landingDom();
+    expect(landingTexts($page, '.plan h3'))->toBe($order)
+        ->and(landingTexts($page, '#packages .tabs [data-plan]'))->toBe($order)
+        ->and(landingTexts($page, '.board .dtitle'))->toBe($order)
+        ->and(landingTexts($page, '.plan [data-price]'))->toBe(['ابتداءً من 199 د.أ', '380 د.أ', '380 د.أ', '790 د.أ', 'اسألنا عن السعر'])
+        ->and(landingTexts($page, '.plan.chosen h3'))->toBe(['البكج الفضي']);   // with nothing featured it opens on the first
+
+    Website::content('home', ['featured' => ['package:'.$gold->id]]);   // «عناصر مميزة»: it opens on that one, where it stands
+    $page = landingDom();
+    expect(landingTexts($page, '.plan h3'))->toBe($order)->and(landingTexts($page, '.plan.chosen h3'))->toBe(['البكج الذهبي']);
 });
 
 test('LANDING AC-4 «لون الديكور» is offered on the photos of the packages while SET-12 keeps it on', function () {
@@ -476,6 +503,28 @@ test('LANDING AC-12 the page opens light: the film is not loaded with it (its fi
     $stored = Website::photo($row, 'story');
     $row->update(['content' => ['items' => [WebsiteContent::item(['cap' => ['ar' => 'مشهد', 'en' => 'A scene'], 'w' => 1600, 'h' => 900])]]]);
     expect(landingAttributes(landingDom(), '#story [data-shot] img', 'srcset'))->toBe([WebsitePhotos::srcset($stored->url())]);
+});
+
+test('LANDING the film of the front has a switch of its own: off, its frame, the line under it and its first picture go, and the title stands alone', function () {
+    landingOn();
+    $page = landingDom();   // on, as it starts
+    expect($page->querySelector('#home .dania-film video'))->not->toBeNull()
+        ->and(landingTexts($page, '#home .dania-film figcaption'))->toBe(['دانيا بيبرس | لحظات من عالم المناسبات'])
+        ->and($page->querySelector('#home')->getAttribute('class'))->toBe('landing')
+        ->and(landingAttributes($page, 'head link[rel="preload"][as="image"]', 'href'))->toHaveCount(1);
+    $parts = landingAttributes($page, 'main > [data-section]', 'data-section');
+
+    landingOn(['film' => false]);   // «إظهار الفيديو» off (asked by Zeina on 02-01-2027)
+    foreach (['/ar', '/en'] as $address) {
+        $page = landingDom($address);
+        expect($page->querySelector('#home .dania-film'))->toBeNull()->and($page->querySelector('#home video'))->toBeNull()
+            ->and($page->querySelector('#home figcaption'))->toBeNull()   // the line under the film belongs to it
+            ->and(landingAttributes($page, 'head link[rel="preload"][as="image"]', 'href'))->toBe([])   // nothing of the film is asked for
+            ->and($page->querySelector('#home')->getAttribute('class'))->toBe('landing solo')   // the front of the design that has no frame: no gap is left
+            ->and($page->querySelector('#home h1'))->not->toBeNull()
+            ->and(landingAttributes($page, '#home .actions a', 'href'))->toBe(['#works', '#booking'])   // the title and its buttons stay
+            ->and(landingAttributes($page, 'main > [data-section]', 'data-section'))->toBe($parts);   // and every part of the page
+    }
 });
 
 test('LANDING AC-11 search engines and shared links read what they read on the classic front, and the language link opens the other language', function () {

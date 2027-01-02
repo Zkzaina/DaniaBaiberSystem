@@ -191,6 +191,26 @@ html:has(dialog[open]){overflow:hidden}
 .studio-stage.loading::after{position:absolute;content:"";inset:0;width:44px;height:44px;margin:auto;border:3px solid #d7b07a44;border-top-color:#d7b07a;border-radius:50%;pointer-events:none;animation:studio-wait 1s linear infinite}
 .studio-stage.ready::after{content:none}
 .studio-stage.ready #studioFrame{background:#fff}
+/* The shape of the open box (Zeina, 01-01-2027: in the page the cards of «العارضات» showed their hair only). The game
+   arranges itself by the size of the frame it is in, and her file is not ours to change. Up to 980 px wide it is one
+   column: the model, the tabs, then the panel of cards, which gets what is left of the height, while its cards grow
+   with the width. So a wide, short box left the panel too little height for its cards. Wider, it is three columns,
+   whose labels need 1040 px to stand clear of each other. So, beside the phone (further down), the open box has one of
+   two shapes:
+   - upright, like a phone held upright: as tall as the screen under the header (never under 640 px) and half as wide.
+     Where that is narrower than the game is at ease in, the game is shown smaller (--fit), as on a phone;
+   - wide, when the part has room for a frame of 1040 px: the three columns. On a screen that is just wide enough the
+     box reaches over the side space of the part. The room is asked of the part itself (a container query), so the
+     scroll bar and the browser's zoom cannot fool it.
+   A low screen (a phone lying on its side) keeps the box as wide as it is: the game has an arrangement for that. */
+.workshop{container:studio/inline-size}
+.studio-stage{--over:105px}   /* what stands over the box when the page has gone to it: the header and a little air */
+@media(min-width:481px) and (min-height:521px){
+    .studio-stage.loading,.studio-stage.ready{--tall:clamp(640px,calc(100vh - var(--over)),900px);width:min(100%,calc(var(--tall)/2));height:var(--tall)}
+}
+@container studio (min-width:938px){
+    .studio-stage.loading,.studio-stage.ready{--wide:max(1042px,min(100%,1100px));width:var(--wide);height:clamp(460px,calc(100vh - var(--over)),760px);margin-inline:calc((100% - var(--wide))/2)}
+}
 @keyframes studio-wait{to{transform:rotate(360deg)}}
 
 /* ===== the packages and «لون الديكور» ===== */
@@ -313,6 +333,7 @@ footer .pages a{display:inline-flex;align-items:center;min-height:44px;color:var
 @media(max-width:960px){
     html{scroll-padding-top:80px}
     header{height:71px}
+    .studio-stage{--over:88px}
     .brand img{width:49px;height:49px}
     .brand{font-size:24px}
     nav{padding:14px 6% 24px;max-height:calc(100vh - 71px)}
@@ -368,11 +389,15 @@ footer .pages a{display:inline-flex;align-items:center;min-height:44px;color:var
     .servicegrid a:nth-child(n+3){border-top:1px solid var(--line)}
     .servicegrid svg{width:34px}
     .studio-stage{height:min(88vh,720px);height:min(88svh,720px);margin-top:18px;border-radius:12px;outline-offset:4px}
-    /* an open game takes the whole width of a phone */
-    .studio-stage.loading,.studio-stage.ready{width:100vw;max-width:none;margin-inline:calc(50% - 50vw);border-inline:0;border-radius:0;outline:0}
     .booking{grid-template-columns:minmax(0,1fr);gap:22px;max-width:500px;margin-inline:auto;padding:18px}
     .options label{font-size:13px}
     .workshop .heading{font-size:31px}
+}
+
+/* an open game takes the whole width of a phone, held upright or lying on its side. A wider screen that is tall (a small
+   tablet) has the upright box above: over its whole width the game's cards were too large to be seen */
+@media(max-width:480px),(max-width:780px) and (max-height:520px){
+    .studio-stage.loading,.studio-stage.ready{width:100vw;max-width:none;margin-inline:calc(50% - 50vw);border-inline:0;border-radius:0;outline:0}
 }
 
 @media(max-width:700px){

@@ -222,6 +222,15 @@
                     @include('site.landing-palette')
                     <button type="button" id="defaultTones" aria-pressed="true">{{ $asIs }}</button>
                 @endif
+                {{-- the packages by name, above their cards and not above the details (asked by Zeina on 02-01-2027): a press
+                     chooses one and goes to its details, as the button of its card does --}}
+                @if ($packages->count() > 1)
+                    <div class="tabs" role="group" aria-label="{{ $page->t('landing.choose_package') }}">
+                        @foreach ($packages as $i => $package)
+                            <button type="button" data-plan="{{ $i }}" aria-pressed="{{ $i === $chosen ? 'true' : 'false' }}"><bdi>{{ $page->name($package) }}</bdi></button>
+                        @endforeach
+                    </div>
+                @endif
                 <div class="plan-row">
                     @foreach ($packages as $i => $package)
                         @php
@@ -248,15 +257,8 @@
                 @endif
             </section>
 
-            {{-- one board for each package; the script shows the chosen one --}}
-            <section id="details" data-section="details" aria-label="{{ $page->t('landing.choose_package') }}">
-                @if ($packages->count() > 1)
-                    <div class="tabs" role="group" aria-label="{{ $page->t('landing.choose_package') }}">
-                        @foreach ($packages as $i => $package)
-                            <button type="button" data-plan="{{ $i }}" aria-pressed="{{ $i === $chosen ? 'true' : 'false' }}"><bdi>{{ $page->name($package) }}</bdi></button>
-                        @endforeach
-                    </div>
-                @endif
+            {{-- one board for each package; the script shows the chosen one. The choice itself is made above the cards --}}
+            <section id="details" data-section="details" aria-label="{{ $page->t('details') }}">
                 @foreach ($packages as $i => $package)
                     @php
                         $name = $page->name($package);

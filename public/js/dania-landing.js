@@ -299,7 +299,7 @@
     }
 
     all('[data-choose]').forEach((b) => b.addEventListener('click', () => choose(+b.dataset.choose)));
-    all('[data-plan]').forEach((b) => b.addEventListener('click', () => choose(+b.dataset.plan, false)));
+    all('[data-plan]').forEach((b) => b.addEventListener('click', () => choose(+b.dataset.plan)));   // the names above the cards
     all('[data-shot-pick]').forEach((b) => b.addEventListener('click', () => frame(+b.dataset.shotPick)));
     all('[data-tone]').forEach((b) => b.addEventListener('click', () => setTone(+b.dataset.tone)));
     if ($('defaultTones')) $('defaultTones').addEventListener('click', () => setTone(null));

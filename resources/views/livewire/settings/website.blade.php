@@ -122,6 +122,11 @@
                         @foreach ($group['fields'] as $path => [$label, $max, $rows, $required])
                             @include('livewire.settings.website-field', ['path' => $path, 'label' => $label, 'max' => $max, 'rows' => $rows, 'required' => $required])
                         @endforeach
+                        @if ($loop->first)
+                            {{-- the film belongs to the front, which is always drawn: it has a switch of its own (asked by Zeina on 02-01-2027) --}}
+                            <label class="check"><input type="checkbox" role="switch" wire:model.live="form.film" data-film> إظهار الفيديو</label>
+                            <p class="small muted">عند إيقافه يختفي الفيديو والسطر تحته من الواجهة، ويبقى العنوان وحده.</p>
+                        @endif
                         @if ($group['part'] === 'packages')
                             <label class="check"><input type="checkbox" role="switch" wire:model.live="form.tones" data-tones> تجربة «لون الديكور» على صور الباقات</label>
                             <p class="small muted">تغيّر لون الديكور العنابي في الصور إلى اللون الذي تختاره الزائرة، والألوان تقريبية.</p>

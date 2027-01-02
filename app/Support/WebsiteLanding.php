@@ -16,7 +16,8 @@ use Illuminate\Support\Collection;
  * - the packages that show on the website with their photos and what they hold, and the visible services as «إضافات»;
  * - the branches of SET-03, each with the WhatsApp number its request opens (BR-172; nothing is sent to the system, A-95);
  * - the game (a page of its own under public/game), shown inside the page only while that page is there.
- * A part that is switched off or has nothing to show is left out, and so is its entry in the menu. After its own parts the
+ * A part that is switched off or has nothing to show is left out, and so is its entry in the menu. The film of the front has
+ * a switch of its own («إظهار الفيديو», asked by Zeina on 02-01-2027): off, the front stands without it. After its own parts the
  * menu holds the website's other pages that no drawn part stands for (menuPages(); asked by Zeina on 01-01-2027).
  */
 final class WebsiteLanding
@@ -124,7 +125,7 @@ final class WebsiteLanding
             'landing' => $landing,
             'title' => self::titleLines($page->text($home['title'] ?? null)),
             'sub' => $page->text($home['sub'] ?? null),
-            'film' => self::film($page),
+            'film' => ($landing['film'] ?? true) ? self::film($page) : null,   // «إظهار الفيديو» off: the front stands without its frame
             'story' => $story,
             'tiles' => $tiles,
             'ideas' => $ideas,
@@ -224,8 +225,9 @@ final class WebsiteLanding
 
     /**
      * The packages the page draws: the first six in the catalogue's order. A featured package these would leave out is
-     * drawn all the same: the last of the six that are not featured give it their place, and it comes after the rest, as
-     * it does in that order.
+     * drawn all the same: the last of the six that are not featured give it their place. They are drawn from the lightest
+     * shown price to the heaviest, as Zeina's page shows them («الفضي», «الذهبي», «الماسي»; asked by her on 02-01-2027):
+     * byPrice().
      *
      * @param  Collection<int, Package>  $found  the first seven of the catalogue
      * @param  list<int>  $featured
@@ -235,12 +237,26 @@ final class WebsiteLanding
     {
         $six = $found->take(self::PACKAGES)->values();
         if ($found->count() <= self::PACKAGES || $featured === []) {   // the catalogue has no more than these
-            return $six;
+            return self::byPrice($six);
         }
         $late = WebsiteCatalogue::query('package')->whereKey($featured)->whereKeyNot($six->modelKeys())->limit(self::PACKAGES)->get();
         $leaving = $six->reject(fn (Package $package) => in_array($package->id, $featured, true))->reverse()->take($late->count())->modelKeys();
 
-        return $six->reject(fn (Package $package) => in_array($package->id, $leaving, true))->concat($late)->take(self::PACKAGES)->values();
+        return self::byPrice($six->reject(fn (Package $package) => in_array($package->id, $leaving, true))->concat($late)->take(self::PACKAGES));
+    }
+
+    /**
+     * From the lightest shown price to the heaviest. A package whose price is hidden comes after those that show one, and
+     * packages of one price stay as the catalogue orders them (by name).
+     *
+     * @param  Collection<int, Package>  $packages
+     * @return Collection<int, Package>
+     */
+    private static function byPrice(Collection $packages): Collection
+    {
+        return $packages->values()->sortBy(fn (Package $package, int $at) => $package->price_display === 'hide' || $package->display_price_fils === null
+            ? [1, 0, $at]
+            : [0, (int) $package->display_price_fils, $at])->values();
     }
 
     /**

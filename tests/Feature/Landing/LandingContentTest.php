@@ -69,11 +69,11 @@ test('LANDING AC-1 «صفحة الهبوط» is a tab of SET-12: switched on wit
     $page = landingTab()->assertSee('صفحة الهبوط')->assertSee('مشاهد الحكاية')->assertSee('أفكار الديكور')
         ->assertSeeHtml('data-landing-switch')->assertSet('form.enabled', false)->assertSeeHtml('data-save disabled')
         ->assertDontSeeHtml('type="number"')->assertDontSeeHtml('data-photos=');
-    // each part that can be hidden has its switch, and the packages the switch of «لون الديكور»
+    // each part that can be hidden has its switch, the packages the switch of «لون الديكور», and the front the switch of its film
     foreach (WebsiteLanding::PARTS as $part) {
         $page->assertSeeHtml('data-landing-part="'.$part.'"')->assertSeeHtml('data-show="'.$part.'"')->assertSet('form.show.'.$part, true);
     }
-    $page->assertSeeHtml('data-tones')->assertSeeHtml('id="form.story.heading.ar"')->assertSeeHtml('id="form.tiles.3.en"');
+    $page->assertSeeHtml('data-tones')->assertSeeHtml('data-film')->assertSee('إظهار الفيديو')->assertSet('form.film', true)->assertSeeHtml('id="form.story.heading.ar"')->assertSeeHtml('id="form.tiles.3.en"');
     $this->get('/ar')->assertOk()->assertDontSeeHtml('data-front="landing"');
 
     $page->set('form.enabled', true)->assertSeeHtml('data-dirty="1"')->call('save')->assertHasNoErrors()->assertDispatched('dania-toast', $toast('S-811'));
@@ -235,15 +235,15 @@ test('LANDING AC-8 the texts of «صفحة الهبوط»: a heading is required
         ->and(AuditLog::where('entity_type', Row::class)->count())->toBe(0);
 
     landingTab()->set('form.story.heading.en', '')->set('form.studio.text.ar', '')->set('form.packages.note.ar', ' الألوان تقريبية ')
-        ->set('form.show.studio', false)->set('form.tones', false)
+        ->set('form.show.studio', false)->set('form.tones', false)->set('form.film', false)
         ->call('save')->assertHasNoErrors()->assertDispatched('dania-toast', $toast('S-811'));
     $saved = WebsiteContent::section('landing');
     expect($saved['story']['heading'])->toBe(['ar' => WebsiteDefaults::sections()['landing']['story']['heading']['ar'], 'en' => ''])
         ->and($saved['studio']['text']['ar'])->toBe('')->and($saved['packages']['note']['ar'])->toBe('الألوان تقريبية')
         ->and($saved['show'])->toEqual(['story' => true, 'services' => true, 'ideas' => true, 'studio' => false, 'packages' => true, 'booking' => true])
-        ->and($saved['tones'])->toBeFalse()->and($saved['enabled'])->toBeFalse();
+        ->and($saved['tones'])->toBeFalse()->and($saved['film'])->toBeFalse()->and($saved['enabled'])->toBeFalse();
     // reopened as saved, with nothing to save
-    landingTab()->assertSet('form.show.studio', false)->assertSet('form.tones', false)->assertSet('form.story.heading.en', '')->assertSeeHtml('data-save disabled');
+    landingTab()->assertSet('form.show.studio', false)->assertSet('form.tones', false)->assertSet('form.film', false)->assertSet('form.story.heading.en', '')->assertSeeHtml('data-save disabled');
 });
 
 test('LANDING AC-8 a tab saved by someone else meanwhile shows E-905; the tabs are for SA and AD only', function () use ($toast) {
